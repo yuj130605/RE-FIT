@@ -1,0 +1,20 @@
+# env files (local / prod)
+env/.env*
+!env/.env.example
+
+# AWS / SSH private keys
+*.ppk
+*.pem
+*.key
+
+# Gradle
+.gradle/
+**/build/
+**/out/
+
+# Gradle / tooling caches (프로젝트 내부에 생긴 경우)
+**/caches/
+**/*.lock
+
+# Logs
+*.log
