@@ -8,6 +8,8 @@ import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 public class RefitApplication {
 
 	public static void main(String[] args) {
+		// env/.env.local 파일 로드
+		System.setProperty("spring.config.import", "optional:file:env/.env.local[.properties]");
 		SpringApplication.run(RefitApplication.class, args);
 	}
 

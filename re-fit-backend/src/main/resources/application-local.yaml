@@ -8,13 +8,13 @@ spring:
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL:jdbc:mysql://127.0.0.1:3307/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8}
-    username: ${DB_USERNAME:ssafy}
-    password: ${DB_PASSWORD:ssafy}
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
-      ddl-auto: ${DDL_AUTO:update}
+      ddl-auto: ${DDL_AUTO}
     show-sql: true
     properties:
       hibernate:
@@ -22,15 +22,15 @@ spring:
 
   data:
     redis:
-      host: ${REDIS_HOST:127.0.0.1}
-      port: ${REDIS_PORT:6379}
-      timeout: ${REDIS_TIMEOUT:3000ms}
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      timeout: ${REDIS_TIMEOUT}
 
   mail:
     host: smtp.gmail.com
     port: 587
-    username: ${MAIL_USERNAME:example@gmail.com}
-    password: ${MAIL_PASSWORD:dummy-password}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -40,5 +40,5 @@ spring:
             required: true
 
 jwt:
-  secret: ${JWT_SECRET:local-secret-key-for-development-only-minimum-256-bits-required}
-  access-token-validity-ms: ${JWT_ACCESS_MS:3600000}
+  secret: ${JWT_SECRET}
+  access-token-validity-ms: ${JWT_ACCESS_MS}
