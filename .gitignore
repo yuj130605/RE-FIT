@@ -1,20 +1,53 @@
-# env files (local / prod)
+####################
+# Environment
+####################
 env/.env*
 !env/.env.example
 
-# AWS / SSH private keys
+####################
+# AWS / SSH keys
+####################
 *.ppk
 *.pem
 *.key
 
-# Gradle
+####################
+# Gradle / Backend
+####################
 .gradle/
 **/build/
 **/out/
-
-# Gradle / tooling caches (프로젝트 내부에 생긴 경우)
 **/caches/
-**/*.lock
 
+####################
+# Node / Frontend
+####################
+node_modules/
+**/node_modules/
+re-fit-front/dist/
+re-fit-front/build/
+re-fit-front/.next/
+re-fit-front/out/
+
+####################
+# Python / AI
+####################
+__pycache__/
+**/__pycache__/
+.venv/
+venv/
+**/.venv/
+**/venv/
+.ipynb_checkpoints/
+
+####################
 # Logs
+####################
 *.log
+
+####################
+# IDE / OS
+####################
+.vscode/
+.idea/
+.DS_Store
