@@ -1,0 +1,33 @@
+server:
+  servlet:
+    context-path: /
+
+spring:
+  profiles:
+    active: local
+
+  application:
+    name: refit
+
+  web:
+    resources:
+      add-mappings: true
+
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+  api-docs:
+    path: /v3/api-docs
+
+jwt:
+  secret: THIS_IS_A_LONG_RANDOM_PLAIN_SECRET_WITH_32+_CHARS_1234567890abcdef
+  access-token-validity-ms: 3600000
+
+logging:
+  level:
+    org.springframework.security: INFO
+  charset:
+    console: UTF-8
+    file: UTF-8
