@@ -22,6 +22,7 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        highlight_sql: true
 
   data:
     redis:
@@ -42,6 +43,19 @@ spring:
             enable: true
             required: true
 
+logging:
+  level:
+    root: INFO
+
+    # 애플리케이션 코드
+    com.ssafy.refit: DEBUG
+
+    # Spring Framework
+    org.springframework: INFO
+
+    # JPA / Hibernate
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql: TRACE
+
 jwt:
   secret: ${JWT_SECRET}
-  access-token-validity-ms: ${JWT_ACCESS_MS}
