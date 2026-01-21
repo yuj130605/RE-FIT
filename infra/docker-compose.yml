@@ -55,6 +55,10 @@ services:
 
   mysql:
     image: mysql:8.0
+
+    #SUPER 권한이 없어도, 함수·프로시저를 만들 수 있게 신뢰
+    command: --log_bin_trust_function_creators=1
+
     container_name: refit-mysql
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
