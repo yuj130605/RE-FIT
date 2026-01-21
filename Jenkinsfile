@@ -10,8 +10,7 @@ pipeline {
       steps { checkout scm }
     }
 
-
-    stage('Backend Test (JDK21)') {
+    stage('Backend Test') {
       steps {
         sh '''
           docker run --rm \
