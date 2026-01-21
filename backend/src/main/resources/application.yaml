@@ -3,6 +3,10 @@ server:
     context-path: /
 
 spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
   config:
     import: optional:file:env/.env.${spring.profiles.active}[.properties]
 

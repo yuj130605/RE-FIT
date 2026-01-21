@@ -55,7 +55,6 @@ docker compose --env-file ../backend/env/.env.local up -d mysql redis
 
 ```
 
-
 # 아직 구현 안됨 
 
 ### 2-1. 전체 서비스 실행 (빌드 포함)
