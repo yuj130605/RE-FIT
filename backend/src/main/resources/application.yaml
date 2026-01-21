@@ -21,6 +21,8 @@ spring:
       add-mappings: true
 
 
+
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -29,7 +31,7 @@ springdoc:
     path: /v3/api-docs
 
 jwt:
-  secret: THIS_IS_A_LONG_RANDOM_PLAIN_SECRET_WITH_32+_CHARS_1234567890abcdef
+  secret:
   access-token-validity-ms: 3600000
 
 logging:
