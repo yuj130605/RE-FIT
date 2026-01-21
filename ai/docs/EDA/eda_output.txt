@@ -1,0 +1,33 @@
+Loaded 4913 rows.
+
+[1] Analyzing Products Categories...
+Total items extracted: 33268
+
+Category Distribution:
+category_root
+소품         9927
+상의         5043
+신발         4550
+가방         4128
+바지         3530
+아우터        3176
+스포츠/레저     1187
+원피스/스커트    1072
+디지털/라이프     597
+             36
+속옷/홈웨어       18
+키즈            4
+Name: count, dtype: int64
+Saved 'eda_category_distribution.png'
+Average items per snap: 6.77
+
+[2] Verifying Image Paths...
+Sampling 100 images for existence check...
+Exist Rate: 100/100 (100.00%)
+
+[3] Analyzing Tags...
+Top 20 Tags: [('데일리룩', 1798), ('여름', 1497), ('ootd', 1415), ('가을', 1268), ('오오티디', 1059), ('코디추천', 993), ('봄', 960), ('겨울', 870), ('무신사포우먼', 849), ('데이트룩', 841), ('여자코디', 822), ('여자데일리룩', 821), ('가을코디', 789), ('무신사스냅', 722), ('레이어드룩', 697), ('무신사걸즈', 682), ('무신사워크앤포멀', 639), ('캐주얼', 633), ('겨울코디', 608), ('출근룩', 601)]
+Saved 'eda_top_tags.png'
+
+[4] Checking Log Transformation...
+Saved 'eda_log_distribution.png'
