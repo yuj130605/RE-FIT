@@ -1,0 +1,157 @@
+"""
+ChromaDB 벡터 스토어 관리
+"""
+import logging
+from typing import List, Dict, Optional
+import chromadb
+from chromadb.errors import ChromaError
+from app.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+class VectorStore:
+    """ChromaDB 클라이언트 관리"""
+    
+    def __init__(self):
+        self.settings = get_settings()
+        self.client: Optional[chromadb.PersistentClient] = None
+        self.reference_items = None  # 무신사 카탈로그
+        self.market_items = None     # 유저 판매 상품
+    
+    def connect(self) -> bool:
+        """DB 연결"""
+        try:
+            self.client = chromadb.PersistentClient(path=self.settings.CHROMA_DB_PATH)
+            
+            # 컬렉션 초기화
+            self.reference_items = self.client.get_or_create_collection(
+                name="reference_items",
+                metadata={"description": "무신사 상품 임베딩"}
+            )
+            self.market_items = self.client.get_or_create_collection(
+                name="market_items",
+                metadata={"description": "유저 판매 상품 임베딩"}
+            )
+            
+            logger.info(f"ChromaDB 연결 완료: {self.settings.CHROMA_DB_PATH}")
+            logger.info(f"  - reference_items: {self.reference_items.count()}개")
+            logger.info(f"  - market_items: {self.market_items.count()}개")
+            return True
+        except ChromaError as e:
+            logger.error(f"ChromaDB 연결 실패: {e}")
+            return False
+        except Exception as e:
+            logger.error(f"예상치 못한 오류: {e}")
+            return False
+    
+    def is_connected(self) -> bool:
+        """연결 상태 확인"""
+        return self.client is not None
+    
+    def search_reference(
+        self, 
+        embedding: List[float], 
+        k: int = 5,
+        category_filter: Optional[str] = None
+    ) -> List[Dict]:
+        """reference_items에서 유사 상품 검색"""
+        if not self.reference_items:
+            return []
+        
+        where_filter = {"category": category_filter} if category_filter else None
+        
+        try:
+            results = self.reference_items.query(
+                query_embeddings=[embedding],
+                n_results=k,
+                where=where_filter,
+                include=["metadatas", "distances"]
+            )
+            
+            items = []
+            for i, (id_, meta, dist) in enumerate(zip(
+                results['ids'][0],
+                results['metadatas'][0],
+                results['distances'][0]
+            )):
+                items.append({
+                    "id": id_,
+                    "similarity": 1 - dist,
+                    **meta
+                })
+            return items
+        except ChromaError as e:
+            logger.error(f"검색 실패: {e}")
+            return []
+    
+    def search_market(
+        self,
+        embedding: List[float],
+        k: int = 5,
+        filters: Optional[Dict] = None
+    ) -> List[Dict]:
+        """market_items에서 유사 상품 검색"""
+        if not self.market_items:
+            return []
+        
+        try:
+            # TODO: 필터 조건 구현
+            results = self.market_items.query(
+                query_embeddings=[embedding],
+                n_results=k,
+                include=["metadatas", "distances"]
+            )
+            
+            items = []
+            for i, (id_, meta, dist) in enumerate(zip(
+                results['ids'][0],
+                results['metadatas'][0],
+                results['distances'][0]
+            )):
+                items.append({
+                    "id": id_,
+                    "similarity": 1 - dist,
+                    **meta
+                })
+            return items
+        except ChromaError as e:
+            logger.error(f"검색 실패: {e}")
+            return []
+    
+    def get_reference_embedding(self, goods_no: str) -> Optional[List[float]]:
+        """reference_items에서 특정 상품 벡터 조회"""
+        if not self.reference_items:
+            return None
+        
+        try:
+            result = self.reference_items.get(
+                ids=[f"m_{goods_no}"],
+                include=["embeddings"]
+            )
+            if result['embeddings']:
+                return result['embeddings'][0]
+        except ChromaError as e:
+            logger.warning(f"벡터 조회 실패 ({goods_no}): {e}")
+        return None
+    
+    def upsert_market_item(
+        self,
+        clothes_id: int,
+        embedding: List[float],
+        metadata: Dict
+    ) -> bool:
+        """market_items에 아이템 추가/업데이트"""
+        if not self.market_items:
+            return False
+        
+        try:
+            self.market_items.upsert(
+                ids=[f"u_{clothes_id}"],
+                embeddings=[embedding],
+                metadatas=[metadata]
+            )
+            return True
+        except ChromaError as e:
+            logger.error(f"Upsert 실패: {e}")
+            return False
