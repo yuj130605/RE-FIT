@@ -1,8 +1,20 @@
 # Created by https://www.toptal.com/developers/gitignore/api/python,windows,macos,venv,dotenv
 # Edit at https://www.toptal.com/developers/gitignore?templates=python,windows,macos,venv,dotenv
 
-### dotenv ###
-.env
+### Project Specific ###
+chroma_db/
+.python-version
+
+# Embeddings & Data Artifacts (재생성 가능)
+*.faiss
+*.pkl
+prototype/*/embeddings*/
+
+# SQLite DB
+*.sqlite3
+*.db
+*.sqlite3-journal
+
 
 ### macOS ###
 # General
