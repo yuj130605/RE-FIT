@@ -16,7 +16,7 @@ from app.schemas import (
     AvatarGenerateRequest, AvatarGenerateResponse,
     FittingSimulateRequest, FittingSimulateResponse,
 )
-from app.pipeline import ImagePipeline
+from app.pipeline import FashionPipeline
 from app.database import VectorStore
 
 
@@ -32,12 +32,12 @@ async def lifespan(app: FastAPI):
     logger.info("🚀 Re-Fit AI Server 시작")
     logger.info("=" * 50)
     
-    # 1. 파이프라인 초기화
-    app.state.pipeline = ImagePipeline()
-    
-    # 2. DB 연결
+    # 1. DB 연결 (먼저 초기화)
     app.state.vector_store = VectorStore()
     app.state.vector_store.connect()
+    
+    # 2. 파이프라인 초기화 (DB 주입)
+    app.state.pipeline = FashionPipeline(db=app.state.vector_store)
     
     logger.info("✅ 초기화 완료")
     logger.info("=" * 50)
@@ -71,7 +71,7 @@ app.add_middleware(
 # 의존성 주입 함수
 # ============================================================
 
-def get_pipeline() -> ImagePipeline:
+def get_pipeline() -> FashionPipeline:
     """파이프라인 의존성"""
     return app.state.pipeline
 
@@ -87,13 +87,14 @@ def get_vector_store() -> VectorStore:
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 def health_check(
-    pipeline: ImagePipeline = Depends(get_pipeline),
+    pipeline: FashionPipeline = Depends(get_pipeline),
     vector_store: VectorStore = Depends(get_vector_store)
 ):
     """서버 상태 확인"""
+    models_loaded = pipeline.rmbg_model is not None and pipeline.clip_model is not None
     return HealthResponse(
         status="ok",
-        models_loaded=pipeline.is_loaded() if pipeline else False,
+        models_loaded=models_loaded,
         chroma_connected=vector_store.is_connected() if vector_store else False
     )
 
@@ -105,12 +106,26 @@ def health_check(
 @app.post("/api/v1/closet/analyze", response_model=ClosetAnalyzeResponse, tags=["Closet"])
 def analyze_closet_item(
     request: ClosetAnalyzeRequest,
-    pipeline: ImagePipeline = Depends(get_pipeline),
-    vector_store: VectorStore = Depends(get_vector_store)
+    pipeline: FashionPipeline = Depends(get_pipeline)
 ):
     """옷장 아이템 분석 + 유사 무신사 상품 검색"""
-    # TODO: 실제 구현
-    raise HTTPException(status_code=501, detail="Not Implemented")
+    try:
+        # Step 1: 이미지 처리 (배경 제거 + 임베딩)
+        process_result = pipeline.process_image(request.image_url)
+        if process_result.get("error"):
+            raise HTTPException(status_code=400, detail=process_result["error"])
+        
+        embedding = process_result["embedding"]
+        
+        # Step 2: 유사 아이템 + 스냅 검색
+        search_result = pipeline.find_similar_items_and_snaps(embedding, top_k=5)
+        
+        return search_result
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Closet analyze error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ============================================================
@@ -122,9 +137,29 @@ def search_similar_market_items(
     request: MarketSimilarRequest,
     vector_store: VectorStore = Depends(get_vector_store)
 ):
-    """유사 판매 상품 조회"""
-    # TODO: 실제 구현
-    raise HTTPException(status_code=501, detail="Not Implemented")
+    """유사 판매 상품 조회 (벡터 기반)"""
+    try:
+        results = vector_store.search_market(
+            embedding=request.anchor_vector,
+            k=request.limit
+        )
+        
+        market_items = []
+        for item in results:
+            market_items.append({
+                "id": item.get("id"),
+                "goods_no": item.get("goods_no"),
+                "brand": item.get("brand"),
+                "name": item.get("name"),
+                "price": item.get("price"),
+                "similarity": item.get("similarity", 0.0),
+                "image_url": item.get("image_url")
+            })
+        
+        return {"market_items": market_items}
+    except Exception as e:
+        logger.error(f"Market search error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ============================================================
@@ -154,13 +189,13 @@ def simulate_fitting(request: FittingSimulateRequest):
 # ============================================================
 
 @app.post("/api/v1/models/load", tags=["Admin"])
-def load_models(pipeline: ImagePipeline = Depends(get_pipeline)):
+def load_models(pipeline: FashionPipeline = Depends(get_pipeline)):
     """AI 모델 수동 로딩"""
     if pipeline is None:
         raise HTTPException(status_code=500, detail="Pipeline not initialized")
     
-    success = pipeline.load_models()
-    if success:
+    try:
+        pipeline._load_models()
         return {"message": "Models loaded successfully"}
-    else:
-        raise HTTPException(status_code=500, detail="Failed to load models")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

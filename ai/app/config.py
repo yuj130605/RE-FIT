@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     @classmethod
     def set_chroma_path(cls, v):
         if not v:
-            return str(Path(__file__).resolve().parent.parent / "chroma_db")
+            return str(Path(__file__).resolve().parent.parent / "chromadb_bgrm")
         return v
     
     @field_validator("DATA_PATH", mode="before")
