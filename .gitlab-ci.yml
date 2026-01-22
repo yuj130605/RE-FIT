@@ -1,6 +1,5 @@
 stages:
   - test
-  - build
 
 # 공통 설정
 .default-gradle:
@@ -17,7 +16,7 @@ stages:
 
 # 1️ 기본 단위 테스트 (항상 실행, H2)
 unit-test:
-  stage: build
+  stage: test
   extends: .default-gradle
   script:
     - cd backend
