@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # GPU 설정
     DEVICE: str = "cuda"
     
+    # Gemini API 설정
+    GEMINI_API_KEY: str = ""
+    
     @field_validator("CHROMA_DB_PATH", mode="before")
     @classmethod
     def set_chroma_path(cls, v):
