@@ -2,8 +2,6 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.9'
 	id 'io.spring.dependency-management' version '1.1.7'
-	// CI에서 ./gradlew flywayMigrate 를 실행하기 위한 Flyway Gradle 플러그인
-	id 'org.flywaydb.flyway' version '11.3.4'
 }
 
 group = 'com.ssafy.refit'
@@ -88,7 +86,6 @@ dependencies {
 
 }
 
-// 테스트 전에 명시적으로 마이그레이션을 선행하고 싶을 때를 위한 연결(선택)
 tasks.named('test') {
 	useJUnitPlatform()
 }

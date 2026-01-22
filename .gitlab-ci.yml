@@ -81,7 +81,6 @@ db-smoke-test:
 
   script:
     - cd backend
-    - ./gradlew flywayMigrate -i
     - ./gradlew test
 
   rules:
