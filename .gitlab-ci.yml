@@ -1,32 +1,59 @@
-stages: [test]
+stages:
+  - test
 
-backend:db-smoke:
+# 공통 설정
+.default-gradle:
+  image: gradle:8.10-jdk21
+  tags:
+    - ci
+  variables:
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  cache:
+    key: gradle
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+
+# 1️ 기본 단위 테스트 (항상 실행, H2)
+unit-test:
   stage: test
-  image: eclipse-temurin:21-jdk
+  extends: .default-gradle
+  variables:
+    SPRING_PROFILES_ACTIVE: "ci"
+  script:
+    - cd backend
+    - ./gradlew test
+  artifacts:
+    when: always
+    reports:
+      junit: backend/build/test-results/test/*.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-  # MySQL을 "서비스 컨테이너"로 자동 실행
+# 2 DB 스모크 테스트 (MySQL, 선택적)
+db-smoke-test:
+  stage: test
+  extends: .default-gradle
+
   services:
     - name: mysql:8.0
       alias: mysql
-      command: ["--log_bin_trust_function_creators=1"]
 
-  # MySQL 컨테이너 초기 설정(컨테이너가 뜰 때 적용)
   variables:
     MYSQL_DATABASE: refit
     MYSQL_ROOT_PASSWORD: root
 
-    # Spring이 읽는 datasource를 CI용으로 강제 주입
     SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     SPRING_DATASOURCE_USERNAME: "root"
     SPRING_DATASOURCE_PASSWORD: "root"
-
-    # CI 프로파일 사용 시
     SPRING_PROFILES_ACTIVE: "ci"
+
+  before_script:
+    - apt-get update && apt-get install -y netcat-openbsd
+    - until nc -z mysql 3306; do echo "waiting mysql"; sleep 2; done
 
   script:
     - cd backend
-    - chmod +x gradlew
-    # Spring 테스트/부팅이 일어나면 Flyway가 자동으로 migrate 수행
     - ./gradlew test
 
   rules:
@@ -35,4 +62,3 @@ backend:db-smoke:
         - backend/src/main/resources/db/**/*
         - backend/src/main/java/**/*
         - backend/src/test/java/**/*
-    - when: never
