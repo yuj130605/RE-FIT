@@ -42,7 +42,7 @@
 - **해결**:
   1. `backend/.env` 파일이 존재하는지 확인
   2. IntelliJ를 재시작
-  3. Gradle을 다시 동기화: `./gradlew clean build`
+  3. Gradle을 다시 동기화: "./gradlew clean build"
   4. MySQL, Redis 컨테이너가 실행 중인지 확인
 
 ---
@@ -51,6 +51,14 @@
 
 ```bash 
 cd infra
+docker compose --env-file ../backend/env/.env.local up -d mysql redis
+
+```
+
+## 2-0 db삭제후 재실행
+```bash
+cd infra
+docker compose --env-file ../backend/env/.env.local down -v
 docker compose --env-file ../backend/env/.env.local up -d mysql redis
 
 ```

@@ -14,23 +14,27 @@ services:
     restart: always
 
   backend:
-    build: ./backend
-    environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
-      DB_URL: ${DB_URL}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_TIMEOUT: ${REDIS_TIMEOUT}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_ACCESS_MS: ${JWT_ACCESS_MS}
-      MAIL_USERNAME: ${MAIL_USERNAME}
-      MAIL_PASSWORD: ${MAIL_PASSWORD}
-    depends_on:
-      - mysql
-      - redis
-    restart: always
+    env_file:
+      - ../backend/env/.env.local
+
+#  backend:
+#    build: ./backend
+#    environment:
+#      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+#      DB_URL: ${DB_URL}
+#      DB_USERNAME: ${DB_USERNAME}
+#      DB_PASSWORD: ${DB_PASSWORD}
+#      REDIS_HOST: ${REDIS_HOST}
+#      REDIS_PORT: ${REDIS_PORT}
+#      REDIS_TIMEOUT: ${REDIS_TIMEOUT}
+#      JWT_SECRET: ${JWT_SECRET}
+#      JWT_ACCESS_MS: ${JWT_ACCESS_MS}
+#      MAIL_USERNAME: ${MAIL_USERNAME}
+#      MAIL_PASSWORD: ${MAIL_PASSWORD}
+#    depends_on:
+#      - mysql
+#      - redis
+#    restart: always
 
   image:
     build: ../image
@@ -58,7 +62,8 @@ services:
 
     #SUPER 권한이 없어도, 함수·프로시저를 만들 수 있게 신뢰
     command: --log_bin_trust_function_creators=1
-
+    volumes:
+      - ./my.cnf:/etc/mysql/conf.d/my.cnf
     container_name: refit-mysql
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
