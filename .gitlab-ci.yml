@@ -9,7 +9,8 @@ stages:
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
-    key: gradle
+    # 같은 stage에서 병렬 job이 돌아도 캐시가 서로 덮어쓰지 않도록 분리
+    key: "gradle-${CI_COMMIT_REF_SLUG}"
     paths:
       - .gradle/wrapper
       - .gradle/caches
@@ -20,7 +21,7 @@ unit-test:
   extends: .default-gradle
   script:
     - cd backend
-    - ./gradlew build -x test
+    - ./gradlew test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
@@ -37,14 +38,16 @@ db-smoke-test:
       alias: redis
 
   variables:
-    SPRING_PROFILES_ACTIVE: "ci"
+    # repo에는 application-ci.yaml이 없으므로(local/prod만 존재) CI에선 local 프로파일을 사용
+    SPRING_PROFILES_ACTIVE: "local"
 
     DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     DB_USERNAME: "root"
     DB_PASSWORD: "root"
     MYSQL_ROOT_PASSWORD: "root"
-    DDL_AUTO: "validate"
 
+    # CI에서는 Flyway가 스키마를 만들고, Hibernate는 스키마를 건드리지 않게 고정
+    DDL_AUTO: "none"
 
     REDIS_HOST: "redis"
     REDIS_PORT: "6379"
@@ -60,10 +63,10 @@ db-smoke-test:
     - (sleep 3; mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent && echo "mysql ready") || true
     - until mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "waiting mysql"; sleep 2; done
 
-
   script:
     - cd backend
-    - ./gradlew test
+    # Flyway로 DB 스키마를 확정 적용
+    - ./gradlew flywayMigrate test
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

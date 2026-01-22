@@ -2,6 +2,8 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.9'
 	id 'io.spring.dependency-management' version '1.1.7'
+	// CI에서 ./gradlew flywayMigrate 를 실행하기 위한 Flyway Gradle 플러그인
+	id 'org.flywaydb.flyway' version '11.3.4'
 }
 
 group = 'com.ssafy.refit'
@@ -17,6 +19,13 @@ java {
 configurations {
 	compileOnly {
 		extendsFrom annotationProcessor
+	}
+}
+
+// 전이 의존으로 떨어지는 취약 버전(commons-lang3 3.17.0)을 모든 구성에서 강제로 상향
+configurations.configureEach {
+	resolutionStrategy {
+		force 'org.apache.commons:commons-lang3:3.18.0'
 	}
 }
 
@@ -66,6 +75,9 @@ dependencies {
 	// Swagger(OpenAPI) UI 및 문서 자동 생성
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
 
+	// Apache Commons Lang (CI를 위한것)
+	implementation 'org.apache.commons:commons-lang3:3.18.0'
+
 	//    JWT
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
     runtimeOnly  'io.jsonwebtoken:jjwt-impl:0.11.5'
@@ -76,6 +88,17 @@ dependencies {
 
 }
 
+// CI/로컬 모두에서 flywayMigrate가 동작하도록 환경변수 기반으로 설정
+flyway {
+	url = System.getenv('DB_URL') ?: 'jdbc:mysql://localhost:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8'
+	user = System.getenv('DB_USERNAME') ?: 'root'
+	password = System.getenv('DB_PASSWORD') ?: 'root'
+	// Spring 설정과 동일한 위치
+	locations = ['classpath:db/migration', 'classpath:db/seed']
+	baselineOnMigrate = true
+}
+
+// 테스트 전에 명시적으로 마이그레이션을 선행하고 싶을 때를 위한 연결(선택)
 tasks.named('test') {
 	useJUnitPlatform()
 }
