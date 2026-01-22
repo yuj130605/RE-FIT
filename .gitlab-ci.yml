@@ -19,6 +19,13 @@ stages:
 unit-test:
   stage: test
   extends: .default-gradle
+  services:
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    # 테스트용 환경변수 (CI 환경)
+    REDIS_HOST: "redis"
+    REDIS_PORT: "6379"
   script:
     - cd backend
     - ./gradlew test
@@ -26,7 +33,7 @@ unit-test:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 
-# 2 DB 스모크 테스트 (MySQL, 선택적)
+# 2 DB 스모크 테스트
 db-smoke-test:
   stage: test
   extends: .default-gradle
