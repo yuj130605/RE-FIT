@@ -24,9 +24,9 @@ public class Bid {
     @Column(name = "bid_id")
     private Long bidId;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "post_id", referencedColumnName = "post_id", nullable = false)
-    private SalesPost post; // 입찰 매물 정보
+//    @ManyToOne(fetch = FetchType.LAZY)
+//    @JoinColumn(name = "post_id", referencedColumnName = "post_id", nullable = false)
+//    private SalesPost post; // 입찰 매물 정보
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bidder_id", referencedColumnName = "user_id", nullable = false)
