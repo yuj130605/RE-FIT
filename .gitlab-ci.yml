@@ -47,11 +47,12 @@ db-smoke-test:
     SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     SPRING_DATASOURCE_USERNAME: "root"
     SPRING_DATASOURCE_PASSWORD: "root"
-    SPRING_PROFILES_ACTIVE: "ci"
+    SPRING_PROFILES_ACTIVE: "local"
 
   before_script:
-    - apt-get update && apt-get install -y netcat-openbsd
-    - until nc -z mysql 3306; do echo "waiting mysql"; sleep 2; done
+    - apt-get update && apt-get install -y default-mysql-client
+    - until mysqladmin ping -h mysql -uroot -proot --silent; do echo "waiting mysql"; sleep 2; done
+
 
   script:
     - cd backend
