@@ -1,0 +1,67 @@
+package com.ssafy.refit.domain.user.entity;
+
+import com.ssafy.refit.domain.common.entity.BodyType;
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * 사용자 엔티티
+ * OAuth 로그인 지원
+ */
+@Entity
+@Table(name = "users")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_id")
+    private Integer userId;
+
+    @Column(name = "email", nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "password")
+    private String password;
+
+    @Column(name = "nickname", nullable = false, length = 50)
+    private String nickname;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender", length = 1)
+    private Gender gender;
+
+    @Column(name = "height")
+    private Float height;
+
+    @Column(name = "weight")
+    private Float weight;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "body_type_id", referencedColumnName = "body_type_id")
+    private BodyType bodyType;
+
+    @Column(name = "avatar_url", nullable = false, length = 2048)
+    private String avatarUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    @Builder.Default
+    private Role role = Role.ROLE_USER;
+
+    @Column(name = "provider", length = 20)
+    private String provider; // oauth 제공자
+
+    @Column(name = "provider_id", unique = true)
+    private String providerId; // oauth 제공 ID
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+}
