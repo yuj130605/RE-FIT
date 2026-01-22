@@ -5,6 +5,7 @@ import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -21,16 +22,40 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.disable())
-            // 세션 기반 인증 비활성화
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()  // Swagger 허용
-                .anyRequest().authenticated()  // 나머지 인증 필요
-            )
-            .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class)
-            .formLogin(form -> form.disable())  // 폼 로그인 비활성화
-            .httpBasic(basic -> basic.disable());  // HTTP Basic 인증 비활성화
+                .csrf(csrf -> csrf.disable())
+                // 세션 기반 인증 비활성화
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // Swagger API 문서 접근 허용
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // 인증/인가 API 접근 권한 설정
+                        .requestMatchers("/api/auth/logout").authenticated()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        // 공용 API 접근 권한 설정
+                        .requestMatchers("/api/body-types", "/api/styles", "/api/categories").permitAll()
+                        // 매물 API 접근 권한 설정
+                        .requestMatchers(HttpMethod.GET, "/api/sale/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/sale/**", "/api/sale-image").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/sale/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/sale/**").authenticated()
+                        // 사용자 API 접근 권한 설정
+                        .requestMatchers("/api/user/**").authenticated()
+                        // 옷장 API 접근 권한 설정
+                        .requestMatchers("/api/clothes/**").authenticated()
+                        // 경매 API 접근 권한 설정
+                        .requestMatchers(HttpMethod.GET, "/api/bid/**").permitAll()
+                        .requestMatchers("/api/bid/**").authenticated()
+                        // 관심 매물 API 접근 권한 설정
+                        .requestMatchers("/api/wishlist/**").authenticated()
+                        // 채팅 API 접근 권한 설정
+                        .requestMatchers("/api/chat/**").authenticated()
+                        // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
+                        // 그 외 모든 요청 인증 필요
+                        .anyRequest().authenticated()
+                )
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class)
+                .formLogin(form -> form.disable())  // 폼 로그인 비활성화
+                .httpBasic(basic -> basic.disable());  // HTTP Basic 인증 비활성화
 
         return http.build();
     }

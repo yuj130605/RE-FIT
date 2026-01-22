@@ -1,0 +1,65 @@
+package com.ssafy.refit.domain.trade.entity;
+
+import com.ssafy.refit.domain.user.entity.User;
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+/**
+ * 거래 엔티티
+ * 판매자와 구매자 간의 거래 정보
+ */
+@Entity
+@Table(name = "trades")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
+public class Trade {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "trade_id")
+    private Long tradeId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "seller_id", referencedColumnName = "user_id")
+    private User seller;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "buyer_id", referencedColumnName = "user_id")
+    private User buyer;
+
+    @Column(name = "seller_confirm", nullable = false)
+    @Builder.Default
+    private Boolean sellerConfirm = false;
+
+    @Column(name = "buyer_confirm", nullable = false)
+    @Builder.Default
+    private Boolean buyerConfirm = false;
+
+    @Column(name = "price", nullable = false)
+    private Integer price;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "trade_type", nullable = false)
+    private TradeType tradeType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    @Builder.Default
+    private TradeStatus status = TradeStatus.TRADING;
+
+    @Column(name = "trade_confirmed_at")
+    private LocalDateTime tradeConfirmedAt;
+
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
+    @Column(name = "product_name", nullable = false, length = 100)
+    private String productName;
+
+    @Column(name = "size", nullable = false, length = 30)
+    private String size;
+}
