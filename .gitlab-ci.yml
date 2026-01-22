@@ -9,7 +9,7 @@ stages:
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
-    key: "gradle-${CI_COMMIT_REF_SLUG}"
+    key: "gradle-cache"
     paths:
       - .gradle/wrapper
       - .gradle/caches
