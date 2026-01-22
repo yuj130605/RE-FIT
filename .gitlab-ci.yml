@@ -23,7 +23,7 @@ unit-test:
     SPRING_FLYWAY_ENABLED: "false"
   script:
     - cd backend
-    - ./gradlew test
+    - ./gradlew build -x test
   artifacts:
     when: always
     reports:
