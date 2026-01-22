@@ -2,7 +2,7 @@
 # Edit at https://www.toptal.com/developers/gitignore?templates=python,windows,macos,venv,dotenv
 
 ### Project Specific ###
-chroma_db/
+chromadb_bgrm/
 .python-version
 
 # Embeddings & Data Artifacts (재생성 가능)
