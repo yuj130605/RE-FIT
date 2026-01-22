@@ -42,7 +42,9 @@ db-smoke-test:
     DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     DB_USERNAME: "root"
     DB_PASSWORD: "root"
+    MYSQL_ROOT_PASSWORD: "root"
     DDL_AUTO: "validate"
+
 
     REDIS_HOST: "redis"
     REDIS_PORT: "6379"
@@ -54,7 +56,10 @@ db-smoke-test:
 
   before_script:
     - apt-get update && apt-get install -y default-mysql-client
-    - until mysqladmin ping -h mysql -uroot -proot --silent; do echo "waiting mysql"; sleep 2; done
+    - echo "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD"
+    - (sleep 3; mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent && echo "mysql ready") || true
+    - until mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "waiting mysql"; sleep 2; done
+
 
   script:
     - cd backend
