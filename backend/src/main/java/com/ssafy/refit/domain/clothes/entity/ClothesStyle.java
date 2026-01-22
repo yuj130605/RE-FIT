@@ -1,0 +1,31 @@
+package com.ssafy.refit.domain.clothes.entity;
+
+import com.ssafy.refit.domain.common.entity.Style;
+import jakarta.persistence.*;
+import lombok.*;
+
+/**
+ * 옷 - 스타일 매핑 엔티티
+ * 옷과 스타일 간 다대다 관계를 위한 조인 테이블
+ */
+@Entity
+@Table(name = "clothes_styles")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
+public class ClothesStyle {
+
+    @EmbeddedId
+    private ClothesStyleId id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("clothesId")
+    @JoinColumn(name = "clothes_id", referencedColumnName = "clothes_id")
+    private Clothes clothes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @MapsId("styleId")
+    @JoinColumn(name = "style_id", referencedColumnName = "style_id")
+    private Style style;
+}
