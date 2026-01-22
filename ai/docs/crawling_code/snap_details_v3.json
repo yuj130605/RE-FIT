@@ -1,0 +1,102 @@
+[
+  {
+    "snap_id": "1316966271683425506",
+    "url": "https://www.musinsa.com/snap/1316966271683425506",
+    "gender": "MEN",
+    "height": 180,
+    "weight": null,
+    "skin_tone": "NONE",
+    "tags": [],
+    "collected_style": "리조트",
+    "collected_season": "봄",
+    "like_count": 29,
+    "view_count": 3258,
+    "image_urls": [
+      "https://image.msscdn.net/thumbnails/snap/images/2024/12/13/75fe0b239ac1424bafa86621267bc843.jpg",
+      "https://image.msscdn.net/thumbnails/snap/images/2024/12/13/5000de5819544fa8b79b3cf71f7e5f80.jpg"
+    ],
+    "local_images": [
+      "musinsa_crawl_data\\images\\1316966271683425506_1.jpg",
+      "musinsa_crawl_data\\images\\1316966271683425506_2.jpg"
+    ],
+    "products": [
+      {
+        "goods_no": "3757127",
+        "name": "릴렉스드 린넨 라이크 셔츠  [화이트]",
+        "brand": "무신사 스탠다드",
+        "category": "상의 > 셔츠/블라우스",
+        "category_code": "001 > 001002",
+        "price": 37190,
+        "discount_rate": 7,
+        "image_url": "https://image.msscdn.net/images/goods_img/20231215/3757127/3757127_17140046626866_500.jpg",
+        "local_image": "musinsa_crawl_data\\product_images\\3757127.jpg",
+        "options": [],
+        "url": "https://www.musinsa.com/products/3757127"
+      },
+      {
+        "goods_no": "3745093",
+        "name": "쿨링 딥 턱 와이드 밴딩 팬츠 [라이트 카키]",
+        "brand": "무신사 스탠다드",
+        "category": "바지 > 슈트 팬츠/슬랙스",
+        "category_code": "003 > 003008",
+        "price": 39900,
+        "discount_rate": 13,
+        "image_url": "https://image.msscdn.net/images/goods_img/20231205/3745093/3745093_17140027095929_500.jpg",
+        "local_image": "musinsa_crawl_data\\product_images\\3745093.jpg",
+        "options": [],
+        "url": "https://www.musinsa.com/products/3745093"
+      }
+    ],
+    "created_at": "2024-12-13T12:13:47+09:00"
+  },
+  {
+    "snap_id": "1317032435596858995",
+    "url": "https://www.musinsa.com/snap/1317032435596858995",
+    "gender": "MEN",
+    "height": 185,
+    "weight": null,
+    "skin_tone": "NONE",
+    "tags": [],
+    "collected_style": "리조트",
+    "collected_season": "봄",
+    "like_count": 11,
+    "view_count": 2681,
+    "image_urls": [
+      "https://image.msscdn.net/thumbnails/snap/images/2024/12/13/baebb5c2b67640c488153acb8dca6071.jpg",
+      "https://image.msscdn.net/thumbnails/snap/images/2024/12/13/18757df14e0a4d55ba5ec948f53eca76.jpg"
+    ],
+    "local_images": [
+      "musinsa_crawl_data\\images\\1317032435596858995_1.jpg",
+      "musinsa_crawl_data\\images\\1317032435596858995_2.jpg"
+    ],
+    "products": [
+      {
+        "goods_no": "3757130",
+        "name": "릴렉스드 린넨 라이크 셔츠 [카키 그레이]",
+        "brand": "무신사 스탠다드",
+        "category": "상의 > 셔츠/블라우스",
+        "category_code": "001 > 001002",
+        "price": 31890,
+        "discount_rate": 20,
+        "image_url": "https://image.msscdn.net/images/goods_img/20231215/3757130/3757130_17139455224982_500.jpg",
+        "local_image": "musinsa_crawl_data\\product_images\\3757130.jpg",
+        "options": [],
+        "url": "https://www.musinsa.com/products/3757130"
+      },
+      {
+        "goods_no": "1999995",
+        "name": "와이드 히든 밴딩 슬랙스 [화이트]",
+        "brand": "무신사 스탠다드",
+        "category": "바지 > 슈트 팬츠/슬랙스",
+        "category_code": "003 > 003008",
+        "price": 39900,
+        "discount_rate": 13,
+        "image_url": "https://image.msscdn.net/images/goods_img/20210617/1999995/1999995_17223005379382_500.jpg",
+        "local_image": "musinsa_crawl_data\\product_images\\1999995.jpg",
+        "options": [],
+        "url": "https://www.musinsa.com/products/1999995"
+      }
+    ],
+    "created_at": "2024-12-13T16:36:42+09:00"
+  }
+]
