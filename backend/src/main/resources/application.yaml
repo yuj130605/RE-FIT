@@ -20,9 +20,6 @@ spring:
     resources:
       add-mappings: true
 
-
-
-
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
@@ -31,8 +28,8 @@ springdoc:
     path: /v3/api-docs
 
 jwt:
-  secret:
-  access-token-validity-ms: 3600000
+  access-token-validity-ms: 1800000 # 30분 (30 * 60 * 1000)
+  refresh-token-validity-ms: 604800000 # 7일 (7 * 24 * 60 * 60 * 1000)
 
 logging:
   level:
