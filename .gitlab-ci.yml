@@ -9,13 +9,12 @@ stages:
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
-    # 같은 stage에서 병렬 job이 돌아도 캐시가 서로 덮어쓰지 않도록 분리
     key: "gradle-${CI_COMMIT_REF_SLUG}"
     paths:
       - .gradle/wrapper
       - .gradle/caches
 
-# 1️ 기본 단위 테스트 (항상 실행, H2)
+# 1. 단위 테스트 (DB 없이 컨텍스트 로딩만 확인)
 unit-test:
   stage: test
   extends: .default-gradle
@@ -23,57 +22,67 @@ unit-test:
     - name: redis:7-alpine
       alias: redis
   variables:
-    # 테스트용 환경변수 (CI 환경)
+    SPRING_PROFILES_ACTIVE: "test"
+
+    # Redis 설정
     REDIS_HOST: "redis"
     REDIS_PORT: "6379"
+    REDIS_TIMEOUT: "3000ms"
+
+    # JWT/Mail 더미 값 (unit-test 전용)
+    JWT_SECRET: "UNIT_TEST_SECRET_KEY_32_CHARACTERS_MINIMUM_LENGTH"
+    MAIL_USERNAME: "unit-test@dummy.com"
+    MAIL_PASSWORD: "dummy"
+
   script:
     - cd backend
     - ./gradlew test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-
-# 2 DB 스모크 테스트
+# 2. DB 통합 테스트 (Flyway 마이그레이션 + 실제 MySQL/Redis)
 db-smoke-test:
   stage: test
   extends: .default-gradle
-
   services:
     - name: mysql:8.0
       alias: mysql
+      command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
     - name: redis:7-alpine
       alias: redis
-
   variables:
-    # CI에선 local 프로파일을 사용
-    SPRING_PROFILES_ACTIVE: "local"
+    SPRING_PROFILES_ACTIVE: "test"
 
+    # MySQL 설정
+    MYSQL_ROOT_PASSWORD: "root"
+    MYSQL_DATABASE: "refit"
     DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     DB_USERNAME: "root"
     DB_PASSWORD: "root"
-    MYSQL_ROOT_PASSWORD: "root"
 
-    # CI에서는 Flyway가 스키마를 만들고, Hibernate는 스키마를 건드리지 않게 고정
+    # Hibernate 설정 (Flyway가 스키마 관리, Hibernate는 검증만)
     DDL_AUTO: "none"
+    FLYWAY_ENABLED: "true"
 
+    # Redis 설정
     REDIS_HOST: "redis"
     REDIS_PORT: "6379"
     REDIS_TIMEOUT: "3000ms"
 
-    JWT_SECRET: "CI_DUMMY_SECRET_32CHARS_1234567890abcdef"
-    MAIL_USERNAME: "dummy"
+    # JWT/Mail 더미 값 (db-smoke-test 전용)
+    JWT_SECRET: "DB_INTEGRATION_TEST_SECRET_KEY_32_CHARS_REQUIRED"
+    MAIL_USERNAME: "db-integration@dummy.com"
     MAIL_PASSWORD: "dummy"
 
   before_script:
-    - apt-get update && apt-get install -y default-mysql-client
-    - echo "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD"
-    - (sleep 3; mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent && echo "mysql ready") || true
-    - until mysqladmin ping -h mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "waiting mysql"; sleep 2; done
+    - apt-get update -qq && apt-get install -y -qq default-mysql-client
+    - until mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "Waiting for MySQL..."; sleep 2; done
+    - echo "MySQL is ready!"
 
   script:
     - cd backend
-    # Flyway로 DB 스키마를 확정 적용
-    - ./gradlew flywayMigrate test
+    - ./gradlew flywayMigrate -i
+    - ./gradlew test
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

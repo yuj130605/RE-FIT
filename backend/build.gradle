@@ -88,16 +88,6 @@ dependencies {
 
 }
 
-// CI/로컬 모두에서 flywayMigrate가 동작하도록 환경변수 기반으로 설정
-flyway {
-	url = System.getenv('DB_URL') ?: 'jdbc:mysql://localhost:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8'
-	user = System.getenv('DB_USERNAME') ?: 'root'
-	password = System.getenv('DB_PASSWORD') ?: 'root'
-	// Spring 설정과 동일한 위치
-	locations = ['classpath:db/migration', 'classpath:db/seed']
-	baselineOnMigrate = true
-}
-
 // 테스트 전에 명시적으로 마이그레이션을 선행하고 싶을 때를 위한 연결(선택)
 tasks.named('test') {
 	useJUnitPlatform()
