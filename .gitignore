@@ -21,6 +21,7 @@
 **/out/
 **/caches/
 backend/wrapper/
+backend/daemon/
 
 ####################
 # Node / Frontend
