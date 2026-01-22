@@ -20,6 +20,13 @@ configurations {
 	}
 }
 
+// 전이 의존으로 떨어지는 취약 버전(commons-lang3 3.17.0)을 모든 구성에서 강제로 상향
+configurations.configureEach {
+	resolutionStrategy {
+		force 'org.apache.commons:commons-lang3:3.18.0'
+	}
+}
+
 repositories {
 	mavenCentral()
 }
@@ -65,6 +72,9 @@ dependencies {
 
 	// Swagger(OpenAPI) UI 및 문서 자동 생성
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
+
+	// Apache Commons Lang (CI를 위한것)
+	implementation 'org.apache.commons:commons-lang3:3.18.0'
 
 	//    JWT
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5'

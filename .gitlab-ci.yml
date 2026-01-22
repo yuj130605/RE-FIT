@@ -9,49 +9,75 @@ stages:
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
-    key: gradle
+    key: "gradle-cache"
     paths:
       - .gradle/wrapper
       - .gradle/caches
 
-# 1️ 기본 단위 테스트 (항상 실행, H2)
+# 1. 단위 테스트 (DB 없이 컨텍스트 로딩만 확인)
 unit-test:
   stage: test
   extends: .default-gradle
+  services:
+    - name: redis:7-alpine
+      alias: redis
   variables:
-    SPRING_PROFILES_ACTIVE: "local"
-    SPRING_FLYWAY_ENABLED: "false"
+    SPRING_PROFILES_ACTIVE: "test"
+
+    # Redis 설정
+    REDIS_HOST: "redis"
+    REDIS_PORT: "6379"
+    REDIS_TIMEOUT: "3000ms"
+
+    # JWT/Mail 더미 값 (unit-test 전용)
+    JWT_SECRET: "UNIT_TEST_SECRET_KEY_32_CHARACTERS_MINIMUM_LENGTH"
+    MAIL_USERNAME: "unit-test@dummy.com"
+    MAIL_PASSWORD: "dummy"
+
   script:
     - cd backend
-    - ./gradlew build -x test
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/test/*.xml
+    - ./gradlew test
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
-# 2 DB 스모크 테스트 (MySQL, 선택적)
+# 2. DB 통합 테스트 (Flyway 마이그레이션 + 실제 MySQL/Redis)
 db-smoke-test:
   stage: test
   extends: .default-gradle
-
   services:
     - name: mysql:8.0
       alias: mysql
-
+      command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    - name: redis:7-alpine
+      alias: redis
   variables:
-    MYSQL_DATABASE: refit
-    MYSQL_ROOT_PASSWORD: root
+    SPRING_PROFILES_ACTIVE: "test"
 
-    SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
-    SPRING_DATASOURCE_USERNAME: "root"
-    SPRING_DATASOURCE_PASSWORD: "root"
-    SPRING_PROFILES_ACTIVE: "ci"
+    # MySQL 설정
+    MYSQL_ROOT_PASSWORD: "root"
+    MYSQL_DATABASE: "refit"
+    DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
+    DB_USERNAME: "root"
+    DB_PASSWORD: "root"
+
+    # Hibernate 설정 (Flyway가 스키마 관리, Hibernate는 검증만)
+    DDL_AUTO: "none"
+    FLYWAY_ENABLED: "true"
+
+    # Redis 설정
+    REDIS_HOST: "redis"
+    REDIS_PORT: "6379"
+    REDIS_TIMEOUT: "3000ms"
+
+    # JWT/Mail 더미 값 (db-smoke-test 전용)
+    JWT_SECRET: "DB_INTEGRATION_TEST_SECRET_KEY_32_CHARS_REQUIRED"
+    MAIL_USERNAME: "db-integration@dummy.com"
+    MAIL_PASSWORD: "dummy"
 
   before_script:
-    - apt-get update && apt-get install -y netcat-openbsd
-    - until nc -z mysql 3306; do echo "waiting mysql"; sleep 2; done
+    - apt-get update -qq && apt-get install -y -qq default-mysql-client
+    - until mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "Waiting for MySQL..."; sleep 2; done
+    - echo "MySQL is ready!"
 
   script:
     - cd backend
