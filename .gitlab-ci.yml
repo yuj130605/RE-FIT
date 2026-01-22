@@ -38,7 +38,7 @@ db-smoke-test:
       alias: redis
 
   variables:
-    # repo에는 application-ci.yaml이 없으므로(local/prod만 존재) CI에선 local 프로파일을 사용
+    # CI에선 local 프로파일을 사용
     SPRING_PROFILES_ACTIVE: "local"
 
     DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
