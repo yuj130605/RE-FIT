@@ -8,26 +8,62 @@
 | 서버 실행 + `/health` | ✅ |
 | ChromaDB 연결 | ✅ |
 | API 스키마 정의 | ✅ |
+| `/api/v1/closet/analyze` | ✅ |
+| `/api/v1/market/similar` | ✅ |
+| `/api/v1/avatar/generate` | ✅ (Gemini 3 Pro) |
+| `/api/v1/fitting/simulate` | ✅ (Gemini 3 Pro) |
 
-## 📋 TODO
+---
 
-### P0
-- [ ] `/api/v1/closet/analyze` 구현
-- [ ] 무신사 데이터 임베딩 (GPU 서버)
+## ⚠️ 추후 작업 필요
 
-### P1
-- [ ] `/api/v1/market/similar` 구현
+### S3 연동
+현재 아바타/피팅 결과 이미지가 **로컬 파일 시스템**에 저장됩니다.
+프로덕션 배포 전 S3 업로드 로직 추가 필요:
 
-### P2
-- [ ] `/api/v1/avatar/generate`
-- [ ] `/api/v1/fitting/simulate`
+```python
+# config.py에 추가
+AWS_ACCESS_KEY_ID: str = ""
+AWS_SECRET_ACCESS_KEY: str = ""
+S3_BUCKET_NAME: str = ""
+S3_REGION: str = "ap-northeast-2"
 
-## 🚀 다음 단계
+# avatar_service.py / fitting_service.py에 S3 업로드 추가
+import boto3
+s3_client.upload_file(local_path, bucket, s3_key)
+return f"https://{bucket}.s3.{region}.amazonaws.com/{s3_key}"
+```
+
+### 프롬프트 튜닝
+- 아바타 얼굴 합성 품질 개선
+- 피팅 시 옷 레이어링/핏 개선
+- 현재 프롬프트가 100% 일관된 결과를 보장하지 않음
+
+### 에러 핸들링
+- Gemini API 요청 실패 시 재시도 로직
+- 이미지 URL 접근 실패 처리
+
+---
+
+## 🚀 서버 실행
 
 ```bash
-# GPU 서버
-pip install torch --index-url https://download.pytorch.org/whl/cu121
-pip install transformers accelerate
-python chromadb_fashion_pipeline.py --embed-all
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+cd ai
+source .venv/Scripts/activate  # Windows
+
+# 의존성 설치
+pip install -r requirements.txt
+
+# 서버 실행
+uvicorn app.main:app --reload --port 8000
+
+# API 문서: http://localhost:8000/docs
+```
+
+## 🔑 환경 변수 (.env)
+
+```env
+GEMINI_API_KEY=your_api_key_here
+DEBUG=true
+DEVICE=cuda
 ```
