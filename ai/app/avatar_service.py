@@ -1,0 +1,158 @@
+"""
+Avatar Generation Service using Gemini 3 Pro Image API
+- Multi-image face swap functionality
+"""
+import os
+import logging
+from pathlib import Path
+from io import BytesIO
+from typing import Optional
+
+import httpx
+from PIL import Image
+from google import genai
+from google.genai import types
+
+from app.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+# Base avatars directory
+AVATARS_DIR = Path(__file__).parent / "avatars"
+OUTPUT_DIR = Path(__file__).parent / "generated_avatars"
+
+# Face swap prompt template
+FACE_SWAP_PROMPT = """
+Based on the 3D model in the first image, re-sculpt the facial geometry and hair mesh to capture the likeness and features of the person in the second image. Apply the exact same stylized shaders and rendering techniques from the first image onto this new geometry.
+
+Requirements:
+- The final image must look like the character from the first image, full-body (from head to toe)
+- Use the facial features and hairstyle of the second image
+- Maintain the exact same pose, outfit, and body proportions from the first image
+- Keep the 3D game character art style consistent - NO photorealistic elements
+- Ensure clean, noiseless render quality
+- Background should remain neutral/studio-like
+"""
+
+
+class AvatarService:
+    """Gemini 기반 아바타 얼굴 합성 서비스"""
+    
+    def __init__(self, api_key: Optional[str] = None):
+        self.settings = get_settings()
+        self.api_key = api_key or self.settings.GEMINI_API_KEY
+        
+        if not self.api_key:
+            raise ValueError("GEMINI_API_KEY not found in environment")
+        
+        self.client = genai.Client(api_key=self.api_key)
+        self.model_id = "gemini-3-pro-image-preview"
+        
+        # Ensure output directory exists
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        
+        logger.info(f"AvatarService initialized with model: {self.model_id}")
+    
+    def get_base_avatar_path(self, gender: str, body_type_id: int) -> Path:
+        """성별과 체형에 맞는 기본 아바타 경로 반환
+        
+        Args:
+            gender: "MALE" or "FEMALE"
+            body_type_id: 1-5 (SLIM, NORMAL, MUSCULAR, CHUBBY, OBESE)
+        
+        Returns:
+            Path to the base avatar image
+        """
+        prefix = "M" if gender.upper() == "MALE" else "W"
+        filename = f"{prefix}{body_type_id}.png"
+        avatar_path = AVATARS_DIR / filename
+        
+        if not avatar_path.exists():
+            raise FileNotFoundError(f"Base avatar not found: {avatar_path}")
+        
+        return avatar_path
+    
+    def load_image_from_url(self, url: str) -> Image.Image:
+        """URL에서 이미지 로드"""
+        response = httpx.get(url, timeout=30)
+        response.raise_for_status()
+        return Image.open(BytesIO(response.content)).convert("RGB")
+    
+    def swap_face(
+        self,
+        user_image_url: str,
+        gender: str,
+        body_type_id: int,
+        user_id: int
+    ) -> str:
+        """표준 아바타에 사용자 얼굴 합성
+        
+        Args:
+            user_image_url: 사용자 사진 URL
+            gender: 성별 ("MALE" / "FEMALE")
+            body_type_id: 체형 ID (1-5)
+            user_id: 사용자 ID (파일명 생성용)
+        
+        Returns:
+            생성된 아바타 이미지 경로
+        """
+        logger.info(f"Starting face swap for user {user_id}: gender={gender}, body_type={body_type_id}")
+        
+        # 1. Load base avatar
+        base_avatar_path = self.get_base_avatar_path(gender, body_type_id)
+        base_avatar = Image.open(base_avatar_path).convert("RGB")
+        logger.info(f"Loaded base avatar: {base_avatar_path}")
+        
+        # 2. Load user photo
+        user_photo = self.load_image_from_url(user_image_url)
+        logger.info(f"Loaded user photo from URL")
+        
+        # 3. Call Gemini API with both images
+        try:
+            response = self.client.models.generate_content(
+                model=self.model_id,
+                contents=[
+                    FACE_SWAP_PROMPT,
+                    base_avatar,
+                    user_photo
+                ],
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
+                    image_config=types.ImageConfig(
+                        aspect_ratio="9:16",
+                        image_size="2K"
+                    )
+                )
+            )
+            
+            # 4. Extract and save generated image
+            if response.parts:
+                for part in response.parts:
+                    if image := part.as_image():
+                        output_filename = f"avatar_user_{user_id}.png"
+                        output_path = OUTPUT_DIR / output_filename
+                        image.save(output_path)
+                        logger.info(f"Generated avatar saved to: {output_path}")
+                        return str(output_path)
+            
+            # No image in response
+            logger.error("No image generated in response")
+            if response.text:
+                logger.error(f"Response text: {response.text}")
+            raise ValueError("No image generated by Gemini API")
+            
+        except Exception as e:
+            logger.error(f"Face swap failed: {e}")
+            raise
+
+
+# Singleton instance (lazy initialization)
+_avatar_service: Optional[AvatarService] = None
+
+
+def get_avatar_service() -> AvatarService:
+    """AvatarService 싱글톤 반환"""
+    global _avatar_service
+    if _avatar_service is None:
+        _avatar_service = AvatarService()
+    return _avatar_service

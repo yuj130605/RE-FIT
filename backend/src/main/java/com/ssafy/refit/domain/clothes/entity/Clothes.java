@@ -48,7 +48,7 @@ public class Clothes {
     @Column(name = "image_url", nullable = false, length = 2048)
     private String imageUrl;
 
-    @Column(name = "is_selling", nullable = false)
+    @Column(name = "is_selling", nullable = false, columnDefinition = "TINYINT")
     @Builder.Default
     private Boolean isSelling = false;
 

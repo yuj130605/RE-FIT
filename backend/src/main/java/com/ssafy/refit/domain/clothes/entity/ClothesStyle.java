@@ -26,6 +26,6 @@ public class ClothesStyle {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("styleId")
-    @JoinColumn(name = "style_id", referencedColumnName = "style_id")
+    @JoinColumn(name = "style_id", referencedColumnName = "style_id", columnDefinition = "TINYINT UNSIGNED")
     private Style style;
 }
