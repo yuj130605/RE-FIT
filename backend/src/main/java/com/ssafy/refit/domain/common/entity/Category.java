@@ -24,6 +24,6 @@ public class Category {
     private String category;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id", referencedColumnName = "category_id")
+    @JoinColumn(name = "parent_id", referencedColumnName = "category_id", columnDefinition = "TINYINT UNSIGNED")
     private Category parent;
 }

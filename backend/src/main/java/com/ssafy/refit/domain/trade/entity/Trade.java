@@ -31,11 +31,11 @@ public class Trade {
     @JoinColumn(name = "buyer_id", referencedColumnName = "user_id")
     private User buyer;
 
-    @Column(name = "seller_confirm", nullable = false)
+    @Column(name = "seller_confirm", nullable = false, columnDefinition = "TINYINT")
     @Builder.Default
     private Boolean sellerConfirm = false;
 
-    @Column(name = "buyer_confirm", nullable = false)
+    @Column(name = "buyer_confirm", nullable = false, columnDefinition = "TINYINT")
     @Builder.Default
     private Boolean buyerConfirm = false;
 
