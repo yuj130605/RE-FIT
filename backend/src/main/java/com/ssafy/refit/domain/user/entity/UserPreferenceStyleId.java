@@ -19,6 +19,6 @@ public class UserPreferenceStyleId implements Serializable {
     @Column(name = "user_id")
     private Integer userId;
 
-    @Column(name = "style_id")
+    @Column(name = "style_id", columnDefinition = "TINYINT UNSIGNED")
     private Short styleId;
 }

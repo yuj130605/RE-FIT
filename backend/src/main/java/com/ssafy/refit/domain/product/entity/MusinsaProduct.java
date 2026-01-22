@@ -37,7 +37,7 @@ public class MusinsaProduct {
     private Integer price;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", referencedColumnName = "category_id")
+    @JoinColumn(name = "category_id", referencedColumnName = "category_id", columnDefinition = "TINYINT UNSIGNED")
     private Category category;
 
     @Column(name = "image_url", nullable = false, length = 2048)
