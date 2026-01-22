@@ -81,11 +81,12 @@ class Gender(str, Enum):
     FEMALE = "FEMALE"
 
 
-class BodyType(str, Enum):
-    SLIM = "SLIM"
-    NORMAL = "NORMAL"
-    MUSCULAR = "MUSCULAR"
-    CHUBBY = "CHUBBY"
+class BodyType(int, Enum):
+    SLIM = 1       # 마른 체형
+    NORMAL = 2     # 보통 체형
+    MUSCULAR = 3   # 근육 체형
+    CHUBBY = 4     # 통통한 체형
+    OBESE = 5      # 비만 체형
 
 
 class AvatarGenerateRequest(CamelModel):
@@ -106,9 +107,24 @@ class AvatarGenerateResponse(CamelModel):
 # Fitting Simulate
 # ============================================================
 
+class ClothingCategory(str, Enum):
+    TOP = "TOP"           # 상의
+    BOTTOM = "BOTTOM"     # 하의
+    OUTER = "OUTER"       # 아우터
+    DRESS = "DRESS"       # 원피스
+    SHOES = "SHOES"       # 신발
+    ACCESSORY = "ACCESSORY"  # 액세서리
+
+
+class ClothingItem(CamelModel):
+    """개별 의류 아이템"""
+    category: ClothingCategory
+    image_url: str
+
+
 class FittingSimulateRequest(CamelModel):
-    avatar_id: str
-    clothes_image_url: str
+    avatar_img_url: str                    # 아바타 이미지 URL
+    clothing_items: List[ClothingItem]     # 의류 아이템 목록 (최대 10개)
 
 
 class FittingSimulateResponse(CamelModel):

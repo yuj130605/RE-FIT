@@ -168,9 +168,39 @@ def search_similar_market_items(
 
 @app.post("/api/v1/avatar/generate", response_model=AvatarGenerateResponse, tags=["Avatar"])
 def generate_avatar(request: AvatarGenerateRequest):
-    """아바타 생성"""
-    # TODO: 실제 구현
-    raise HTTPException(status_code=501, detail="Not Implemented")
+    """사용자 사진 기반 아바타 생성
+    
+    1. 성별 + 체형에 맞는 표준 아바타 선택
+    2. Gemini API로 사용자 얼굴 합성
+    3. 생성된 아바타 이미지 URL 반환
+    """
+    from app.avatar_service import get_avatar_service
+    
+    try:
+        avatar_service = get_avatar_service()
+        
+        # body_type은 int Enum이므로 .value로 정수값 추출
+        result_path = avatar_service.swap_face(
+            user_image_url=request.img_url,
+            gender=request.gender.value,
+            body_type_id=request.body_type.value,
+            user_id=request.user_id
+        )
+        
+        return AvatarGenerateResponse(
+            avatar_img_url=result_path,
+            user_id=request.user_id
+        )
+        
+    except FileNotFoundError as e:
+        logger.error(f"Avatar file not found: {e}")
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        logger.error(f"Avatar generation failed: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Avatar generation error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ============================================================
@@ -179,9 +209,39 @@ def generate_avatar(request: AvatarGenerateRequest):
 
 @app.post("/api/v1/fitting/simulate", response_model=FittingSimulateResponse, tags=["Fitting"])
 def simulate_fitting(request: FittingSimulateRequest):
-    """피팅 시뮬레이션"""
-    # TODO: 실제 구현
-    raise HTTPException(status_code=501, detail="Not Implemented")
+    """가상 피팅 시뮬레이션
+    
+    1. 아바타 이미지와 여러 의류 이미지를 로드
+    2. Gemini API로 가상 피팅 수행
+    3. 결과 이미지 URL 반환
+    """
+    from app.fitting_service import get_fitting_service
+    
+    try:
+        fitting_service = get_fitting_service()
+        
+        # clothing_items를 dict 리스트로 변환
+        clothing_items = [
+            {"category": item.category.value, "image_url": item.image_url}
+            for item in request.clothing_items
+        ]
+        
+        result_path = fitting_service.simulate_fitting(
+            avatar_img_url=request.avatar_img_url,
+            clothing_items=clothing_items
+        )
+        
+        return FittingSimulateResponse(result_image_url=result_path)
+        
+    except FileNotFoundError as e:
+        logger.error(f"Fitting image not found: {e}")
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        logger.error(f"Fitting failed: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Fitting error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 # ============================================================
