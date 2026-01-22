@@ -4,7 +4,6 @@ spring:
     activate:
       on-profile: test
 
-  # DataSource는 상황에 따라 자동구성 제외/포함 처리 (테스트 클래스별 설정)
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: ${DB_URL:jdbc:mysql://localhost:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8}
