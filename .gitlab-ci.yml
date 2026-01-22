@@ -19,7 +19,8 @@ unit-test:
   stage: test
   extends: .default-gradle
   variables:
-    SPRING_PROFILES_ACTIVE: "ci"
+    SPRING_PROFILES_ACTIVE: "local"
+    SPRING_FLYWAY_ENABLED: "false"
   script:
     - cd backend
     - ./gradlew test
