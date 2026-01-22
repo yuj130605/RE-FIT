@@ -18,18 +18,12 @@ stages:
 unit-test:
   stage: test
   extends: .default-gradle
-  variables:
-    SPRING_PROFILES_ACTIVE: "local"
-    SPRING_FLYWAY_ENABLED: "false"
   script:
     - cd backend
     - ./gradlew build -x test
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/test/*.xml
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
 
 # 2 DB 스모크 테스트 (MySQL, 선택적)
 db-smoke-test:
@@ -39,20 +33,28 @@ db-smoke-test:
   services:
     - name: mysql:8.0
       alias: mysql
+    - name: redis:7-alpine
+      alias: redis
 
   variables:
-    MYSQL_DATABASE: refit
-    MYSQL_ROOT_PASSWORD: root
+    SPRING_PROFILES_ACTIVE: "ci"
 
-    SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
-    SPRING_DATASOURCE_USERNAME: "root"
-    SPRING_DATASOURCE_PASSWORD: "root"
-    SPRING_PROFILES_ACTIVE: "local"
+    DB_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
+    DB_USERNAME: "root"
+    DB_PASSWORD: "root"
+    DDL_AUTO: "validate"
+
+    REDIS_HOST: "redis"
+    REDIS_PORT: "6379"
+    REDIS_TIMEOUT: "3000ms"
+
+    JWT_SECRET: "CI_DUMMY_SECRET_32CHARS_1234567890abcdef"
+    MAIL_USERNAME: "dummy"
+    MAIL_PASSWORD: "dummy"
 
   before_script:
     - apt-get update && apt-get install -y default-mysql-client
     - until mysqladmin ping -h mysql -uroot -proot --silent; do echo "waiting mysql"; sleep 2; done
-
 
   script:
     - cd backend
