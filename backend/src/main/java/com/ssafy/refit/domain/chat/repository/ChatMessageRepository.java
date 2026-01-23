@@ -1,6 +1,7 @@
 package com.ssafy.refit.domain.chat.repository;
 
 import com.ssafy.refit.domain.chat.entity.ChatMessage;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,14 +14,11 @@ import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    // 채팅방 입장 시 이전 채팅 불러오기
-    List<ChatMessage> findByRoom_RoomIdOrderBySentAtAsc(int roomId);
+    List<ChatMessage> findByRoom_RoomIdOrderByMessageIdDesc(int roomId, Pageable pageable);
 
-    // 안 읽은 메시지 수(알림 배지) 표시
-    int countByRoom_RoomIdAndSender_UserIdNotAndIsReadFalse(int roomId, int senderId);
+    List<ChatMessage> findByRoom_RoomIdAndMessageIdLessThanOrderByMessageIdDesc(int roomId, Long beforeMessageId, Pageable pageable);
 
-    // 채팅방 입장 시 읽음 처리
-    @Modifying(clearAutomatically = true)
+    @Modifying
     @Query("""
         update ChatMessage m
            set m.isRead         = true
@@ -28,8 +26,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
            and m.sender.userId <> :loginUserId
            and m.isRead         = false
     """)
-    void markMessagesAsRead(@Param("roomId") int roomId
-                          , @Param("loginUserId") int loginUserId
-    );
-
+    void markAsRead(@Param("roomId") int roomId
+                  , @Param("loginUserId") int loginUserId);
 }
