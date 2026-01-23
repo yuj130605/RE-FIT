@@ -9,5 +9,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ChatMessageSendRequest {
 
-    private String message;
+    private int roomId;
+    private String content;
 }
