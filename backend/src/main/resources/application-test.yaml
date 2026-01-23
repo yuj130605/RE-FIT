@@ -1,0 +1,42 @@
+# CI/테스트 전용 프로파일 (unit-test, db-smoke-test 모두 사용)
+spring:
+  config:
+    activate:
+      on-profile: test
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:none}
+    show-sql: true
+
+  flyway:
+    baseline-on-migrate: true
+    enabled: ${FLYWAY_ENABLED:true}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: ${REDIS_TIMEOUT:3000ms}
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:dummy@test.com}
+    password: ${MAIL_PASSWORD:dummy}
+
+jwt:
+  secret: ${JWT_SECRET:TEST_DUMMY_SECRET_KEY_32_CHARS_MIN_1234567890}
+
+logging:
+  level:
+    root: INFO
+    com.ssafy.refit: DEBUG
+    org.springframework: WARN
+    org.hibernate: WARN

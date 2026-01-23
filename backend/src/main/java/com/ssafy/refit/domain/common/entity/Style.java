@@ -17,7 +17,7 @@ public class Style {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "style_id")
+    @Column(name = "style_id", columnDefinition = "TINYINT UNSIGNED")
     private Short styleId;
 
     @Column(name = "style", nullable = false, unique = true, length = 30)

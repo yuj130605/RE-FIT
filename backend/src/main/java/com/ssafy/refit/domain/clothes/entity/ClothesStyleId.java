@@ -19,6 +19,6 @@ public class ClothesStyleId implements Serializable {
     @Column(name = "clothes_id")
     private Integer clothesId;
 
-    @Column(name = "style_id")
+    @Column(name = "style_id", columnDefinition = "TINYINT UNSIGNED")
     private Short styleId;
 }

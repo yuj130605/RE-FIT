@@ -17,7 +17,7 @@ public class BodyType {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "body_type_id")
+    @Column(name = "body_type_id", columnDefinition = "TINYINT UNSIGNED")
     private Short bodyTypeId;
 
     @Column(name = "body_type", nullable = false, unique = true, length = 30)
