@@ -1,10 +1,13 @@
 package com.ssafy.refit.domain.chat.controller;
 
-import com.ssafy.refit.domain.chat.dto.ChatHistoryResponse;
+import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
 import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.request.ChatRoomCreateRequest;
-import com.ssafy.refit.domain.chat.entity.ChatRoom;
+import com.ssafy.refit.domain.chat.dto.response.ChatRoomCreateResponse;
+import com.ssafy.refit.domain.chat.dto.response.ChatRoomResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
+import com.ssafy.refit.domain.chat.service.ChatRoomService;
+import com.ssafy.refit.domain.user.dto.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,48 +15,83 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 채팅 관련 REST API 컨트롤러
+ * - 채팅방 생성
+ * - 채팅방 목록 조회
+ * - 채팅방 입장(채팅 기록 조회)
+ * - 채팅방 나가기(삭제)
+ * - 메시지 전송
+ */
 @RestController
 @RequestMapping("/api/chats")
 @RequiredArgsConstructor
 public class ChatController {
-	
-    private final ChatMessageService chatservice;
-    
-    /* 채팅방 생성 */
+
+    private final ChatRoomService chatRoomService;
+    private final ChatMessageService chatMessageService;
+
+
+    /**
+     * 채팅방 생성
+     * POST /api/chats
+     */
     @PostMapping
-    public ResponseEntity<ChatRoomCreateResponse> createChatRoom(@RequestBody ChatRoomCreateRequest request
-                                             , @AuthenticationPrincipal SessionUser loginUser) {
-        ChatRoomCreateResponse response = chatService.createChatRoom(loginUser.getUserId(),
-                        request.getOtherUserId()
-                );
-
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ChatRoomCreateResponse> createChatRoom(@AuthenticationPrincipal SessionUser loginUser
+                                                               , @RequestBody ChatRoomCreateRequest request
+    ) {
+        return ResponseEntity.ok(
+                chatRoomService.createChatRoom(loginUser, request)
+        );
     }
 
-    /* 채팅방 목록 */
+    /**
+     * 채팅방 목록 조회
+     * GET /api/chats
+     */
     @GetMapping
-    public List<ChatRoom> ChatRoomList(@RequestBody ChatRoomCreateRequest request) {
-        return null;
+    public ResponseEntity<List<ChatRoomSummaryDto>> getChatRooms(@AuthenticationPrincipal SessionUser loginUser
+    ) {
+        return ResponseEntity.ok(
+                chatRoomService.getChatRooms(loginUser)
+        );
     }
 
-    /* 채팅 기록 조회 */
+    /**
+     * 채팅방 입장 (채팅 기록 조회)
+     * GET /api/chats/{roomId}
+     */
     @GetMapping("/{roomId}")
-    public ChatHistoryResponse<Void> getChatHistory(@PathVariable int roomId
-                                                  , @RequestBody ChatRoomCreateRequest request) {
-        return null;
+    public ResponseEntity<ChatRoomResponse> enterChatRoom(@AuthenticationPrincipal SessionUser loginUser
+                                                        , @PathVariable int roomId
+    ) {
+        return ResponseEntity.ok(
+                chatRoomService.enterChatRoom(loginUser, roomId)
+        );
     }
 
-    /* 메세지 전송 */
+    /**
+     * 채팅방 나가기 (삭제)
+     * DELETE /api/chats/{roomId}
+     */
+    @DeleteMapping("/{roomId}")
+    public ResponseEntity<Void> deleteChatRoom(@AuthenticationPrincipal SessionUser loginUser
+                                             , @PathVariable int roomId
+    ) {
+        chatRoomService.leaveChatRoom(loginUser, roomId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 메시지 전송
+     * POST /api/chats/{roomId}
+     */
     @PostMapping("/{roomId}")
     public ResponseEntity<Void> sendMessage(@PathVariable int roomId
-                                          , @RequestBody ChatMessageSendRequest request) {
-        return null;
-    }
-
-    /* 채팅방 삭제 */
-    @DeleteMapping("/{roomId}")
-    public ResponseEntity<Void> deleteChatRoom(@PathVariable int roomId
-                                             , @RequestBody ChatRoomCreateRequest request) {
-        return null; //TODO. 아직 안함
+                                          , @AuthenticationPrincipal SessionUser loginUser
+                                          , @RequestBody ChatMessageSendRequest request
+    ) {
+        chatMessageService.sendMessage(loginUser, roomId, request.getContent());
+        return ResponseEntity.ok().build();
     }
 }
