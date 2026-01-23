@@ -1,23 +1,17 @@
 package com.ssafy.refit.domain.chat.entity;
 
+import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-
-import com.ssafy.refit.domain.user.entity.User;
 
 /**
  * 채팅방 엔티티
  * 1:1 채팅방
  */
 @Entity
-@Table(name = "chat_rooms"
-            , uniqueConstraints = {
-              @UniqueConstraint(
-                         name        = "uk_users"
-                       , columnNames = {"user1_id", "user2_id"})
-})
+@Table(name = "chat_rooms")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)

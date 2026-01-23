@@ -1,10 +1,8 @@
 package com.ssafy.refit.domain.chat.entity;
 
+import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-
-import com.ssafy.refit.domain.user.entity.User;
 
 import java.time.LocalDateTime;
 
