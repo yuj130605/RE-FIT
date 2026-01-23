@@ -92,7 +92,7 @@ CREATE TABLE `body_types` (
 
 LOCK TABLES `body_types` WRITE;
 /*!40000 ALTER TABLE `body_types` DISABLE KEYS */;
-INSERT INTO `body_types` VALUES (3,'근육질 체형'),(1,'마른 체형'),(5,'비만 체형'),(4,'통통한 체형'),(2,'평범한 체형');
+INSERT INTO `body_types` VALUES (3,'근육질 체형'),(1,'마른 체형'),(2,'보통 체형'),(5,'비만 체형'),(4,'통통한 체형');
 /*!40000 ALTER TABLE `body_types` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -199,7 +199,7 @@ CREATE TABLE `clothes` (
   `size` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `purchase_price` int unsigned DEFAULT NULL,
   `purchased_at` timestamp NULL DEFAULT NULL,
-  `image_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '(**default_url**)',
+  `image_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
   `wishlist_count` int unsigned NOT NULL DEFAULT '0',
   `is_private` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0: 공개, 1: 비공개',
   `embedding` json DEFAULT NULL COMMENT '유저 이미지 벡터 데이터',
@@ -583,11 +583,11 @@ DROP TABLE IF EXISTS `wishlists`;
 CREATE TABLE `wishlists` (
   `wishlist_id` int unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int unsigned NOT NULL,
-  `sales_info_id` int unsigned NOT NULL,
+  `clothes_id` int unsigned NOT NULL,
   PRIMARY KEY (`wishlist_id`),
-  UNIQUE KEY `uk_user_post` (`user_id`,`sales_info_id`),
-  KEY `fk_wishlists_to_sales_info_id_idx` (`sales_info_id`),
-  CONSTRAINT `fk_wishlists_to_sales_info_id` FOREIGN KEY (`sales_info_id`) REFERENCES `sales_infos` (`sales_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  UNIQUE KEY `uk_user_post` (`user_id`,`clothes_id`),
+  KEY `fk_wishlists_to_clothes_id` (`clothes_id`),
+  CONSTRAINT `fk_wishlists_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_wishlists_to_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -641,4 +641,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-01-23 21:30:10
+-- Dump completed on 2026-01-24  0:50:41
