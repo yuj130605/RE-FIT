@@ -49,17 +49,40 @@ class VectorStore:
         """연결 상태 확인"""
         return self.client is not None
     
+    def _build_category_filter(
+        self,
+        major_category: Optional[str] = None,
+        sub_category: Optional[str] = None
+    ) -> Optional[Dict]:
+        """카테고리 필터 조건 구성 (ChromaDB where 절)"""
+        conditions = []
+        
+        if major_category:
+            conditions.append({"category": major_category})
+        
+        if sub_category:
+            conditions.append({"subCategory": {"$eq": sub_category}})
+        
+        if not conditions:
+            return None
+        elif len(conditions) == 1:
+            return conditions[0]
+        else:
+            return {"$and": conditions}
+    
     def search_reference(
         self, 
         embedding: List[float], 
         k: int = 5,
-        category_filter: Optional[str] = None
+        major_category: Optional[str] = None,
+        sub_category: Optional[str] = None
     ) -> List[Dict]:
-        """reference_items에서 유사 상품 검색"""
+        """reference_items에서 유사 상품 검색 (카테고리 필터링 지원)"""
         if not self.reference_items:
             return []
         
-        where_filter = {"category": category_filter} if category_filter else None
+        # 카테고리 필터 구성 (majorCategory, subCategory 기반)
+        where_filter = self._build_category_filter(major_category, sub_category)
         
         try:
             results = self.reference_items.query(

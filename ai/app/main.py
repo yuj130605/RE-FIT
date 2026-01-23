@@ -110,6 +110,7 @@ def analyze_closet_item(
 ):
     """옷장 아이템 분석 + 유사 무신사 상품 검색"""
     try:
+
         # Step 1: 이미지 처리 (배경 제거 + 임베딩)
         process_result = pipeline.process_image(request.image_url)
         if process_result.get("error"):
@@ -117,9 +118,16 @@ def analyze_closet_item(
         
         embedding = process_result["embedding"]
         
-        # Step 2: 유사 아이템 + 스냅 검색
-        search_result = pipeline.find_similar_items_and_snaps(embedding, top_k=5)
-        
+        # Step 2: 유사 아이템 + 스냅 검색 (카테고리 필터링 적용)
+        search_result = pipeline.find_similar_items_and_snaps(
+            embedding=embedding,
+            major_category=request.major_category,
+            sub_category=request.sub_category,
+            top_k=5
+        )
+        # 응답에 clothesId 포함
+        search_result["clothesId"] = request.clothes_id
+
         return search_result
     except HTTPException:
         raise

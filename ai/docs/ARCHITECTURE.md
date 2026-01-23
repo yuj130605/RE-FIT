@@ -9,7 +9,9 @@
 // Request
 {
   "clothesId": 123,
-  "imageUrl": "https://..."
+  "imageUrl": "https://...",
+  "majorCategory" : "아우터",
+  "subCategory" : "나일론/코치 재킷",
 }
 
 // Response

@@ -59,11 +59,3 @@ uvicorn app.main:app --reload --port 8000
 
 # API 문서: http://localhost:8000/docs
 ```
-
-## 🔑 환경 변수 (.env)
-
-```env
-GEMINI_API_KEY=your_api_key_here
-DEBUG=true
-DEVICE=cuda
-```

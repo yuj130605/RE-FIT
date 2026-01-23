@@ -37,6 +37,8 @@ class HealthResponse(CamelModel):
 class ClosetAnalyzeRequest(CamelModel):
     clothes_id: int
     image_url: str
+    major_category: Optional[str] = None
+    sub_category: Optional[str] = None
 
 
 class MatchedMusinsaItem(CamelModel):
