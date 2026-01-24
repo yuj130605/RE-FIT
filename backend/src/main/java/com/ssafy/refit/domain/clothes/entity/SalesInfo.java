@@ -1,0 +1,50 @@
+package com.ssafy.refit.domain.clothes.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDateTime;
+
+/**
+ * 판매 정보 엔티티
+ * 옷의 판매 관련 정보 (즉시 구매 및 경매)
+ */
+@Entity
+@Table(name = "sales_infos")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
+@Builder
+public class SalesInfo {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "sales_info_id")
+    private Integer salesInfoId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "clothes_id", referencedColumnName = "clothes_id", nullable = false)
+    private Clothes clothes;
+
+    @Column(name = "price")
+    private Integer price; // 판매 희망 가격
+
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description; // 판매 설명
+
+    @Column(name = "is_bidding", nullable = false, columnDefinition = "TINYINT")
+    @Builder.Default
+    private Boolean isBidding = false; // 경매 여부
+
+    @Column(name = "current_bid")
+    private Integer currentBid; // 현재 입찰가
+
+    @Column(name = "minimum_bid")
+    private Integer minimumBid; // 최소 입찰가
+
+    @Column(name = "bid_count")
+    private Integer bidCount; // 입찰 횟수
+
+    @Column(name = "auction_end_at")
+    private LocalDateTime auctionEndAt; // 경매 종료 시간
+}
