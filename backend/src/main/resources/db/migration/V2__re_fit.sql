@@ -347,7 +347,7 @@ DROP TABLE IF EXISTS `purchase_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `purchase_requests` (
-  `request_id` bigint unsigned NOT NULL,
+  `request_id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `clothes_id` int unsigned NOT NULL,
   `offer_id` int unsigned NOT NULL,
   `offer_price` int unsigned NOT NULL COMMENT '제안 가격',
