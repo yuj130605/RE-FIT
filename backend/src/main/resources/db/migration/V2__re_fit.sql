@@ -207,7 +207,7 @@ CREATE TABLE `clothes` (
   PRIMARY KEY (`clothes_id`),
   KEY `fk_user_id_idx` (`owner_id`),
   KEY `fk_clothes_to_category_id_idx` (`category_id`),
-  KEY `idx_is_selling` (`is_private`),
+  KEY `idx_is_private` (`is_private`),
   CONSTRAINT `fk_clothes_to_category_id` FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_clothes_to_user_id` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -386,8 +386,8 @@ CREATE TABLE `sales_infos` (
   `bid_count` int unsigned DEFAULT NULL,
   `auction_end_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`sales_info_id`),
-  KEY `fk_sales_posts_to_clothes_id_idx` (`clothes_id`),
-  CONSTRAINT `fk_sales_posts_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `fk_sales_infos_to_clothes_id_idx` (`clothes_id`),
+  CONSTRAINT `fk_sales_infos_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -585,7 +585,7 @@ CREATE TABLE `wishlists` (
   `user_id` int unsigned NOT NULL,
   `clothes_id` int unsigned NOT NULL,
   PRIMARY KEY (`wishlist_id`),
-  UNIQUE KEY `uk_user_post` (`user_id`,`clothes_id`),
+  UNIQUE KEY `uk_user_clothes` (`user_id`,`clothes_id`),
   KEY `fk_wishlists_to_clothes_id` (`clothes_id`),
   CONSTRAINT `fk_wishlists_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_wishlists_to_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
