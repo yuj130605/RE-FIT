@@ -25,7 +25,7 @@ public class ClothesRegistRequest {
 
     // 선택 정보 (Clothes)
     private String productName;
-    private Integer purchasePrice;
+    private Integer purchasedPrice;
     private List<Integer> styleId;
     private LocalDateTime purchasedAt;
     private String size;
@@ -43,14 +43,14 @@ public class ClothesRegistRequest {
     private LocalDateTime auctionEndAt;
 
     @Builder
-    public ClothesRegistRequest(Short categoryId, String imageUrl, String productName, Integer purchasePrice,
+    public ClothesRegistRequest(Short categoryId, String imageUrl, String productName, Integer purchasedPrice,
             List<Integer> styleId, LocalDateTime purchasedAt, String size, Integer isPrivate,
             SaleTypeTmp saleType, Integer price, String description,
             Integer minimumBid, LocalDateTime auctionEndAt) {
         this.categoryId = categoryId;
         this.imageUrl = imageUrl;
         this.productName = productName;
-        this.purchasePrice = purchasePrice;
+        this.purchasedPrice = purchasedPrice;
         this.styleId = styleId;
         this.purchasedAt = purchasedAt;
         this.size = size;

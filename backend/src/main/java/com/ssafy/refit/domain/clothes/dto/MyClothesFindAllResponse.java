@@ -37,8 +37,8 @@ public class MyClothesFindAllResponse {
         private CategoryResponse category;
         private String size;
         private String productName;
-        private Integer purchasePrice;
         private List<String> style;
+        private Integer purchasePrice;
         private LocalDateTime purchasedAt;
 
         @JsonProperty("is_private")
@@ -46,15 +46,15 @@ public class MyClothesFindAllResponse {
 
         @Builder
         public ClothesItemResponse(Integer clothesId, String imageUrl, CategoryResponse category, String size,
-                String productName, Integer purchasePrice, List<String> style, LocalDateTime purchasedAt,
+                String productName, List<String> style, Integer purchasePrice, LocalDateTime purchasedAt,
                 Integer isPrivate) {
             this.clothesId = clothesId;
             this.imageUrl = imageUrl;
             this.category = category;
             this.size = size;
             this.productName = productName;
-            this.purchasePrice = purchasePrice;
             this.style = style;
+            this.purchasePrice = purchasePrice;
             this.purchasedAt = purchasedAt;
             this.isPrivate = isPrivate;
         }

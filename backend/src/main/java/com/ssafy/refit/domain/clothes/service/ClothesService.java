@@ -1,22 +1,40 @@
 package com.ssafy.refit.domain.clothes.service;
 
-import com.ssafy.refit.domain.clothes.dto.ClothesFindAllResponse;
+import com.ssafy.refit.domain.clothes.dto.*;
+import com.ssafy.refit.domain.clothes.dto.SalesInfoUpdateRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.ssafy.refit.domain.clothes.dto.MyClothesFindAllResponse;
-import com.ssafy.refit.domain.clothes.dto.ClothesRegistRequest;
-import com.ssafy.refit.domain.clothes.dto.ClothesUpdateRequest;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 public interface ClothesService {
     void registClothes(ClothesRegistRequest request, Integer userId);
 
     void updateClothes(Integer clothesId, ClothesUpdateRequest request, Integer userId);
 
-    ClothesFindAllResponse findAllClothes();
+    ClothesFindAllResponse findAllClothes(
+            String keyword,
+            Integer majorCategory,
+            Integer subCategory,
+            List<Integer> styleIds,
+            String saleType,
+            Integer minPrice,
+            Integer maxPrice,
+            boolean myPost,
+            Pageable pageable,
+            Integer userId
+    );
 
     MyClothesFindAllResponse findAllMyClothes(Integer userId, Pageable pageable);
 
-//    MyClothesFindAllResponse.ClothesItemResponse findClothesDetail(Integer clothesId);
+    ClothesDetailResponse findClothesDetail(Integer clothesId);
 
     void deleteClothes(Integer clothesId, Integer userId);
+
+    void toggleVisibility(Integer clothesId, Integer userId);
+
+    void updateSaleInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request);
+
+    void addImages(Integer clothesId, Integer userId, List<MultipartFile> images);
 }

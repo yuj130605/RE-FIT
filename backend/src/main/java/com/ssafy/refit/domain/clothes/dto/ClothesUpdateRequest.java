@@ -15,9 +15,6 @@ import java.util.List;
 @AllArgsConstructor
 public class ClothesUpdateRequest {
 
-    @NotNull(message = "옷 ID는 필수입니다.")
-    private Integer clothesId;
-
     @NotNull(message = "카테고리는 필수입니다.")
     private Short categoryId;
 
@@ -25,8 +22,8 @@ public class ClothesUpdateRequest {
     private String imageUrl;
 
     private String productName;
-    private Integer purchasePrice;
     private List<Integer> styleId;
+    private Integer purchasePrice;
     private LocalDateTime purchasedAt;
     private String size;
 

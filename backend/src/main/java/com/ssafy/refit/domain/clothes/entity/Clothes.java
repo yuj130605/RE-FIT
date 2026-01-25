@@ -7,6 +7,8 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 옷 엔티티
@@ -62,4 +64,30 @@ public class Clothes {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY)
+    private List<SalesInfo> salesInfos = new ArrayList<>();
+
+    @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY)
+    private List<ClothesStyle> clothesStyles = new ArrayList<>();
+
+    public void updateInfo(
+            String productName,
+            Category category,
+            String size,
+            Integer purchasePrice,
+            LocalDateTime purchasedAt,
+            String imageUrl
+    ) {
+        if (productName != null) this.productName = productName;
+        if (category != null) this.category = category;
+        if (size != null) this.size = size;
+        if (purchasePrice != null) this.purchasePrice = purchasePrice;
+        if (purchasedAt != null) this.purchasedAt = purchasedAt;
+        if (imageUrl != null) this.imageUrl = imageUrl;
+    }
+
+    public void changeVisibility(boolean isPrivate) {
+        this.isPrivate = isPrivate;
+    }
 }

@@ -1,12 +1,14 @@
 package com.ssafy.refit.domain.clothes.service;
 
-import com.ssafy.refit.domain.clothes.dto.ClothesFindAllResponse;
-import com.ssafy.refit.domain.clothes.dto.MyClothesFindAllResponse;
-import com.ssafy.refit.domain.clothes.dto.ClothesRegistRequest;
-import com.ssafy.refit.domain.clothes.dto.ClothesUpdateRequest;
+import com.ssafy.refit.domain.clothes.dto.*;
+import com.ssafy.refit.domain.clothes.entity.AddedClothesImage;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.ClothesStyle;
+import com.ssafy.refit.domain.clothes.dto.SalesInfoUpdateRequest;
+import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.clothes.repository.*;
+import com.ssafy.refit.domain.clothes.repository.spec.ClothesSpecification;
+import com.ssafy.refit.domain.clothes.repository.spec.ClothesStyleSpecification;
 import com.ssafy.refit.domain.common.entity.Category;
 import com.ssafy.refit.domain.common.entity.Style;
 import com.ssafy.refit.domain.user.entity.User;
@@ -14,9 +16,11 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -32,6 +36,8 @@ public class ClothesServiceImpl implements ClothesService {
         private final CategoryRepositoryTmp categoryRepositoryTmp;
         private final UserRepositoryTmp userRepositoryTmp;
         private final StylesRepositoryTmp stylesRepositoryTmp;
+        private final SalesInfoRepository salesInfoRepository;
+        private final AddedClothesImageRepository addedClothesImageRepository;
 
         @Override
         @Transactional
@@ -56,13 +62,13 @@ public class ClothesServiceImpl implements ClothesService {
                         .category(category)
                         .productName(productName)
                         .size(size)
-                        .purchasePrice(request.getPurchasePrice())
+                        .purchasePrice(request.getPurchasedPrice())
                         .purchasedAt(request.getPurchasedAt())
                         .imageUrl(request.getImageUrl())
                         .createdAt(LocalDateTime.now())
                         .build();
 
-                Clothes saved = clothesRepository.save(clothes);
+                clothesRepository.save(clothes);
 
                 if (request.getStyleId() != null && !request.getStyleId().isEmpty()) {
                         List<Style> styles = stylesRepositoryTmp.findAllById(
@@ -87,10 +93,10 @@ public class ClothesServiceImpl implements ClothesService {
                 Clothes clothes = clothesRepository.findById(clothesId)
                         .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
 
-                if (clothes.getOwner() == null || clothes.getOwner().getUserId().equals(userId)) {
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
                         throw new ResponseStatusException(
                                 HttpStatus.FORBIDDEN,
-                                "해당 옷을 삭제할 권한이 없습니다.");
+                                "해당 옷을 수정할 권한이 없습니다.");
                 }
 
                 Category category = categoryRepositoryTmp.findById(request.getCategoryId())
@@ -107,18 +113,32 @@ public class ClothesServiceImpl implements ClothesService {
         }
 
         @Override
-        public ClothesFindAllResponse findAllClothes() {
-                // 공개된 옷만 조회 (is_private = 0)
-//                List<Clothes> clothesList = clothesRepository.findAllByIsPrivate(0);
-                List<Clothes> clothesList = clothesRepository.findAll();
+        public ClothesFindAllResponse findAllClothes(
+                String keyword,
+                Integer majorCategory,
+                Integer subCategory,
+                List<Integer> styleIds,
+                String saleType,
+                Integer minPrice,
+                Integer maxPrice,
+                boolean myClothes,
+                Pageable pageable,
+                Integer userId
 
-                List<ClothesFindAllResponse.ClothesItemResponse> items = clothesList.stream()
+        ) {
+                Specification<Clothes> spec = ClothesSpecification.searchPublicClothes(
+                        keyword, majorCategory, subCategory, styleIds, myClothes, userId
+                );
+
+                Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
+
+                List<ClothesFindAllResponse.ClothesItemResponse> items = clothesPage.getContent().stream()
                         .map(this::toClothesItem)
                         .toList();
 
                 return ClothesFindAllResponse.builder()
                         .items(items)
-                        .totalItems((int) clothesList.size())
+                        .totalItems((int) clothesPage.getTotalElements())
                         .build();
         }
 
@@ -167,6 +187,69 @@ public class ClothesServiceImpl implements ClothesService {
                                 .build();
         }
 
+        @Override
+        @Transactional(readOnly = true)
+        public ClothesDetailResponse findClothesDetail(Integer clothesId) {
+                Clothes clothes = clothesRepository.findById(clothesId)
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+
+                Category sub = clothes.getCategory();
+                Category major = (sub != null) ? sub.getParent() : null;
+
+                String subCategory = (sub != null) ? sub.getCategory() : null;
+                String majorCategory = (major != null) ? major.getCategory() : null;
+
+                String thumnail = clothes.getImageUrl();
+                Integer wishlistCount = clothes.getWishlistCount();
+                Integer isPrivate = Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0;
+                LocalDateTime createdAt = clothes.getCreatedAt();
+
+                List<String> images = addedClothesImageRepository
+                        .findAllByClothes_ClothesIdOrderByImageIdAsc(clothesId)
+                        .stream()
+                        .map(AddedClothesImage::getImageUrl)
+                        .toList();
+                if (images.isEmpty()) images = null;
+
+                List<String> styles = clothesStyleRepository
+                        // 지금 조회 중인 clothesId에 연결된 스타일만 find
+                        .findAll(ClothesStyleSpecification.byClothesId(clothesId))
+                        .stream()
+                        .map(cs -> cs.getStyle().getStyle())
+                        .distinct()
+                        .toList();
+                if (styles.isEmpty()) styles = null;
+
+                SalesInfo si = salesInfoRepository.findByClothes_ClothesId(clothesId).orElse(null);
+
+                return ClothesDetailResponse.builder()
+                        // 필수
+                        .thumnail(thumnail)
+                        .majorCategory(majorCategory)
+                        .subCategory(subCategory)
+                        .wishlistCount(wishlistCount)
+                        .isPrivate(isPrivate)
+                        .createdAt(createdAt)
+
+                        // null 가능
+                        .images(images)
+                        .productName(clothes.getProductName())
+                        .size(clothes.getSize())
+                        .purchasePrice(clothes.getPurchasePrice())
+                        .purchasedAt(clothes.getPurchasedAt())
+                        .styles(styles)
+
+                        // null 가능
+                        .price(si != null ? si.getPrice() : null)
+                        .description(si != null ? si.getDescription() : null)
+                        .currentBid(si != null ? si.getCurrentBid() : null)
+                        .minimumBid(si != null ? si.getMinimumBid() : null)
+                        .bidCount(si != null ? si.getBidCount() : null)
+                        .auctionEndAt(si != null ? si.getAuctionEndAt() : null)
+                        .build();
+        }
+
+
         private MyClothesFindAllResponse.ClothesItemResponse toMyClothesItem(Clothes clothes) {
                 List<String> styles = clothesStyleRepository.findByClothes_ClothesId(clothes.getClothesId()).stream()
                                 .map(cs -> cs.getStyle().getStyle())
@@ -197,24 +280,69 @@ public class ClothesServiceImpl implements ClothesService {
                                 .build();
         }
 
-//        @Override
-//        public MyClothesFindAllResponse.ClothesItemResponse findClothesDetail(Integer clothesId) {
-//
-//                return null;
-//        }
-
         @Override
         @Transactional
         public void deleteClothes(Integer clothesId, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
                         .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
 
-                if (clothes.getOwner() == null || clothes.getOwner().getUserId().equals(userId)) {
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
                         throw new ResponseStatusException(
                                 HttpStatus.FORBIDDEN,
                                 "해당 옷을 삭제할 권한이 없습니다.");
                 }
 
                 clothesRepository.deleteById(clothesId);
+        }
+
+
+        @Override
+        @Transactional
+        public void toggleVisibility(Integer clothesId, Integer userId) {
+                Clothes clothes = clothesRepository.findById(clothesId)
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
+                        throw new ResponseStatusException(
+                                HttpStatus.FORBIDDEN,
+                                "해당 옷에 대한 권한이 없습니다."
+                        );
+                }
+
+                Boolean current = clothes.getIsPrivate();
+                clothes.changeVisibility(!current);
+        }
+
+        @Override
+        @Transactional
+        public void updateSaleInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request) {
+                SalesInfo salesInfo = salesInfoRepository.findById(salesInfoId)
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 판매정보입니다."));
+
+                Clothes clothes = clothesRepository.findById(salesInfo.getClothes().getClothesId())
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
+                        throw new ResponseStatusException(
+                                HttpStatus.FORBIDDEN,
+                                "수정할 권한이 없습니다.");
+                }
+
+                salesInfo.updateInfo(
+                        request.getPrice(),
+                        request.getDescription(),
+                        request.getMinimumBid(),
+                        request.getAuctionEndAt()
+                );
+                System.out.println("request.getPrice() : " + request.getPrice());
+                System.out.println("request.getDescription() : " + request.getDescription());
+                System.out.println("request.getMinimumBid() : " + request.getMinimumBid());
+                System.out.println("request.getAuctionEndAt() : " + request.getAuctionEndAt());
+
+        }
+
+        @Override
+        public void addImages(Integer clothesId, Integer userId, List<MultipartFile> images) {
+
         }
 }
