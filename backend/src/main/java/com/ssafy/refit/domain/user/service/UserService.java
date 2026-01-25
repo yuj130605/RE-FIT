@@ -1,5 +1,9 @@
 package com.ssafy.refit.domain.user.service;
 
+import com.ssafy.refit.common.jwt.JwtTokenProvider;
+import com.ssafy.refit.common.jwt.RefreshTokenService;
+import com.ssafy.refit.domain.user.dto.LoginRequest;
+import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
 import com.ssafy.refit.domain.user.entity.Role;
@@ -20,6 +24,8 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final RefreshTokenService refreshTokenService;
 
     /**
      * 일반 회원가입
@@ -52,5 +58,36 @@ public class UserService {
 
         // 응답 DTO 반환
         return SignupResponse.from(savedUser);
+    }
+
+    /**
+     * 일반 로그인
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        // 이메일로 사용자 조회
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("이메일 또는 비밀번호가 일치하지 않습니다."));
+
+        // 비밀번호 검증
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("이메일 또는 비밀번호가 일치하지 않습니다.");
+        }
+
+        // JWT 토큰 생성
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()));
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()));
+
+        // Refresh Token 저장
+        refreshTokenService.saveRefreshToken(String.valueOf(user.getUserId()), refreshToken);
+
+        // 응답 DTO 반환
+        return LoginResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .userId(user.getUserId())
+                .email(user.getEmail())
+                .nickname(user.getNickname())
+                .build();
     }
 }

@@ -1,5 +1,7 @@
 package com.ssafy.refit.domain.user.controller;
 
+import com.ssafy.refit.domain.user.dto.LoginRequest;
+import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
 import com.ssafy.refit.domain.user.service.UserService;
@@ -29,5 +31,14 @@ public class AuthController {
     public ResponseEntity<SignupResponse> signup(@Valid @RequestBody SignupRequest request) {
         SignupResponse response = userService.signup(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * 일반 로그인
+     */
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse response = userService.login(request);
+        return ResponseEntity.ok(response);
     }
 }
