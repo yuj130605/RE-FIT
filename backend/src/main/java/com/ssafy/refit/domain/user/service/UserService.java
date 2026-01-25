@@ -90,4 +90,12 @@ public class UserService {
                 .nickname(user.getNickname())
                 .build();
     }
+
+    /**
+     * 로그아웃
+     */
+    public void logout(String userId) {
+        // Refresh Token 삭제
+        refreshTokenService.deleteRefreshToken(userId);
+    }
 }
