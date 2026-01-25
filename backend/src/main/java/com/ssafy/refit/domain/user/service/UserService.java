@@ -98,4 +98,61 @@ public class UserService {
         // Refresh Token 삭제
         refreshTokenService.deleteRefreshToken(userId);
     }
+
+    /**
+     * 이메일 사용 가능 여부 확인
+     */
+    @Transactional(readOnly = true)
+    public boolean checkEmailAvailable(String email) {
+        return !userRepository.existsByEmail(email);
+    }
+
+    /**
+     * 닉네임 사용 가능 여부 확인
+     */
+    @Transactional(readOnly = true)
+    public boolean checkNicknameAvailable(String nickname) {
+        return !userRepository.existsByNickname(nickname);
+    }
+
+    /**
+     * 이메일 존재 여부 확인
+     */
+    @Transactional(readOnly = true)
+    public boolean checkEmailExists(String email) {
+        return userRepository.existsByEmail(email);
+    }
+
+    /**
+     * 비밀번호 재설정 (임시 비밀번호 발급)
+     */
+    @Transactional
+    public String resetPassword(String email) {
+        // 사용자 조회
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 이메일입니다."));
+
+        // 임시 비밀번호 생성 (8자리 영문+숫자)
+        String tempPassword = generateTempPassword();
+
+        // 비밀번호 암호화 후 저장
+        user.changePassword(passwordEncoder.encode(tempPassword));
+
+        return tempPassword;
+    }
+
+    /**
+     * 임시 비밀번호 생성 (8자리 영문 대소문자 + 숫자)
+     */
+    private String generateTempPassword() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder temp = new StringBuilder();
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        
+        for (int i = 0; i < 8; i++) {
+            temp.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        
+        return temp.toString();
+    }
 }
