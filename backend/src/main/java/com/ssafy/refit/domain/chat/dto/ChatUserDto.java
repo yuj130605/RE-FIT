@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ChatUserDto {
 
-    private int userId;
+    private Integer userId;
     private String nickname;
 
 }

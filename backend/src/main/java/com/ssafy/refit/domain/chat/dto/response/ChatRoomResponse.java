@@ -14,7 +14,7 @@ public class ChatRoomResponse {
 
     // 채팅방 입장용
 
-    private int roomId;
+    private Integer roomId;
     private ChatUserDto otherUser;
-    private List<ChatResponse> messages;
+    private List<ChatMessageResponse> messages;
 }

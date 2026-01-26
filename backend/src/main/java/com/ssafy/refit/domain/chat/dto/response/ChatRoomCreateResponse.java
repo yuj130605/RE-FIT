@@ -9,6 +9,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ChatRoomCreateResponse {
 
-    private int roomId;
+    private Integer roomId;
 
 }

@@ -20,11 +20,11 @@ public interface ChatRoomService {
 
     /** 채팅방 입장 (단건 조회) */
     ChatRoomResponse enterChatRoom(SessionUser loginUser
-                                 , int roomId
+                                 , Integer roomId
     );
 
     /** 채팅방 나가기 */
     void leaveChatRoom(SessionUser loginUser
-                     , int roomId
+                     , Integer roomId
     );
 }

@@ -9,5 +9,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ChatRoomCreateRequest {
 
-    private int otherUserId;
+    private Integer otherUserId;
 }
