@@ -92,10 +92,9 @@ unit-test:
   script:
     - echo "Running unit tests (no DB, no Redis)..."
     - cd backend
-    - ./gradlew unitTest
+    - ./gradlew unitTest --no-daemon
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ============================================================
 # DB Migration Gate
@@ -120,19 +119,20 @@ migration-gate:
     - echo "DB Migration Gate"
     - echo "Checking Flyway migrations..."
     - cd backend
-    - ./gradlew migrationTest
+    - ./gradlew migrationTest --no-daemon
   artifacts:
     when: always
     reports:
       junit: backend/build/test-results/migrationTest/TEST-*.xml
     paths:
       - backend/build/reports/tests/migrationTest/
+    expire_in: 3 days
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
         - backend/src/main/resources/db/migration/**/*
         - backend/src/test/java/**/*FlywayMigrationGateTest.java
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ============================================================
 # infrastructure Smoke Test (연결 확인)
@@ -155,17 +155,17 @@ smoke-test:
     - echo "Infrastructure Smoke Test"
     - echo "Testing DB and Redis connectivity..."
     - cd backend
-    - ./gradlew smokeTest
+    - ./gradlew smokeTest --no-daemon
   artifacts:
     when: always
     reports:
       junit: backend/build/test-results/smokeTest/TEST-*.xml
     paths:
       - backend/build/reports/tests/smokeTest/
+    expire_in: 3 days
   needs: ["migration-gate"]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ===========================================================
 # Application Integration Test (비즈니스 로직)
@@ -188,17 +188,18 @@ integration-test:
     - echo "Application Integration Test"
     - echo "Testing JPA, Repository, Service layers..."
     - cd backend
-    - ./gradlew integrationTest
+    - ./gradlew integrationTest --no-daemon
   artifacts:
     when: always
     reports:
       junit: backend/build/test-results/integrationTest/TEST-*.xml
     paths:
       - backend/build/reports/tests/integrationTest/
+    expire_in: 3 days
   needs: ["smoke-test"]
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
         - backend/src/main/java/**/*
         - backend/src/test/java/**/*
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
