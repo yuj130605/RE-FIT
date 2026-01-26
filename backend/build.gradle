@@ -92,3 +92,23 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// 경량 단위 테스트 (DB, Redis 없이)
+tasks.register('unitTest', Test) {
+	useJUnitPlatform {
+		includeTags 'unit'
+	}
+	description = 'Run unit tests without external dependencies'
+	group = 'verification'
+}
+
+// DB 통합 테스트 (MySQL + Flyway)
+tasks.register('integrationTest', Test) {
+	useJUnitPlatform {
+		includeTags 'integration'
+	}
+	description = 'Run integration tests with database'
+	group = 'verification'
+}
+
+

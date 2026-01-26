@@ -59,6 +59,9 @@ docker compose --env-file ../backend/env/.env.local up -d mysql redis
 ```bash
 cd infra
 docker compose --env-file ../backend/env/.env.local down -v
+```
+
+```bash
 docker compose --env-file ../backend/env/.env.local up -d mysql redis
 
 ```
