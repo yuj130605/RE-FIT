@@ -98,11 +98,10 @@ public class ClothesController {
     // 판매 상품 추가 이미지 등록 /add-image
     @PostMapping(value = "/add-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> addImages(
-            @RequestParam Integer clothesId,
-            @RequestParam Integer userId,
-            @RequestPart("images") List<MultipartFile> images
+            @ModelAttribute ClothesAddImageRequest request,
+            @RequestParam Integer userId
     ) {
-        clothesService.addImages(clothesId, userId, images);
+        clothesService.addImages(request.getClothesId(), userId, request.getImages());
         return ResponseEntity.ok().build();
     }
 

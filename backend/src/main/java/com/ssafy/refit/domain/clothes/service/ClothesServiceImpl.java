@@ -11,6 +11,7 @@ import com.ssafy.refit.domain.clothes.repository.spec.ClothesSpecification;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesStyleSpecification;
 import com.ssafy.refit.domain.common.entity.Category;
 import com.ssafy.refit.domain.common.entity.Style;
+import com.ssafy.refit.domain.common.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -30,6 +32,11 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ClothesServiceImpl implements ClothesService {
+
+        private static final int MAX_IMAGES = 10;
+        private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+        private final ImageStorageService imageStorageService;
 
         private final ClothesRepository clothesRepository;
         private final ClothesStyleRepository clothesStyleRepository;
@@ -342,7 +349,67 @@ public class ClothesServiceImpl implements ClothesService {
         }
 
         @Override
+        @Transactional
         public void addImages(Integer clothesId, Integer userId, List<MultipartFile> images) {
+                if (images == null || images.isEmpty()) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지는 최소 1장 이상 첨부해야 합니다.");
+                }
 
+                // 이미지 등록 개수 제한
+                int existingCount = addedClothesImageRepository.findAllByClothes_ClothesId(clothesId).size();
+                if (existingCount + images.size() > MAX_IMAGES) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "이미지는 누적 최대 " + MAX_IMAGES + "장까지 등록 가능합니다. (현재 " + existingCount + "장)");
+                }
+
+                Clothes clothes = clothesRepository.findById(clothesId)
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "해당 옷에 대한 권한이 없습니다.");
+                }
+
+                List<AddedClothesImage> toSave = images.stream()
+                        .map(file -> {
+                                // 파일 검증
+                                validateImageFile(file);
+
+                                try {
+                                        byte[] original = file.getBytes();
+
+                                        // 압축
+                                        byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200, 0.8f);
+
+                                        // 실제 파일 저장
+                                        String url = imageStorageService.upload(compressed, "clothes/" + clothesId + "/added", "jpg");
+
+                                        // DB에 저장할 엔티티 생성
+                                        return AddedClothesImage.builder()
+                                                .clothes(clothes)
+                                                .imageUrl(url)
+                                                .build();
+
+                                } catch (IOException e) {
+                                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 처리 중 오류가 발생했습니다.");
+                                }
+                        })
+                        .toList();
+
+                addedClothesImageRepository.saveAll(toSave);
+        }
+
+        private void validateImageFile(MultipartFile file) {
+                if (file == null || file.isEmpty()) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "빈 파일이 포함되어 있습니다.");
+                }
+
+                if (file.getSize() > MAX_FILE_SIZE) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일 크기는 5MB 이하만 가능합니다.");
+                }
+
+                String contentType = file.getContentType();
+                if (contentType == null || !(contentType.equals("image/jpeg") || contentType.equals("image/png") || contentType.equals("image/webp"))) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 이미지 형식입니다. (jpeg/png/webp만 가능)");
+                }
         }
 }

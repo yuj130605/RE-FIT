@@ -10,5 +10,6 @@ import java.util.List;
 public interface AddedClothesImageRepository extends JpaRepository<AddedClothesImage, Long> {
 
     List<AddedClothesImage> findAllByClothes_ClothesIdOrderByImageIdAsc(Integer clothesId);
+    List<AddedClothesImage> findAllByClothes_ClothesId(Integer clothesId);
 }
 
