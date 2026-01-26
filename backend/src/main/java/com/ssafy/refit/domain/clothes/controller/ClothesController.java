@@ -1,6 +1,7 @@
 package com.ssafy.refit.domain.clothes.controller;
 
 import com.ssafy.refit.domain.clothes.dto.*;
+import com.ssafy.refit.domain.clothes.service.ClothesImageService;
 import com.ssafy.refit.domain.clothes.service.ClothesService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import java.util.List;
 public class ClothesController {
 
     private final ClothesService clothesService;
+    private final ClothesImageService clothesImageService;
 
     // 내 옷 등록
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -37,9 +39,9 @@ public class ClothesController {
     }
 
     // 내 옷 정보 수정
-    @PutMapping("/{clothesId}")
+    @PutMapping(value = "/{clothesId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateClothes(@PathVariable Integer clothesId,
-            @RequestBody ClothesUpdateRequest request,
+            @ModelAttribute ClothesUpdateRequest request,
             @RequestParam Integer userId) {
         clothesService.updateClothes(clothesId, request, userId);
         return ResponseEntity.ok().build();
@@ -93,7 +95,7 @@ public class ClothesController {
         return ResponseEntity.ok(response);
     }
 
-    // 판매 상품 추가 이미지 등록 /add-image
+    // 상품 추가 이미지 등록
     @PostMapping(value = "/add-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> addImages(
             @ModelAttribute ClothesAddImageRequest request,
@@ -109,6 +111,36 @@ public class ClothesController {
             @RequestParam Integer userId,
             @RequestBody SalesInfoUpdateRequest request) {
         clothesService.updateSaleInfo(salesInfoId, userId, request);
+        return ResponseEntity.ok().build();
+    }
+
+    // 추가 이미지 삭제
+    @DeleteMapping("/{clothesId}/images/{imageId}")
+    public ResponseEntity<Void> deleteAddedImage(
+            @PathVariable Integer clothesId,
+            @PathVariable Long imageId,
+            @RequestParam Integer userId) {
+        clothesImageService.deleteAddedImage(clothesId, imageId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 추가 이미지를 대표이미지로 변경
+    @PatchMapping("/{clothesId}/images/{imageId}/make-main")
+    public ResponseEntity<Void> makeMainBySwapping(
+            @PathVariable Integer clothesId,
+            @PathVariable Long imageId,
+            @RequestParam Integer userId) {
+        clothesImageService.swapMainWithAdded(clothesId, imageId, userId);
+        return ResponseEntity.ok().build();
+    }
+
+    // sales-infos 초기 등록
+    @PostMapping("/sales-info")
+    public ResponseEntity<Void> createSalesInfo(
+            @RequestParam Integer clothesId,
+            @RequestParam Integer userId,
+            @RequestBody SalesInfoCreateRequest request) {
+        clothesService.createSalesInfo(clothesId, userId, request);
         return ResponseEntity.ok().build();
     }
 }

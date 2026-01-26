@@ -133,16 +133,82 @@ public class ClothesServiceImpl implements ClothesService {
                                         "해당 옷을 수정할 권한이 없습니다.");
                 }
 
-                Category category = categoryRepositoryTmp.findById(request.getCategoryId())
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 카테고리입니다."));
+                Category category = clothes.getCategory();
+                if (request.getCategoryId() != null) {
+                        category = categoryRepositoryTmp.findById(request.getCategoryId())
+                                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 카테고리입니다."));
+                }
 
                 clothes.updateInfo(
                                 request.getProductName(),
                                 category,
                                 request.getSize(),
                                 request.getPurchasePrice(),
-                                request.getPurchasedAt(),
-                                request.getImageUrl());
+                                request.getPurchasedAt());
+
+                // 이미지 변경
+                MultipartFile image = request.getImage();
+                if (image != null && !image.isEmpty()) {
+                        validateImageFile(image);
+
+                        try {
+                                byte[] original = image.getBytes();
+                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200, 0.8f);
+
+                                String oldUrl = clothes.getImageUrl();
+                                String newUrl = imageStorageService.upload(compressed, "clothes/" + clothesId + "/main",
+                                                "jpg");
+
+                                // DB 업데이트
+                                clothes.updateImageUrl(newUrl);
+
+                                // 커밋 성공 후에만 기존 파일 삭제
+                                if (oldUrl != null && !oldUrl.equals("TEMP")) {
+                                        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                                                new org.springframework.transaction.support.TransactionSynchronization() {
+                                                        @Override
+                                                        public void afterCommit() {
+                                                                imageStorageService.deleteByUrl(oldUrl);
+                                                        }
+                                                }
+                                        );
+                                }
+
+                        } catch (IOException e) {
+                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 처리 중 오류가 발생했습니다.");
+                        }
+                }
+
+                // 스타일 변경
+                if (request.getStyleId() != null) {
+                        updateStyles(clothes, request.getStyleId());
+                }
+        }
+
+        private void updateStyles(Clothes clothes, List<Integer> styleIds) {
+
+                // 1) 기존 매핑 전체 삭제
+                clothesStyleRepository.deleteAllByClothes(clothes);
+
+                // 2) 빈 리스트면 "스타일 전부 제거" 의미로 종료
+                if (styleIds.isEmpty()) {
+                        return;
+                }
+
+                // 3) styleId 유효성 검증 + 엔티티 조회
+                List<Style> styles = stylesRepositoryTmp.findAllById(
+                                styleIds.stream().map(Integer::shortValue).toList());
+
+                if (styles.size() != styleIds.size()) {
+                        throw new IllegalArgumentException("존재하지 않는 styleId가 포함되어 있습니다.");
+                }
+
+                // 4) 새 매핑 생성 후 저장
+                List<ClothesStyle> mappings = styles.stream()
+                                .map(style -> ClothesStyle.of(clothes, style))
+                                .toList();
+
+                clothesStyleRepository.saveAll(mappings);
         }
 
         @Override
@@ -401,13 +467,16 @@ public class ClothesServiceImpl implements ClothesService {
                                                 byte[] original = file.getBytes();
 
                                                 // 압축
-                                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200, 0.8f);
+                                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200,
+                                                                0.8f);
 
                                                 // 크기가 더 커지면 압축본 버리고 원본 사용
-                                                byte[] toStore = compressed.length < original.length ? compressed : original;
+                                                byte[] toStore = compressed.length < original.length ? compressed
+                                                                : original;
 
                                                 // 실제 파일 저장
-                                                String url = imageStorageService.upload(toStore, "clothes/" + clothesId + "/added", "jpg");
+                                                String url = imageStorageService.upload(toStore,
+                                                                "clothes/" + clothesId + "/added", "jpg");
 
                                                 // DB에 저장할 엔티티 생성
                                                 return AddedClothesImage.builder()
@@ -423,6 +492,36 @@ public class ClothesServiceImpl implements ClothesService {
                                 .toList();
 
                 addedClothesImageRepository.saveAll(toSave);
+        }
+
+        @Override
+        @Transactional(readOnly = false)
+        public void createSalesInfo(Integer clothesId, Integer userId, SalesInfoCreateRequest request) {
+                Clothes clothes = clothesRepository.findById(clothesId)
+                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+
+                // 내 옷인지 권한 체크
+                if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "판매 정보를 생성할 권한이 없습니다.");
+                }
+
+                // (권장) 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
+                if (salesInfoRepository.findByClothes_ClothesId(clothesId).isPresent()) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 판매 정보가 존재합니다.");
+                }
+
+                SalesInfo salesInfo = SalesInfo.builder()
+                        .clothes(clothes)
+                        .price(request.getPrice())                 // null 가능
+                        .description(request.getDescription())     // null 가능
+                        .isBidding(false)                          // 기본: 즉시거래(경매 아님)
+                        .currentBid(null)                          // 경매 기능 붙기 전이라 null
+                        .minimumBid(null)
+                        .bidCount(0)                               // 기본값 0
+                        .auctionEndAt(null)
+                        .build();
+
+                salesInfoRepository.save(salesInfo);
         }
 
         private void validateImageFile(MultipartFile file) {

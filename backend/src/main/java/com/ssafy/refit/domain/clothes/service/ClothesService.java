@@ -36,4 +36,6 @@ public interface ClothesService {
     void updateSaleInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request);
 
     void addImages(Integer clothesId, Integer userId, List<MultipartFile> images);
+
+    void createSalesInfo(Integer clothesId, Integer userId, SalesInfoCreateRequest request);
 }

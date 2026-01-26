@@ -76,15 +76,13 @@ public class Clothes {
             Category category,
             String size,
             Integer purchasePrice,
-            LocalDateTime purchasedAt,
-            String imageUrl
+            LocalDateTime purchasedAt
     ) {
         if (productName != null) this.productName = productName;
         if (category != null) this.category = category;
         if (size != null) this.size = size;
         if (purchasePrice != null) this.purchasePrice = purchasePrice;
         if (purchasedAt != null) this.purchasedAt = purchasedAt;
-        if (imageUrl != null) this.imageUrl = imageUrl;
     }
 
     public void updateImageUrl(String imageUrl) {
