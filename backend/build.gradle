@@ -49,6 +49,9 @@ dependencies {
 	// Spring MVC 기반 웹 애플리케이션 (REST API 포함)
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 
+	// 유효성 검증
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
 	// Lombok (컴파일 시 코드 자동 생성: @Getter, @Builder 등)
 	compileOnly 'org.projectlombok:lombok'
 
@@ -90,8 +93,68 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+
+    // devtools 추가
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 }
 
+
+// CI/CD 3단계 게이트 테스트
+
+// Stage 1: DB 마이그레이션 게이트
+// - Flyway migrate/validate 성공 확인
+// - pending migration 0개 확인
+// - 실패 시: 90% 마이그레이션 SQL/순서/체크섬 문제
+tasks.register('migrationTest', Test) {
+	useJUnitPlatform {
+		includeTags 'migration'
+	}
+	description = 'Stage 1: Flyway migration gate (SQL/checksum validation)'
+	group = 'verification'
+}
+
+// Stage 2: 인프라 스모크 테스트 (DB + Redis 연결)
+// - DB ping/SELECT 1
+// - Redis PING/set/get
+// - 실패 시: 서비스 readiness/네트워크/환경변수 문제
+tasks.register('smokeTest', Test) {
+	useJUnitPlatform {
+		includeTags 'smoke'
+	}
+	description = 'Stage 2: Infrastructure smoke test (DB + Redis connectivity)'
+	group = 'verification'
+}
+
+// Stage 3: 애플리케이션 통합 테스트
+// - JPA EntityManager 동작
+// - Repository/Service 계층
+tasks.register('integrationTest', Test) {
+	useJUnitPlatform {
+		includeTags 'integration'
+	}
+	description = 'Stage 3: Application integration test (JPA/Service/API)'
+	group = 'verification'
+}
+
+// 경량 단위 테스트 (DB, Redis 없이)
+tasks.register('unitTest', Test) {
+	useJUnitPlatform {
+		includeTags 'unit'
+	}
+	description = 'Run unit tests without external dependencies'
+	group = 'verification'
+}
+
+// 전체 테스트 실행
 tasks.named('test') {
 	useJUnitPlatform()
+	description = 'Run all tests (unit + 3-stage gate tests)'
+	group = 'verification'
+
+	dependsOn unitTest
+	dependsOn migrationTest
+	dependsOn smokeTest
+	dependsOn integrationTest
 }
+
+
