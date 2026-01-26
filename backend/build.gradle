@@ -87,10 +87,16 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+
+    // devtools 추가
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 }
 
+// 전체 테스트 실행 (unit + integration)
 tasks.named('test') {
 	useJUnitPlatform()
+	description = 'Run all tests (unit + integration)'
+	group = 'verification'
 }
 
 // 경량 단위 테스트 (DB, Redis 없이)

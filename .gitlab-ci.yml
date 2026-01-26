@@ -63,10 +63,19 @@ db-smoke-test:
 
   before_script:
     - echo "MySQL is starting..."
-    - apt-get update -qq && apt-get install -y -qq default-mysql-client
-    - until mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "Waiting for MySQL..."; sleep 2; done
+    - apt-get update -qq && apt-get install -y -qq mysql-client
+    - |
+      for i in {1..30}; do
+        if mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; then
+          echo "MySQL ping OK"
+          break
+        fi
+        echo "Waiting for MySQL... ($i/30)"
+        sleep 2
+      done
+    - |
+      mysql -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1;" || (echo "MySQL not ready"; exit 1)
     - echo "MySQL is ready!"
-
   script:
     - cd backend
     - ./gradlew integrationTest
