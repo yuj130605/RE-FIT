@@ -87,6 +87,10 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+	// aws s3
+	implementation platform("software.amazon.awssdk:bom:2.25.60")
+	implementation "software.amazon.awssdk:s3"
+
 	// 이미지 리사이즈 및 품질 압축 (용량 최적화)
 	implementation 'net.coobird:thumbnailator:0.4.20'
 	// JPEG / WebP 이미지 포맷 지원 강화
