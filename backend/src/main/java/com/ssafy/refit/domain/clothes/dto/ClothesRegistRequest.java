@@ -3,16 +3,16 @@ package com.ssafy.refit.domain.clothes.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ssafy.refit.domain.clothes.entity.SaleTypeTmp;
 
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import jakarta.validation.constraints.NotNull;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
+@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ClothesRegistRequest {
 
@@ -21,7 +21,7 @@ public class ClothesRegistRequest {
     private Short categoryId;
 
     @NotNull(message = "이미지는 필수입니다.")
-    private String imageUrl;
+    private MultipartFile image;
 
     // 선택 정보 (Clothes)
     private String productName;
@@ -34,13 +34,13 @@ public class ClothesRegistRequest {
     private Integer isPrivate;      // 공개 : 0, 비공개 : 1
 
     // 선택 정보 (SalesInfo)
-    private SaleTypeTmp saleType; // FIXED, AUCTION
-    private Integer price;
-    private String description;
-
-    // 경매 관련 정보
-    private Integer minimumBid;
-    private LocalDateTime auctionEndAt;
+//    private SaleTypeTmp saleType; // FIXED, AUCTION
+//    private Integer price;
+//    private String description;
+//
+//    // 경매 관련 정보
+//    private Integer minimumBid;
+//    private LocalDateTime auctionEndAt;
 
     @Builder
     public ClothesRegistRequest(Short categoryId, String imageUrl, String productName, Integer purchasedPrice,
@@ -48,17 +48,17 @@ public class ClothesRegistRequest {
             SaleTypeTmp saleType, Integer price, String description,
             Integer minimumBid, LocalDateTime auctionEndAt) {
         this.categoryId = categoryId;
-        this.imageUrl = imageUrl;
+//        this.imageUrl = imageUrl;
         this.productName = productName;
         this.purchasedPrice = purchasedPrice;
         this.styleId = styleId;
         this.purchasedAt = purchasedAt;
         this.size = size;
         this.isPrivate = isPrivate;
-        this.saleType = saleType;
-        this.price = price;
-        this.description = description;
-        this.minimumBid = minimumBid;
-        this.auctionEndAt = auctionEndAt;
+//        this.saleType = saleType;
+//        this.price = price;
+//        this.description = description;
+//        this.minimumBid = minimumBid;
+//        this.auctionEndAt = auctionEndAt;
     }
 }

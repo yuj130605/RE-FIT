@@ -9,7 +9,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 public interface ClothesService {
-    void registClothes(ClothesRegistRequest request, Integer userId);
+    void registClothes(List<ClothesRegistRequest> request, Integer userId);
 
     void updateClothes(Integer clothesId, ClothesUpdateRequest request, Integer userId);
 
@@ -23,8 +23,7 @@ public interface ClothesService {
             Integer maxPrice,
             boolean myPost,
             Pageable pageable,
-            Integer userId
-    );
+            Integer userId);
 
     MyClothesFindAllResponse findAllMyClothes(Integer userId, Pageable pageable);
 

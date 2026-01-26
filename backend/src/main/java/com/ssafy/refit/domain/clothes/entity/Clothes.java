@@ -87,6 +87,10 @@ public class Clothes {
         if (imageUrl != null) this.imageUrl = imageUrl;
     }
 
+    public void updateImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
     public void changeVisibility(boolean isPrivate) {
         this.isPrivate = isPrivate;
     }

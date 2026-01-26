@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.clothes.controller;
 
 import com.ssafy.refit.domain.clothes.dto.*;
 import com.ssafy.refit.domain.clothes.service.ClothesService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,10 +22,10 @@ public class ClothesController {
     private final ClothesService clothesService;
 
     // 내 옷 등록
-    @PostMapping
-    public ResponseEntity<Void> registClothes(@RequestBody ClothesRegistRequest request,
-                                              @RequestParam Integer userId) {
-        clothesService.registClothes(request, userId);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> registClothes(@Valid @ModelAttribute ClothesRegistListRequest wrapper,
+            @RequestParam Integer userId) {
+        clothesService.registClothes(wrapper.getRequest(), userId);
         return ResponseEntity.ok().build();
     }
 
@@ -38,8 +39,8 @@ public class ClothesController {
     // 내 옷 정보 수정
     @PutMapping("/{clothesId}")
     public ResponseEntity<Void> updateClothes(@PathVariable Integer clothesId,
-                                                @RequestBody ClothesUpdateRequest request,
-                                                @RequestParam Integer userId) {
+            @RequestBody ClothesUpdateRequest request,
+            @RequestParam Integer userId) {
         clothesService.updateClothes(clothesId, request, userId);
         return ResponseEntity.ok().build();
     }
@@ -56,8 +57,7 @@ public class ClothesController {
     @PatchMapping("/{clothesId}/toggle-visibility")
     public ResponseEntity<Void> toggleVisibility(
             @PathVariable Integer clothesId,
-            @RequestParam Integer userId
-    ) {
+            @RequestParam Integer userId) {
         clothesService.toggleVisibility(clothesId, userId);
         return ResponseEntity.ok().build();
     }
@@ -82,8 +82,7 @@ public class ClothesController {
             @RequestParam(defaultValue = "false") boolean myPost,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) Integer userId
-    ) {
+            @RequestParam(required = false) Integer userId) {
         Pageable pageable = PageRequest.of(page, limit, Sort.by("createdAt").descending());
 
         ClothesFindAllResponse response = clothesService.findAllClothes(
@@ -98,8 +97,7 @@ public class ClothesController {
     @PostMapping(value = "/add-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> addImages(
             @ModelAttribute ClothesAddImageRequest request,
-            @RequestParam Integer userId
-    ) {
+            @RequestParam Integer userId) {
         clothesService.addImages(request.getClothesId(), userId, request.getImages());
         return ResponseEntity.ok().build();
     }
@@ -109,8 +107,7 @@ public class ClothesController {
     public ResponseEntity<Void> updateSaleInfo(
             @PathVariable Integer salesInfoId,
             @RequestParam Integer userId,
-            @RequestBody SalesInfoUpdateRequest request
-    ) {
+            @RequestBody SalesInfoUpdateRequest request) {
         clothesService.updateSaleInfo(salesInfoId, userId, request);
         return ResponseEntity.ok().build();
     }
