@@ -49,6 +49,9 @@ dependencies {
 	// Spring MVC 기반 웹 애플리케이션 (REST API 포함)
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 
+	// 유효성 검증
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
 	// Lombok (컴파일 시 코드 자동 생성: @Getter, @Builder 등)
 	compileOnly 'org.projectlombok:lombok'
 

@@ -48,7 +48,8 @@ public class User {
     private BodyType bodyType;
 
     @Column(name = "avatar_url", nullable = false, length = 2048)
-    private String avatarUrl;
+    @Builder.Default
+    private String avatarUrl = "(**default_url**)";
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
@@ -64,4 +65,11 @@ public class User {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /**
+     * 비밀번호 변경
+     */
+    public void changePassword(String newPassword) {
+        this.password = newPassword;
+    }
 }
