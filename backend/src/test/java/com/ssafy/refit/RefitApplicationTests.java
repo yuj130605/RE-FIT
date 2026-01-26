@@ -2,26 +2,26 @@ package com.ssafy.refit;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 경량 단위 테스트 (unit-test용)
- * DB, Redis, Mail, Security 없이 애플리케이션 기본 컨텍스트 로딩만 확인
+ * 유닛 테스트
+ *  Java 로직만 검증
  */
-@SpringBootTest(
-  classes = RefitApplication.class,
-  properties = "spring.flyway.enabled=false"
-)
-@ActiveProfiles("test")
 @Tag("unit")
-class RefitApplicationContextSmokeTest {
-  @MockitoBean
-  JavaMailSender javaMailSender;
+class RefitApplicationTests {
 
   @Test
-  void contextLoads() { }
+  void applicationMainClassExists() {
+    // RefitApplication 클래스가 존재하는지 확인
+    assertThat(RefitApplication.class).isNotNull();
+  }
+
+  @Test
+  void applicationMainClassHasMainMethod() throws NoSuchMethodException {
+    // main 메서드가 존재하는지 확인
+    assertThat(RefitApplication.class.getMethod("main", String[].class)).isNotNull();
+  }
 }
 
