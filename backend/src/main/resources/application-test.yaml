@@ -40,3 +40,4 @@ logging:
     com.ssafy.refit: DEBUG
     org.springframework: WARN
     org.hibernate: WARN
+debug: true
