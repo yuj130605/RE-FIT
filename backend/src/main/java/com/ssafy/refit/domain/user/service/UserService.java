@@ -4,6 +4,7 @@ import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
 import com.ssafy.refit.domain.common.entity.BodyType;
 import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
+import com.ssafy.refit.domain.user.dto.ChangePasswordRequest;
 import com.ssafy.refit.domain.user.dto.LoginRequest;
 import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
@@ -186,6 +187,42 @@ public class UserService {
         );
 
         return UserProfileResponse.from(user, true);
+    }
+
+    /**
+     * 비밀번호 변경
+     * @param userId 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 비밀번호 변경 요청
+     */
+    @Transactional
+    public void changePassword(Integer userId, String tokenUserId, ChangePasswordRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 비밀번호만 변경할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 비밀번호가 설정되지 않은 경우 (OAuth 계정)
+        if (user.getPassword() == null) {
+            throw new IllegalArgumentException("OAuth 계정은 비밀번호 변경이 불가능합니다.");
+        }
+
+        // 현재 비밀번호 확인
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+
+        // 새 비밀번호가 현재 비밀번호와 동일한지 확인
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new IllegalArgumentException("새 비밀번호는 현재 비밀번호와 달라야 합니다.");
+        }
+
+        // 비밀번호 변경
+        String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
+        user.changePassword(encodedNewPassword);
     }
 
     /**

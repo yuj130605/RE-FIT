@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.user.controller;
 
+import com.ssafy.refit.domain.user.dto.ChangePasswordRequest;
 import com.ssafy.refit.domain.user.dto.UpdateProfileRequest;
 import com.ssafy.refit.domain.user.dto.UserProfileResponse;
 import com.ssafy.refit.domain.user.service.UserService;
@@ -11,6 +12,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,5 +54,20 @@ public class UserController {
         
         UserProfileResponse response = userService.updateProfile(userId, tokenUserId, request);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 비밀번호 변경
+     * - 본인만 변경 가능
+     * - 현재 비밀번호 확인 필요
+     */
+    @PostMapping("/{userId}/password")
+    public ResponseEntity<String> changePassword(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        
+        userService.changePassword(userId, tokenUserId, request);
+        return ResponseEntity.ok("비밀번호가 성공적으로 변경되었습니다.");
     }
 }
