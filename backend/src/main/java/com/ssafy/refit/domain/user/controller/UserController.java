@@ -1,6 +1,7 @@
 package com.ssafy.refit.domain.user.controller;
 
 import com.ssafy.refit.domain.user.dto.ChangePasswordRequest;
+import com.ssafy.refit.domain.user.dto.DeleteAccountRequest;
 import com.ssafy.refit.domain.user.dto.UpdateProfileRequest;
 import com.ssafy.refit.domain.user.dto.UserProfileResponse;
 import com.ssafy.refit.domain.user.service.UserService;
@@ -9,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -69,5 +71,21 @@ public class UserController {
         
         userService.changePassword(userId, tokenUserId, request);
         return ResponseEntity.ok("비밀번호가 성공적으로 변경되었습니다.");
+    }
+
+    /**
+     * 회원 탈퇴
+     * - 본인만 탈퇴 가능
+     * - 비밀번호 확인 필요 (일반 계정)
+     * - OAuth 계정은 비밀번호 입력 없이 탈퇴 가능
+     */
+    @DeleteMapping("/{userId}")
+    public ResponseEntity<String> deleteAccount(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId,
+            @Valid @RequestBody DeleteAccountRequest request) {
+
+        userService.deleteAccount(userId, tokenUserId, request);
+        return ResponseEntity.ok("회원 탈퇴가 완료되었습니다.");
     }
 }

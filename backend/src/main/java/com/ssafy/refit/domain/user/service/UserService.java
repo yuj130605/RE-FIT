@@ -5,6 +5,7 @@ import com.ssafy.refit.common.jwt.RefreshTokenService;
 import com.ssafy.refit.domain.common.entity.BodyType;
 import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
 import com.ssafy.refit.domain.user.dto.ChangePasswordRequest;
+import com.ssafy.refit.domain.user.dto.DeleteAccountRequest;
 import com.ssafy.refit.domain.user.dto.LoginRequest;
 import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
@@ -223,6 +224,39 @@ public class UserService {
         // 비밀번호 변경
         String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
         user.changePassword(encodedNewPassword);
+    }
+
+    /**
+     * 회원 탈퇴
+     * @param userId 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 탈퇴 요청 (비밀번호)
+     */
+    @Transactional
+    public void deleteAccount(Integer userId, String tokenUserId, DeleteAccountRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 계정만 탈퇴할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 일반 계정인 경우 비밀번호 확인 필수 -> 통합 계정인 경우 일반 회원가입의 비밀번호 확인
+        if (user.getPassword() != null) {
+            if (request.getPassword() == null || request.getPassword().isBlank()) {
+                throw new IllegalArgumentException("비밀번호를 입력해주세요.");
+            }
+            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+            }
+        }
+
+        // Refresh Token 삭제
+        refreshTokenService.deleteRefreshToken(userId.toString());
+
+        // 사용자 삭제 (연관 데이터도 함께 삭제됨)
+        userRepository.delete(user);
     }
 
     /**
