@@ -18,25 +18,12 @@ stages:
 unit-test:
   stage: test
   extends: .default-gradle
-  services:
-    - name: redis:7-alpine
-      alias: redis
   variables:
     SPRING_PROFILES_ACTIVE: "test"
 
-    # Redis 설정
-    REDIS_HOST: "redis"
-    REDIS_PORT: "6379"
-    REDIS_TIMEOUT: "3000ms"
-
-    # JWT/Mail 더미 값 (unit-test 전용)
-    JWT_SECRET: "UNIT_TEST_SECRET_KEY_32_CHARACTERS_MINIMUM_LENGTH"
-    MAIL_USERNAME: "unit-test@dummy.com"
-    MAIL_PASSWORD: "dummy"
-
   script:
     - cd backend
-    - ./gradlew test
+    - ./gradlew unitTest
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
@@ -75,13 +62,14 @@ db-smoke-test:
     MAIL_PASSWORD: "dummy"
 
   before_script:
+    - echo "MySQL is starting..."
     - apt-get update -qq && apt-get install -y -qq default-mysql-client
     - until mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; do echo "Waiting for MySQL..."; sleep 2; done
     - echo "MySQL is ready!"
 
   script:
     - cd backend
-    - ./gradlew test
+    - ./gradlew integrationTest
 
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
