@@ -14,9 +14,9 @@ import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    List<ChatMessage> findByRoom_RoomIdOrderByMessageIdDesc(int roomId, Pageable pageable);
+    List<ChatMessage> findByRoom_RoomIdOrderByMessageIdDesc(Integer roomId, Pageable pageable);
 
-    List<ChatMessage> findByRoom_RoomIdAndMessageIdLessThanOrderByMessageIdDesc(int roomId, Long beforeMessageId, Pageable pageable);
+    List<ChatMessage> findByRoom_RoomIdAndMessageIdLessThanOrderByMessageIdDesc(Integer roomId, Long beforeMessageId, Pageable pageable);
 
     @Modifying
     @Query("""
@@ -26,6 +26,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
            and m.sender.userId <> :loginUserId
            and m.isRead         = false
     """)
-    void markAsRead(@Param("roomId") int roomId
-                  , @Param("loginUserId") int loginUserId);
+    void markAsRead(@Param("roomId") Integer roomId
+                  , @Param("loginUserId") Integer loginUserId);
 }
