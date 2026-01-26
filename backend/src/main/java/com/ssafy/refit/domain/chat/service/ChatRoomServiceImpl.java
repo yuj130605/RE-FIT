@@ -1,6 +1,8 @@
 package com.ssafy.refit.domain.chat.service;
 
+import com.ssafy.refit.domain.chat.dto.ChatLastMessageDto;
 import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
+import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryRow;
 import com.ssafy.refit.domain.chat.dto.ChatUserDto;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.entity.ChatRoom;
@@ -57,7 +59,37 @@ public class ChatRoomServiceImpl implements ChatRoomService {
 
     @Override
     public List<ChatRoomSummaryDto> getChatRooms(SessionUser loginUser) {
-        return chatRoomRepository.findChatRoomSummaries(loginUser.getUserId());
+
+        int loginUserId = loginUser.getUserId();
+
+        List<ChatRoomSummaryRow> rows =
+                chatRoomRepository.findChatRoomSummaryRows(loginUserId);
+
+        // 결과 없으면 바로 반환
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+
+        return rows.stream()
+                .map(row -> new ChatRoomSummaryDto(
+                        row.getRoomId(),
+
+                        new ChatUserDto(
+                                row.getOtherUserId(),
+                                row.getOtherUserNickname()
+                        ),
+
+                        row.getLastMessageId() == null
+                                ? null
+                                : new ChatLastMessageDto(
+                                row.getLastMessageId(),
+                                row.getLastMessage(),
+                                row.getLastMessageAt()
+                        ),
+
+                        row.getUnreadCount()
+                ))
+                .toList();
     }
 
     @Override
@@ -72,6 +104,10 @@ public class ChatRoomServiceImpl implements ChatRoomService {
 
         if (!isUser1 && !isUser2)
             throw new SecurityException("채팅방 접근 권한 없음");
+
+        if (room.isLeftBy(loginUserId)) {
+            room.rejoin(loginUserId);
+        }
 
         User otherUser = isUser1 ? room.getUser2() : room.getUser1();
 

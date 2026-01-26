@@ -32,10 +32,9 @@ public class ChatMessageServiceImpl implements ChatMessageService {
      * 메시지 전송 (WebSocket / HTTP 공용)
      */
     @Override
-    public ChatMessageResponse sendMessage(
-            SessionUser loginUser,
-            Integer roomId,
-            String message
+    public ChatMessageResponse sendMessage(SessionUser loginUser
+                                         , Integer roomId
+                                         , String message
     ) {
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
@@ -64,7 +63,11 @@ public class ChatMessageServiceImpl implements ChatMessageService {
      */
     @Override
     @Transactional(readOnly = true)
-    public List<ChatMessageResponse> getMessages(SessionUser loginUser, Integer roomId, Long beforeMessageId, int limit) {
+    public List<ChatMessageResponse> getMessages(SessionUser loginUser
+                                               , Integer roomId
+                                               , Long beforeMessageId
+                                               , int limit
+    ) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
