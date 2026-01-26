@@ -10,9 +10,6 @@ spring:
   config:
     import: optional:file:env/.env.${spring.profiles.active}[.properties]
 
-  profiles:
-    active: local
-
   application:
     name: refit
 
