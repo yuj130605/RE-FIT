@@ -2,13 +2,15 @@ package com.ssafy.refit.domain.chat.service;
 
 import com.ssafy.refit.domain.chat.dto.ChatLastMessageDto;
 import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
-import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryRow;
 import com.ssafy.refit.domain.chat.dto.ChatUserDto;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
+import com.ssafy.refit.domain.chat.dto.row.ChatRoomSummaryBaseRow;
+import com.ssafy.refit.domain.chat.dto.row.ChatRoomUnreadCountRow;
 import com.ssafy.refit.domain.chat.entity.ChatRoom;
 import com.ssafy.refit.domain.chat.dto.request.ChatRoomCreateRequest;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomCreateResponse;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomResponse;
+import com.ssafy.refit.domain.chat.repository.ChatMessageRepository;
 import com.ssafy.refit.domain.chat.repository.ChatRoomRepository;
 import com.ssafy.refit.domain.user.dto.SessionUser;
 import com.ssafy.refit.domain.user.entity.User;
@@ -18,7 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -26,6 +30,7 @@ import java.util.Objects;
 public class ChatRoomService {
 
     private final ChatRoomRepository chatRoomRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final ChatMessageService chatMessageService;
     private final UserRepository userRepository;
 
@@ -56,39 +61,60 @@ public class ChatRoomService {
         return new ChatRoomCreateResponse(roomId);
     }
 
+    @Transactional(readOnly = true)
     public List<ChatRoomSummaryDto> getChatRooms(SessionUser loginUser) {
 
-        int loginUserId = loginUser.getUserId();
+        Integer loginUserId = loginUser.getUserId();
 
-        List<ChatRoomSummaryRow> rows =
-                chatRoomRepository.findChatRoomSummaryRows(loginUserId);
+        // 채팅방 + 상대 유저 + 마지막 메시지
+        List<ChatRoomSummaryBaseRow> baseRows =
+                chatRoomRepository.findChatRoomBaseRows(loginUserId);
 
-        // 결과 없으면 바로 반환
-        if (rows.isEmpty()) {
+        if (baseRows.isEmpty()) {
             return List.of();
         }
 
-        return rows.stream()
-                .map(row -> new ChatRoomSummaryDto(
-                        row.getRoomId(),
+        // roomId 목록 추출
+        List<Integer> roomIds = baseRows.stream()
+                .map(ChatRoomSummaryBaseRow::roomId)
+                .toList();
 
+        // 채팅방 별 안 읽은 메시지 수
+        Map<Integer, Long> unreadCountMap =
+                chatMessageRepository
+                        .countUnreadMessagesByRoomIds(loginUserId, roomIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                ChatRoomUnreadCountRow::roomId,
+                                ChatRoomUnreadCountRow::unreadCount
+                        ));
+
+        // 최종 DTO 조립 (프론트 응답용)
+        return baseRows.stream()
+                .map(row -> new ChatRoomSummaryDto(
+                        row.roomId(),
+
+                        // otherUser
                         new ChatUserDto(
-                                row.getOtherUserId(),
-                                row.getOtherUserNickname()
+                                row.otherUserId(),
+                                row.otherNickname()
                         ),
 
-                        row.getLastMessageId() == null
+                        // lastMessage (메시지 없는 방도 고려)
+                        row.lastMessageId() == null
                                 ? null
                                 : new ChatLastMessageDto(
-                                row.getLastMessageId(),
-                                row.getLastMessage(),
-                                row.getLastMessageAt()
+                                row.lastMessageId(),
+                                row.lastMessage(),
+                                row.lastSentAt()
                         ),
 
-                        row.getUnreadCount()
+                        // unreadCount
+                        unreadCountMap.getOrDefault(row.roomId(), 0L)
                 ))
                 .toList();
     }
+
 
     public ChatRoomResponse enterChatRoom(SessionUser loginUser, Integer roomId) {
         Integer loginUserId = loginUser.getUserId();
