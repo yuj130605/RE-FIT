@@ -3,7 +3,6 @@ package com.ssafy.refit.domain.user.dto;
 import com.ssafy.refit.domain.user.entity.Gender;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

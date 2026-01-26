@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 사용자 프로필 컨트롤러
  */
@@ -89,6 +91,46 @@ public class UserController {
         
         AvatarResponse response = userService.getUserAvatar(userId, tokenUserId);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 사용자 선호 스타일 조회
+     */
+    @GetMapping("/{userId}/preference-styles")
+    public ResponseEntity<UserPreferenceStylesResponse> getUserPreferencesStyles(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId) {
+        
+        UserPreferenceStylesResponse response = userService.getUserPreferencesStyles(userId, tokenUserId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 사용자 선호 스타일 저장
+     * - styleIds: [1, 2, 3] 등 스타일 ID 리스트
+     */
+    @PostMapping("/{userId}/preference-styles")
+    public ResponseEntity<Void> saveUserPreferenceStyles(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId,
+            @RequestBody @Valid SaveUserPreferenceStylesRequest request) {
+        
+        userService.saveUserPreferenceStyles(userId, tokenUserId, request.getStyleIds());
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * 사용자 선호 스타일 삭제
+     * - DELETE /api/users/{userId}/preference-styles?styleIds=1,2,3
+     */
+    @DeleteMapping("/{userId}/preference-styles")
+    public ResponseEntity<Void> deleteUserPreferenceStyles(
+            @PathVariable Integer userId,
+            @RequestParam List<Short> styleIds,
+            @AuthenticationPrincipal String tokenUserId) {
+        
+        userService.deleteUserPreferenceStyles(userId, tokenUserId, styleIds);
+        return ResponseEntity.ok().build();
     }
     
 }

@@ -3,16 +3,25 @@ package com.ssafy.refit.domain.user.service;
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
 import com.ssafy.refit.domain.common.entity.BodyType;
+import com.ssafy.refit.domain.common.entity.Style;
 import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
+import com.ssafy.refit.domain.common.repository.StyleRepository;
 import com.ssafy.refit.domain.user.dto.*;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
+import com.ssafy.refit.domain.user.entity.UserPreferenceStyle;
+import com.ssafy.refit.domain.user.entity.UserPreferenceStyleId;
+import com.ssafy.refit.domain.user.repository.UserPreferenceStyleRepository;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 사용자 서비스
@@ -28,6 +37,8 @@ public class UserService {
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
     private final BodyTypeRepository bodyTypeRepository;
+    private final UserPreferenceStyleRepository userPreferenceStyleRepository;
+    private final StyleRepository styleRepository;
 
     /**
      * 일반 회원가입
@@ -182,6 +193,90 @@ public class UserService {
         );
 
         return UserProfileResponse.from(user, true);
+    }
+
+    /**
+     * 사용자 선호 스타일 조회
+     */
+    @Transactional(readOnly = true)
+    public UserPreferenceStylesResponse getUserPreferencesStyles(Integer userId, String tokenUserId) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보만 조회할 수 있습니다.");
+        }
+
+        // 선호 스타일 조회
+        List<UserPreferenceStyle> styles = userPreferenceStyleRepository.findByIdUserId(userId);
+
+        return UserPreferenceStylesResponse.from(styles);
+    }
+
+    /**
+     * 사용자 선호 스타일 추가
+     */
+    @Transactional
+    public void saveUserPreferenceStyles(Integer userId, String tokenUserId, List<Short> styleIds) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 요청이 아닙니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        if (styleIds != null && !styleIds.isEmpty()) {
+            // 이미 저장된 스타일 조회
+            List<UserPreferenceStyle> existingStyles = userPreferenceStyleRepository.findByIdUserId(userId);
+            Set<Short> existingStyleIds = existingStyles.stream()
+                    .map(ups -> ups.getStyle().getStyleId())
+                    .collect(Collectors.toSet());
+            
+            // 새로 추가해야 할 스타일 ID만 필터링
+            List<Short> newStyleIds = styleIds.stream()
+                    .filter(id -> !existingStyleIds.contains(id))
+                    .collect(Collectors.toList());
+            
+            // 저장할 새로운 스타일이 있는 경우만 실행
+            if (!newStyleIds.isEmpty()) {
+                // 새로운 스타일 조회
+                List<Style> styles = styleRepository.findAllById(newStyleIds);
+    
+                // 존재하지 않는 스타일 ID가 있는지 확인
+                if (styles.size() != newStyleIds.size()) {
+                    throw new IllegalArgumentException("존재하지 않는 스타일이 포함되어 있습니다.");
+                }
+    
+                // 새로운 선호 스타일 저장
+                List<UserPreferenceStyle> newPreferences = styles.stream()
+                        .map(style -> UserPreferenceStyle.builder()
+                                .id(new UserPreferenceStyleId(userId, style.getStyleId()))
+                                .user(user)
+                                .style(style)
+                                .build())
+                        .collect(Collectors.toList());
+    
+                userPreferenceStyleRepository.saveAll(newPreferences);
+            }
+        }
+    }
+
+    /**
+     * 사용자 선호 스타일 삭제 (다중 삭제 가능)
+     */
+    @Transactional
+    public void deleteUserPreferenceStyles(Integer userId, String tokenUserId, List<Short> styleIds) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+        
+        if (styleIds != null && !styleIds.isEmpty()) {
+            List<com.ssafy.refit.domain.user.entity.UserPreferenceStyleId> ids = styleIds.stream()
+                    .map(styleId -> new com.ssafy.refit.domain.user.entity.UserPreferenceStyleId(userId, styleId))
+                    .collect(java.util.stream.Collectors.toList());
+            
+            userPreferenceStyleRepository.deleteAllById(ids);
+        }
     }
 
     /**
