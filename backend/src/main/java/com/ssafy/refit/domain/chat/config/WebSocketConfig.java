@@ -13,12 +13,12 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer{
 
 // 나중에 시큐리티에 추가.
-//    // Swagger API 문서 접근 허용
+    // Swagger API 문서 접근 허용
 //                    .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
 //    // WebSocket handshake endpoint (SockJS) 허용
 //                    .requestMatchers("/ws/**", "/ws").permitAll()
 
-    // 웹소켓
+//     웹소켓
 //    implementation 'org.springframework.boot:spring-boot-starter-websocket'
 
     private final WebSocketAuthInterceptor webSocketAuthInterceptor;

@@ -2,7 +2,7 @@ package com.ssafy.refit.domain.chat.controller;
 
 import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
-import com.ssafy.refit.domain.chat.service.ChatMessageServicesss;
+import com.ssafy.refit.domain.chat.service.ChatMessageService;
 import com.ssafy.refit.domain.user.dto.SessionUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +16,7 @@ public class ChatMessageController {
 
     private static final String TOPIC_PREFIX = "/topic/chat/room/";
 
-    private final ChatMessageServicesss chatMessageService;
+    private final ChatMessageService chatMessageService;
     private final SimpMessagingTemplate messagingTemplate;
 
     /**
