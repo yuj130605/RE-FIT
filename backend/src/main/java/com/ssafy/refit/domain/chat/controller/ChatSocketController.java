@@ -4,7 +4,6 @@ import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
 import com.ssafy.refit.domain.user.dto.SessionUser;
-import com.ssafy.refit.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
