@@ -2,10 +2,13 @@ package com.ssafy.refit.domain.user.service;
 
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
+import com.ssafy.refit.domain.common.entity.BodyType;
+import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
 import com.ssafy.refit.domain.user.dto.LoginRequest;
 import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
+import com.ssafy.refit.domain.user.dto.UpdateProfileRequest;
 import com.ssafy.refit.domain.user.dto.UserProfileResponse;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
@@ -13,6 +16,7 @@ import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -27,6 +31,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final BodyTypeRepository bodyTypeRepository;
 
     /**
      * 일반 회원가입
@@ -138,6 +143,49 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
         
         return UserProfileResponse.from(user, isOwnProfile);
+    }
+
+    /**
+     * 사용자 프로필 수정
+     * @param userId 수정할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 수정 요청 데이터
+     * @return 수정된 프로필 정보
+     */
+    @Transactional
+    public UserProfileResponse updateProfile(Integer userId, String tokenUserId, UpdateProfileRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 프로필만 수정할 수 있습니다.");
+        }
+
+        User user = userRepository.findByIdWithBodyType(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 닉네임 중복 확인 (변경하는 경우만)
+        if (request.getNickname() != null && !request.getNickname().equals(user.getNickname())) {
+            if (userRepository.existsByNickname(request.getNickname())) {
+                throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+            }
+        }
+
+        // BodyType 조회 (변경하는 경우만)
+        BodyType bodyType = null;
+        if (request.getBodyTypeId() != null) {
+            bodyType = bodyTypeRepository.findById(request.getBodyTypeId())
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 체형입니다."));
+        }
+
+        // 프로필 업데이트
+        user.updateProfile(
+                request.getNickname(),
+                request.getGender(),
+                request.getHeight(),
+                request.getWeight(),
+                bodyType
+        );
+
+        return UserProfileResponse.from(user, true);
     }
 
     /**

@@ -72,4 +72,25 @@ public class User {
     public void changePassword(String newPassword) {
         this.password = newPassword;
     }
+
+    /**
+     * 프로필 업데이트
+     */
+    public void updateProfile(String nickname, Gender gender, Float height, Float weight, BodyType bodyType) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (gender != null) {
+            this.gender = gender;
+        }
+        if (height != null) {
+            this.height = height;
+        }
+        if (weight != null) {
+            this.weight = weight;
+        }
+        if (bodyType != null) {
+            this.bodyType = bodyType;
+        }
+    }
 }

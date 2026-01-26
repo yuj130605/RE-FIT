@@ -1,13 +1,17 @@
 package com.ssafy.refit.domain.user.controller;
 
+import com.ssafy.refit.domain.user.dto.UpdateProfileRequest;
 import com.ssafy.refit.domain.user.dto.UserProfileResponse;
 import com.ssafy.refit.domain.user.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +37,20 @@ public class UserController {
             @AuthenticationPrincipal String tokenUserId) {
         
         UserProfileResponse response = userService.getUserProfile(userId, tokenUserId);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 사용자 프로필 수정
+     * - 본인만 수정 가능
+     */
+    @PatchMapping("/{userId}")
+    public ResponseEntity<UserProfileResponse> updateProfile(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId,
+            @Valid @RequestBody UpdateProfileRequest request) {
+        
+        UserProfileResponse response = userService.updateProfile(userId, tokenUserId, request);
         return ResponseEntity.ok(response);
     }
 }
