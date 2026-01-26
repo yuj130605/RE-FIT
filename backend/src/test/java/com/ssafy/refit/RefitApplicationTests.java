@@ -2,7 +2,9 @@ package com.ssafy.refit;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * 기본 컨텍스트 로딩 테스트 (unit-test용)
@@ -16,6 +18,9 @@ import org.springframework.test.context.ActiveProfiles;
 )
 @ActiveProfiles("test")
 class RefitApplicationTests {
+
+	@MockitoBean
+	JavaMailSender javaMailSender;
 
 	@Test
 	void contextLoads() {
