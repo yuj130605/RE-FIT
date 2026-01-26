@@ -27,23 +27,64 @@
 ---
 
 ### 2. `POST /api/v1/market/similar`
-**벡터 기반 유사 판매 상품 검색**
+**Step 3: 스냅 기반 대체 매물 추천**
 
-- POST 사용 이유: 512차원 벡터(5~10KB)는 URL 길이 제한 초과
+- 무신사 아이템의 임베딩을 조회하여 유사한 판매 상품(market_items) 검색
+- 카테고리 필터링 적용
 
 ```json
 // Request
 {
-  "anchorVector": [0.123, ...],  // 512차원
-  "categoryId": 1,
-  "gender": "MALE",
-  "limit": 10
+  "snaps": [
+    {
+      "snapId": 1234,
+      "musinsaItems": [
+        {"musinsaProductId": 111111, "majorCategory": "상의", "subCategory": "후드 티셔츠"},
+        {"musinsaProductId": 222222, "majorCategory": "바지", "subCategory": "기타 하의"}
+      ]
+    },
+    {
+      "snapId": 5678,
+      "musinsaItems": [
+        {"musinsaProductId": 333333, "majorCategory": "신발", "subCategory": "스포츠화"}
+      ]
+    }
+  ],
+  "limit": 3
 }
 
 // Response
 {
-  "marketItems": [
-    {"clothesId": 101, "similarityScore": 0.82, "rank": 1}
+  "recommendations": [
+    {
+      "snapId": 1234,
+      "recommendedItems": [
+        {
+          "musinsaProductId": 111111,
+          "replaceItems": [
+            {"clothesId": 444444, "similarityScore": 0.563},
+            {"clothesId": 555555, "similarityScore": 0.459}
+          ]
+        },
+        {
+          "musinsaProductId": 222222,
+          "replaceItems": [
+            {"clothesId": 666666, "similarityScore": 0.653}
+          ]
+        }
+      ]
+    },
+    {
+      "snapId": 5678,
+      "recommendedItems": [
+        {
+          "musinsaProductId": 333333,
+          "replaceItems": [
+            {"clothesId": 777777, "similarityScore": 0.512}
+          ]
+        }
+      ]
+    }
   ]
 }
 ```
@@ -79,8 +120,13 @@
 ```json
 // Request
 {
-  "avatarId": "avatar_001",
-  "clothesImageUrl": "https://..."
+  "avatarImgUrl": "string",
+  "clothingItems": [
+    {
+      "category": "TOP",
+      "imageUrl": "string"
+    }
+  ]
 }
 
 // Response

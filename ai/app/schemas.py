@@ -54,24 +54,42 @@ class ClosetAnalyzeResponse(CamelModel):
 
 
 # ============================================================
-# Market Similar
+# Market Similar (Step 3: 스냅 기반 대체 매물 추천)
 # ============================================================
 
+class MusinsaItem(CamelModel):
+    musinsa_product_id: int
+    major_category: str
+    sub_category: Optional[str] = None
+
+
+class Snap(CamelModel):
+    snap_id: int
+    musinsa_items: List[MusinsaItem]
+
+
 class MarketSimilarRequest(CamelModel):
-    anchor_vector: List[float]
-    category_id: Optional[int] = None
-    gender: Optional[str] = None
-    limit: int = 10
+    snaps: List[Snap]
+    limit: int = 3
 
 
-class MarketItem(CamelModel):
+class ReplaceItem(CamelModel):
     clothes_id: int
     similarity_score: float
-    rank: int
+
+
+class RecommendedItem(CamelModel):
+    musinsa_product_id: int
+    replace_items: List[ReplaceItem]
+
+
+class SnapRecommendation(CamelModel):
+    snap_id: int
+    recommended_items: List[RecommendedItem]
 
 
 class MarketSimilarResponse(CamelModel):
-    market_items: List[MarketItem] = []
+    recommendations: List[SnapRecommendation]
 
 
 # ============================================================

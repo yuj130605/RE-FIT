@@ -226,49 +226,54 @@ class FashionPipeline:
             "matchedMusinsaItems": matched_musinsa_items
         }
 
-    def recommend_replacements(self, snaps: List[Dict], input_category: str, top_k: int = 3) -> List[Dict]:
+    def recommend_market_items_by_snaps(self, snaps: List, limit: int = 3) -> Dict:
         """Step 3: 스냅 기반 대체 매물 추천"""
-        response_list = []
+        recommendations = []
         
         for snap in snaps:
-            snap_id = snap.get('snap_id')
+            snap_id = snap.snap_id
             recommended_items = []
             
-            for product in snap.get('products', []):
-                cat_full = product.get('category', '')
-                cat_root = cat_full.split('>')[0].strip() if cat_full else 'Unknown'
+            for musinsa_item in snap.musinsa_items:
+                goods_no = str(musinsa_item.musinsa_product_id)
+                major_cat = musinsa_item.major_category
+                sub_cat = musinsa_item.sub_category
                 
-                if cat_root == input_category:
+                # 1. reference_items에서 임베딩 조회
+                embedding = self.db.get_reference_embedding(goods_no)
+                if embedding is None:
+                    logger.warning(f"Embedding not found for goods_no: {goods_no}")
                     continue
                 
-                img_url = product.get('image_url')
-                if not img_url:
-                    continue
-                    
-                emb_res = self.process_image(img_url)
-                if not emb_res['embedding']:
-                    continue
+                # 2. 카테고리 필터링하여 market_items 검색
+                market_results = self.db.search_market(
+                    embedding=embedding,
+                    k=limit,
+                    major_category=major_cat,
+                    sub_category=sub_cat
+                )
                 
-                market_results = self.db.search_market(embedding=emb_res['embedding'], k=top_k)
+                # 3. ReplaceItem 리스트 생성
+                replace_items = []
+                for item in market_results:
+                    clothes_id_str = str(item.get("id", "0")).replace("u_", "")
+                    replace_items.append({
+                        "clothes_id": int(clothes_id_str) if clothes_id_str.isdigit() else 0,
+                        "similarity_score": round(item.get("similarity", 0.0), 4)
+                    })
                 
-                for m_item in market_results:
+                if replace_items:
                     recommended_items.append({
-                        "category": cat_root,
-                        "marketId": m_item.get('id'),
-                        "similarity": m_item.get('similarity'),
-                        "marketItem": {
-                            "goods_no": m_item.get('goods_no'),
-                            "name": m_item.get('name'),
-                            "brand": m_item.get('brand'),
-                            "price": m_item.get('price'),
-                            "is_selling": m_item.get('is_selling')
-                        }
+                        "musinsa_product_id": musinsa_item.musinsa_product_id,
+                        "replace_items": replace_items
                     })
             
             if recommended_items:
-                response_list.append({
-                    "snapId": snap_id,
-                    "recommendedItems": recommended_items
+                recommendations.append({
+                    "snap_id": snap_id,
+                    "recommended_items": recommended_items
                 })
-                
-        return response_list
+        
+        return {"recommendations": recommendations}
+
+

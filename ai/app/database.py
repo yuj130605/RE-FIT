@@ -70,6 +70,40 @@ class VectorStore:
         else:
             return {"$and": conditions}
     
+    def _search_collection(
+        self,
+        collection,
+        embedding: List[float],
+        k: int = 5,
+        major_category: Optional[str] = None,
+        sub_category: Optional[str] = None
+    ) -> List[Dict]:
+        """공통 컬렉션 검색 로직 (카테고리 필터링 지원)"""
+        if not collection:
+            return []
+        
+        where_filter = self._build_category_filter(major_category, sub_category)
+        
+        try:
+            results = collection.query(
+                query_embeddings=[embedding],
+                n_results=k,
+                where=where_filter,
+                include=["metadatas", "distances"]
+            )
+            
+            return [
+                {"id": id_, "similarity": 1 - dist, **meta}
+                for id_, meta, dist in zip(
+                    results['ids'][0],
+                    results['metadatas'][0],
+                    results['distances'][0]
+                )
+            ]
+        except ChromaError as e:
+            logger.error(f"검색 실패: {e}")
+            return []
+
     def search_reference(
         self, 
         embedding: List[float], 
@@ -77,70 +111,22 @@ class VectorStore:
         major_category: Optional[str] = None,
         sub_category: Optional[str] = None
     ) -> List[Dict]:
-        """reference_items에서 유사 상품 검색 (카테고리 필터링 지원)"""
-        if not self.reference_items:
-            return []
-        
-        # 카테고리 필터 구성 (majorCategory, subCategory 기반)
-        where_filter = self._build_category_filter(major_category, sub_category)
-        
-        try:
-            results = self.reference_items.query(
-                query_embeddings=[embedding],
-                n_results=k,
-                where=where_filter,
-                include=["metadatas", "distances"]
-            )
-            
-            items = []
-            for i, (id_, meta, dist) in enumerate(zip(
-                results['ids'][0],
-                results['metadatas'][0],
-                results['distances'][0]
-            )):
-                items.append({
-                    "id": id_,
-                    "similarity": 1 - dist,
-                    **meta
-                })
-            return items
-        except ChromaError as e:
-            logger.error(f"검색 실패: {e}")
-            return []
+        """reference_items에서 유사 상품 검색"""
+        return self._search_collection(
+            self.reference_items, embedding, k, major_category, sub_category
+        )
     
     def search_market(
         self,
         embedding: List[float],
         k: int = 5,
-        filters: Optional[Dict] = None
+        major_category: Optional[str] = None,
+        sub_category: Optional[str] = None
     ) -> List[Dict]:
         """market_items에서 유사 상품 검색"""
-        if not self.market_items:
-            return []
-        
-        try:
-            # TODO: 필터 조건 구현
-            results = self.market_items.query(
-                query_embeddings=[embedding],
-                n_results=k,
-                include=["metadatas", "distances"]
-            )
-            
-            items = []
-            for i, (id_, meta, dist) in enumerate(zip(
-                results['ids'][0],
-                results['metadatas'][0],
-                results['distances'][0]
-            )):
-                items.append({
-                    "id": id_,
-                    "similarity": 1 - dist,
-                    **meta
-                })
-            return items
-        except ChromaError as e:
-            logger.error(f"검색 실패: {e}")
-            return []
+        return self._search_collection(
+            self.market_items, embedding, k, major_category, sub_category
+        )
     
     def get_reference_embedding(self, goods_no: str) -> Optional[List[float]]:
         """reference_items에서 특정 상품 벡터 조회"""
@@ -152,7 +138,7 @@ class VectorStore:
                 ids=[f"m_{goods_no}"],
                 include=["embeddings"]
             )
-            if result['embeddings']:
+            if result['embeddings'] is not None and len(result['embeddings']) > 0:
                 return result['embeddings'][0]
         except ChromaError as e:
             logger.warning(f"벡터 조회 실패 ({goods_no}): {e}")

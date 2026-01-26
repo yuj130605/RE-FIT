@@ -143,30 +143,16 @@ def analyze_closet_item(
 @app.post("/api/v1/market/similar", response_model=MarketSimilarResponse, tags=["Market"])
 def search_similar_market_items(
     request: MarketSimilarRequest,
-    vector_store: VectorStore = Depends(get_vector_store)
+    pipeline: FashionPipeline = Depends(get_pipeline)
 ):
-    """유사 판매 상품 조회 (벡터 기반)"""
+    """Step 3: 스냅 기반 대체 매물 추천 (goods_no로 임베딩 조회)"""
     try:
-        results = vector_store.search_market(
-            embedding=request.anchor_vector,
-            k=request.limit
+        return pipeline.recommend_market_items_by_snaps(
+            snaps=request.snaps,
+            limit=request.limit
         )
-        
-        market_items = []
-        for item in results:
-            market_items.append({
-                "id": item.get("id"),
-                "goods_no": item.get("goods_no"),
-                "brand": item.get("brand"),
-                "name": item.get("name"),
-                "price": item.get("price"),
-                "similarity": item.get("similarity", 0.0),
-                "image_url": item.get("image_url")
-            })
-        
-        return {"market_items": market_items}
     except Exception as e:
-        logger.error(f"Market search error: {e}")
+        logger.error(f"Market similar error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
