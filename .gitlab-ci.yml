@@ -45,7 +45,7 @@ stages:
     # MySQL 설정
     MYSQL_ROOT_PASSWORD: "root"
     MYSQL_DATABASE: "re_fit"
-    DB_URL: "jdbc:mysql://mysql:3307/re_fit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
+    DB_URL: "jdbc:mysql://mysql:3306/re_fit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     DB_USERNAME: "root"
     DB_PASSWORD: "root"
 
