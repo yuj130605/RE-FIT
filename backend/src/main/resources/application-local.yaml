@@ -61,4 +61,4 @@ jwt:
   secret: ${JWT_SECRET}
 
 app:
-  upload-dir: C:/Users/SSAFY/git_repository/workspace/uploads
+  upload-dir:
