@@ -6,6 +6,7 @@ import com.ssafy.refit.domain.user.dto.LoginRequest;
 import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
+import com.ssafy.refit.domain.user.dto.UserProfileResponse;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -121,6 +122,22 @@ public class UserService {
     @Transactional(readOnly = true)
     public boolean checkEmailExists(String email) {
         return userRepository.existsByEmail(email);
+    }
+
+    /**
+     * 사용자 프로필 조회
+     * @param userId 조회할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @return 본인이면 전체 정보, 타인이면 공개 정보만
+     */
+    @Transactional(readOnly = true)
+    public UserProfileResponse getUserProfile(Integer userId, String tokenUserId) {
+        // 본인 프로필 여부 확인
+        boolean isOwnProfile = tokenUserId != null && userId.equals(Integer.parseInt(tokenUserId));
+        User user = userRepository.findByIdWithBodyType(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+        
+        return UserProfileResponse.from(user, isOwnProfile);
     }
 
     /**
