@@ -558,6 +558,7 @@ CREATE TABLE `users` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `email_UNIQUE` (`email`),
+  UNIQUE KEY `nickname_UNIQUE` (`nickname`),
   UNIQUE KEY `provider_id_UNIQUE` (`provider_id`),
   KEY `fk_body_type_id_idx` (`body_type_id`),
   CONSTRAINT `fk_users_to_body_type_id` FOREIGN KEY (`body_type_id`) REFERENCES `body_types` (`body_type_id`) ON DELETE RESTRICT ON UPDATE CASCADE
