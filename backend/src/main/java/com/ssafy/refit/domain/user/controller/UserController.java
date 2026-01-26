@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.user.controller;
 
+import com.ssafy.refit.domain.trade.dto.TradeHistoryResponse;
 import com.ssafy.refit.domain.user.dto.*;
 import com.ssafy.refit.domain.user.service.UserService;
 import jakarta.validation.Valid;
@@ -8,6 +9,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com.ssafy.refit.common.dto.PageResponse;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 
 import java.util.List;
 
@@ -31,7 +37,7 @@ public class UserController {
     public ResponseEntity<UserProfileResponse> getUserProfile(
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId) {
-        
+
         UserProfileResponse response = userService.getUserProfile(userId, tokenUserId);
         return ResponseEntity.ok(response);
     }
@@ -45,7 +51,7 @@ public class UserController {
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId,
             @Valid @RequestBody UpdateProfileRequest request) {
-        
+
         UserProfileResponse response = userService.updateProfile(userId, tokenUserId, request);
         return ResponseEntity.ok(response);
     }
@@ -60,7 +66,7 @@ public class UserController {
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId,
             @Valid @RequestBody ChangePasswordRequest request) {
-        
+
         userService.changePassword(userId, tokenUserId, request);
         return ResponseEntity.ok("비밀번호가 성공적으로 변경되었습니다.");
     }
@@ -88,7 +94,7 @@ public class UserController {
     public ResponseEntity<AvatarResponse> getUserAvatar(
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId) {
-        
+
         AvatarResponse response = userService.getUserAvatar(userId, tokenUserId);
         return ResponseEntity.ok(response);
     }
@@ -100,7 +106,7 @@ public class UserController {
     public ResponseEntity<UserPreferenceStylesResponse> getUserPreferencesStyles(
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId) {
-        
+
         UserPreferenceStylesResponse response = userService.getUserPreferencesStyles(userId, tokenUserId);
         return ResponseEntity.ok(response);
     }
@@ -114,7 +120,7 @@ public class UserController {
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId,
             @RequestBody @Valid SaveUserPreferenceStylesRequest request) {
-        
+
         userService.saveUserPreferenceStyles(userId, tokenUserId, request.getStyleIds());
         return ResponseEntity.ok().build();
     }
@@ -128,9 +134,34 @@ public class UserController {
             @PathVariable Integer userId,
             @RequestParam List<Short> styleIds,
             @AuthenticationPrincipal String tokenUserId) {
-        
+
         userService.deleteUserPreferenceStyles(userId, tokenUserId, styleIds);
         return ResponseEntity.ok().build();
     }
-    
+
+
+    @GetMapping("/{userId}/history/purchase")
+    public ResponseEntity<PageResponse<TradeHistoryResponse>> getUserPurchaseHistory(
+            @PathVariable Integer userId,
+            @RequestParam(required = false) TradeStatus status,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal String tokenUserId) {
+
+        PageResponse<TradeHistoryResponse> response = userService.getUserPurchaseHistory(userId, tokenUserId, status, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 사용자 판매 내역 조회
+     */
+    @GetMapping("/{userId}/history/sales")
+    public ResponseEntity<PageResponse<TradeHistoryResponse>> getUserSalesHistory(
+            @PathVariable Integer userId,
+            @RequestParam(required = false) TradeStatus status,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal String tokenUserId) {
+
+        PageResponse<TradeHistoryResponse> response = userService.getUserSalesHistory(userId, tokenUserId, status, pageable);
+        return ResponseEntity.ok(response);
+    }
 }

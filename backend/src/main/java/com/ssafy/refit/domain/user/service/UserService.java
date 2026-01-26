@@ -6,10 +6,18 @@ import com.ssafy.refit.domain.common.entity.BodyType;
 import com.ssafy.refit.domain.common.entity.Style;
 import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
 import com.ssafy.refit.domain.common.repository.StyleRepository;
+import com.ssafy.refit.domain.trade.dto.TradeHistoryResponse;
+import com.ssafy.refit.domain.trade.repository.TradeRepository;
 import com.ssafy.refit.domain.user.dto.*;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
+import com.ssafy.refit.common.dto.PageResponse;
+import com.ssafy.refit.domain.trade.entity.Trade;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.user.entity.UserPreferenceStyle;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import com.ssafy.refit.domain.user.entity.UserPreferenceStyleId;
 import com.ssafy.refit.domain.user.repository.UserPreferenceStyleRepository;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -39,6 +47,7 @@ public class UserService {
     private final BodyTypeRepository bodyTypeRepository;
     private final UserPreferenceStyleRepository userPreferenceStyleRepository;
     private final StyleRepository styleRepository;
+    private final TradeRepository tradeRepository;
 
     /**
      * 일반 회원가입
@@ -148,7 +157,7 @@ public class UserService {
         boolean isOwnProfile = tokenUserId != null && userId.equals(Integer.parseInt(tokenUserId));
         User user = userRepository.findByIdWithBodyType(userId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        
+
         return UserProfileResponse.from(user, isOwnProfile);
     }
 
@@ -230,22 +239,22 @@ public class UserService {
             Set<Short> existingStyleIds = existingStyles.stream()
                     .map(ups -> ups.getStyle().getStyleId())
                     .collect(Collectors.toSet());
-            
+
             // 새로 추가해야 할 스타일 ID만 필터링
             List<Short> newStyleIds = styleIds.stream()
                     .filter(id -> !existingStyleIds.contains(id))
                     .collect(Collectors.toList());
-            
+
             // 저장할 새로운 스타일이 있는 경우만 실행
             if (!newStyleIds.isEmpty()) {
                 // 새로운 스타일 조회
                 List<Style> styles = styleRepository.findAllById(newStyleIds);
-    
+
                 // 존재하지 않는 스타일 ID가 있는지 확인
                 if (styles.size() != newStyleIds.size()) {
                     throw new IllegalArgumentException("존재하지 않는 스타일이 포함되어 있습니다.");
                 }
-    
+
                 // 새로운 선호 스타일 저장
                 List<UserPreferenceStyle> newPreferences = styles.stream()
                         .map(style -> UserPreferenceStyle.builder()
@@ -254,7 +263,7 @@ public class UserService {
                                 .style(style)
                                 .build())
                         .collect(Collectors.toList());
-    
+
                 userPreferenceStyleRepository.saveAll(newPreferences);
             }
         }
@@ -269,12 +278,12 @@ public class UserService {
         if (!userId.equals(Integer.parseInt(tokenUserId))) {
             throw new IllegalArgumentException("본인의 정보가 아닙니다.");
         }
-        
+
         if (styleIds != null && !styleIds.isEmpty()) {
             List<com.ssafy.refit.domain.user.entity.UserPreferenceStyleId> ids = styleIds.stream()
                     .map(styleId -> new com.ssafy.refit.domain.user.entity.UserPreferenceStyleId(userId, styleId))
                     .collect(java.util.stream.Collectors.toList());
-            
+
             userPreferenceStyleRepository.deleteAllById(ids);
         }
     }
@@ -395,11 +404,60 @@ public class UserService {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder temp = new StringBuilder();
         java.security.SecureRandom random = new java.security.SecureRandom();
-        
+
         for (int i = 0; i < 8; i++) {
             temp.append(chars.charAt(random.nextInt(chars.length())));
         }
-        
+
         return temp.toString();
+    }
+
+    /**
+     * 사용자 구매 내역 조회
+     */
+    /**
+     * 사용자 구매 내역 조회
+     */
+    public PageResponse<TradeHistoryResponse> getUserPurchaseHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+
+        Page<Trade> tradePage;
+        if (status != null) {
+            tradePage = tradeRepository.findByBuyer_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+        } else {
+            tradePage = tradeRepository.findByBuyer_UserIdOrderByCreatedAtDesc(userId, pageable);
+        }
+
+        List<TradeHistoryResponse> content = tradePage.getContent().stream()
+                .map(trade -> TradeHistoryResponse.from(trade, trade.getSeller().getNickname()))
+                .collect(Collectors.toList());
+
+        return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
+    }
+
+    /**
+     * 사용자 판매 내역 조회
+     */
+    public PageResponse<TradeHistoryResponse> getUserSalesHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+
+        Page<Trade> tradePage;
+        if (status != null) {
+            tradePage = tradeRepository.findBySeller_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+        } else {
+            tradePage = tradeRepository.findBySeller_UserIdOrderByCreatedAtDesc(userId, pageable);
+        }
+
+        List<TradeHistoryResponse> content = tradePage.getContent().stream()
+                .map(trade -> TradeHistoryResponse.from(trade, trade.getBuyer().getNickname()))
+                .collect(Collectors.toList());
+
+        return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
     }
 }
