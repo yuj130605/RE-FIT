@@ -80,4 +80,26 @@ public class ChatRoom {
     public boolean isMember(Integer userId) {
         return user1.getUserId().equals(userId) || user2.getUserId().equals(userId);
     }
+
+    public boolean isLeftBy(Integer userId) {
+        if (leaveStatus == 0) return false;
+
+        if (user1.getUserId().equals(userId)) {
+            return leaveStatus == 1 || leaveStatus == 3;
+        }
+        if (user2.getUserId().equals(userId)) {
+            return leaveStatus == 2 || leaveStatus == 3;
+        }
+        return false;
+    }
+
+    public void rejoin(Integer userId) {
+        if (leaveStatus == 0) return;
+
+        if (user1.getUserId().equals(userId) && leaveStatus == 1) {
+            leaveStatus = 0;
+        } else if (user2.getUserId().equals(userId) && leaveStatus == 2) {
+            leaveStatus = 0;
+        }
+    }
 }
