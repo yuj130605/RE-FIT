@@ -17,6 +17,8 @@ public class ClothesSpecification {
             Integer majorCategory,
             Integer subCategory,
             List<Integer> styleIds,
+            Integer minPrice,
+            Integer maxPrice,
             boolean myClothes,
             Integer userId
     ) {
@@ -27,13 +29,13 @@ public class ClothesSpecification {
             // 공개된 옷만 (is_private = 0)
             predicates.add(cb.isFalse(root.get("isPrivate")));
 
+            // SalesInfo LEFT JOIN (판매글이 없는 옷도 있을 수 있으므로)
+            Join<Clothes, SalesInfo> salesJoin = root.join("salesInfos", JoinType.LEFT);
+
             // keyword 검색
             // clothes.productName OR sales_infos.description 에 keyword가 있는지 확인
             if (StringUtils.hasText(keyword)) {
                 String pattern = "%" + keyword + "%";
-
-                // SalesInfo LEFT JOIN (판매글이 없는 옷도 있을 수 있으므로)
-                Join<Clothes, SalesInfo> salesJoin = root.join("salesInfos", JoinType.LEFT);
 
                 predicates.add(cb.or(
                         cb.like(root.get("productName"), pattern),
@@ -75,6 +77,23 @@ public class ClothesSpecification {
                     );
 
                     predicates.add(cb.exists(sq));
+                }
+            }
+
+            // 가격 필터: current_bid가 있으면 current_bid , 없으면 price 기준
+            if (minPrice != null || maxPrice != null) {
+                // COALESCE(currentBid, price)
+                Expression<Integer> effectivePrice =
+                        cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+
+                // 가격 비교하려면 판매정보가 있어야 의미가 있으니 NULL 제거
+                predicates.add(cb.isNotNull(effectivePrice));
+
+                if (minPrice != null) {
+                    predicates.add(cb.greaterThanOrEqualTo(effectivePrice, minPrice));
+                }
+                if (maxPrice != null) {
+                    predicates.add(cb.lessThanOrEqualTo(effectivePrice, maxPrice));
                 }
             }
 

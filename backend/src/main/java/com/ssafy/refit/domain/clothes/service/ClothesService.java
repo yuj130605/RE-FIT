@@ -18,7 +18,6 @@ public interface ClothesService {
             Integer majorCategory,
             Integer subCategory,
             List<Integer> styleIds,
-            String saleType,
             Integer minPrice,
             Integer maxPrice,
             boolean myPost,

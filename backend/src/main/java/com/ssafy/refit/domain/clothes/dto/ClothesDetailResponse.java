@@ -14,7 +14,7 @@ import java.util.List;
 public class ClothesDetailResponse {
 
     // thumbnail = clothes.image_url
-    private String thumnail;
+    private String thumbnail;
 
     // added_clothes_images.image_url 목록
     private List<String> images;
@@ -49,7 +49,7 @@ public class ClothesDetailResponse {
 
     @Builder
     public ClothesDetailResponse(
-            String thumnail,
+            String thumbnail,
             List<String> images,
             String productName,
             String majorCategory,
@@ -69,7 +69,7 @@ public class ClothesDetailResponse {
             LocalDateTime auctionEndAt,
             Integer isBidding
     ) {
-        this.thumnail = thumnail;
+        this.thumbnail = thumbnail;
         this.images = images;
         this.productName = productName;
         this.majorCategory = majorCategory;

@@ -14,13 +14,19 @@ import java.util.List;
 public class ClothesFindAllResponse {
 
     private List<ClothesItemResponse> items;
+    private Integer currentPage;
+    private Integer itemLimit;
     private Integer totalItems;
+    private Integer totalPages;
 
     @Builder
     public ClothesFindAllResponse(List<ClothesItemResponse> items, Integer currentPage, Integer itemLimit,
-                                    Integer totalItems, Integer totalPages) {
+            Integer totalItems, Integer totalPages) {
         this.items = items;
+        this.currentPage = currentPage;
+        this.itemLimit = itemLimit;
         this.totalItems = totalItems;
+        this.totalPages = totalPages;
     }
 
     @Getter
@@ -40,8 +46,8 @@ public class ClothesFindAllResponse {
 
         @Builder
         public ClothesItemResponse(Integer clothesId, String imageUrl, CategoryResponse category, String size,
-                                   String productName, Integer purchasePrice, List<String> style, LocalDateTime purchasedAt,
-                                   Integer isPrivate) {
+                String productName, Integer purchasePrice, List<String> style, LocalDateTime purchasedAt,
+                Integer isPrivate) {
             this.clothesId = clothesId;
             this.imageUrl = imageUrl;
             this.category = category;

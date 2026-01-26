@@ -78,7 +78,6 @@ public class ClothesController {
             @RequestParam(required = false) Integer majorCategory,
             @RequestParam(required = false) Integer subCategory,
             @RequestParam(required = false) List<Integer> styleIds,
-            @RequestParam(required = false) String saleType,
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(defaultValue = "false") boolean myPost,
@@ -89,8 +88,7 @@ public class ClothesController {
 
         ClothesFindAllResponse response = clothesService.findAllClothes(
                 keyword, majorCategory, subCategory, styleIds,
-                saleType, minPrice, maxPrice, myPost,
-                pageable, userId);
+                minPrice, maxPrice, myPost, pageable, userId);
 
         return ResponseEntity.ok(response);
     }

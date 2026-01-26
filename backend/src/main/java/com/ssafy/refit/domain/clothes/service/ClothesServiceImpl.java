@@ -11,8 +11,11 @@ import com.ssafy.refit.domain.clothes.repository.spec.ClothesSpecification;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesStyleSpecification;
 import com.ssafy.refit.domain.common.entity.Category;
 import com.ssafy.refit.domain.common.entity.Style;
+import com.ssafy.refit.domain.common.repository.CategoryRepository;
+import com.ssafy.refit.domain.common.repository.StylesRepository;
 import com.ssafy.refit.domain.common.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
+import com.ssafy.refit.domain.user.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -40,30 +43,22 @@ public class ClothesServiceImpl implements ClothesService {
 
         private final ClothesRepository clothesRepository;
         private final ClothesStyleRepository clothesStyleRepository;
-        private final CategoryRepositoryTmp categoryRepositoryTmp;
-        private final UserRepositoryTmp userRepositoryTmp;
-        private final StylesRepositoryTmp stylesRepositoryTmp;
+        private final CategoryRepository categoryRepository;
+        private final UserRepository userRepository;
+        private final StylesRepository stylesRepository;
         private final SalesInfoRepository salesInfoRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
 
         @Override
         @Transactional
         public void registClothes(List<ClothesRegistRequest> requests, Integer userId) {
-                User owner = userRepositoryTmp.findById(userId)
+                User owner = userRepository.findById(userId)
                                 .orElseThrow(() -> new EntityNotFoundException("User not found"));
 
                 for (ClothesRegistRequest request : requests) {
                         short categoryId = request.getCategoryId();
-                        Category category = categoryRepositoryTmp.findById(categoryId)
+                        Category category = categoryRepository.findById(categoryId)
                                         .orElseThrow(() -> new EntityNotFoundException("Category not found"));
-
-                        String productName = (request.getProductName() == null || request.getProductName().isBlank())
-                                        ? "미지정"
-                                        : request.getProductName();
-
-                        String size = (request.getSize() == null || request.getSize().isBlank())
-                                        ? "FREE"
-                                        : request.getSize();
 
                         MultipartFile image = request.getImage();
                         validateImageFile(image);
@@ -71,8 +66,8 @@ public class ClothesServiceImpl implements ClothesService {
                         Clothes clothes = Clothes.builder()
                                         .owner(owner)
                                         .category(category)
-                                        .productName(productName)
-                                        .size(size)
+                                        .productName(request.getProductName())
+                                        .size(request.getSize())
                                         .purchasePrice(request.getPurchasedPrice())
                                         .purchasedAt(request.getPurchasedAt())
                                         .imageUrl("TEMP")
@@ -105,7 +100,7 @@ public class ClothesServiceImpl implements ClothesService {
                         }
 
                         if (request.getStyleId() != null && !request.getStyleId().isEmpty()) {
-                                List<Style> styles = stylesRepositoryTmp.findAllById(
+                                List<Style> styles = stylesRepository.findAllById(
                                                 request.getStyleId().stream().map(Integer::shortValue).toList());
 
                                 if (styles.size() != request.getStyleId().size()) {
@@ -135,7 +130,7 @@ public class ClothesServiceImpl implements ClothesService {
 
                 Category category = clothes.getCategory();
                 if (request.getCategoryId() != null) {
-                        category = categoryRepositoryTmp.findById(request.getCategoryId())
+                        category = categoryRepository.findById(request.getCategoryId())
                                         .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 카테고리입니다."));
                 }
 
@@ -164,14 +159,15 @@ public class ClothesServiceImpl implements ClothesService {
 
                                 // 커밋 성공 후에만 기존 파일 삭제
                                 if (oldUrl != null && !oldUrl.equals("TEMP")) {
-                                        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                                                new org.springframework.transaction.support.TransactionSynchronization() {
-                                                        @Override
-                                                        public void afterCommit() {
-                                                                imageStorageService.deleteByUrl(oldUrl);
-                                                        }
-                                                }
-                                        );
+                                        org.springframework.transaction.support.TransactionSynchronizationManager
+                                                        .registerSynchronization(
+                                                                        new org.springframework.transaction.support.TransactionSynchronization() {
+                                                                                @Override
+                                                                                public void afterCommit() {
+                                                                                        imageStorageService.deleteByUrl(
+                                                                                                        oldUrl);
+                                                                                }
+                                                                        });
                                 }
 
                         } catch (IOException e) {
@@ -196,7 +192,7 @@ public class ClothesServiceImpl implements ClothesService {
                 }
 
                 // 3) styleId 유효성 검증 + 엔티티 조회
-                List<Style> styles = stylesRepositoryTmp.findAllById(
+                List<Style> styles = stylesRepository.findAllById(
                                 styleIds.stream().map(Integer::shortValue).toList());
 
                 if (styles.size() != styleIds.size()) {
@@ -217,7 +213,6 @@ public class ClothesServiceImpl implements ClothesService {
                         Integer majorCategory,
                         Integer subCategory,
                         List<Integer> styleIds,
-                        String saleType,
                         Integer minPrice,
                         Integer maxPrice,
                         boolean myClothes,
@@ -226,7 +221,9 @@ public class ClothesServiceImpl implements ClothesService {
 
         ) {
                 Specification<Clothes> spec = ClothesSpecification.searchPublicClothes(
-                                keyword, majorCategory, subCategory, styleIds, myClothes, userId);
+                                keyword, majorCategory, subCategory, styleIds,
+                                minPrice, maxPrice,
+                                myClothes, userId);
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
@@ -236,7 +233,10 @@ public class ClothesServiceImpl implements ClothesService {
 
                 return ClothesFindAllResponse.builder()
                                 .items(items)
+                                .currentPage(clothesPage.getNumber() + 1)
+                                .itemLimit(clothesPage.getSize())
                                 .totalItems((int) clothesPage.getTotalElements())
+                                .totalPages(clothesPage.getTotalPages())
                                 .build();
         }
 
@@ -297,7 +297,7 @@ public class ClothesServiceImpl implements ClothesService {
                 String subCategory = (sub != null) ? sub.getCategory() : null;
                 String majorCategory = (major != null) ? major.getCategory() : null;
 
-                String thumnail = clothes.getImageUrl();
+                String thumbnail = clothes.getImageUrl();
                 Integer wishlistCount = clothes.getWishlistCount();
                 Integer isPrivate = Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0;
                 LocalDateTime createdAt = clothes.getCreatedAt();
@@ -324,7 +324,7 @@ public class ClothesServiceImpl implements ClothesService {
 
                 return ClothesDetailResponse.builder()
                                 // 필수
-                                .thumnail(thumnail)
+                                .thumbnail(thumbnail)
                                 .majorCategory(majorCategory)
                                 .subCategory(subCategory)
                                 .wishlistCount(wishlistCount)
@@ -498,7 +498,7 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional(readOnly = false)
         public void createSalesInfo(Integer clothesId, Integer userId, SalesInfoCreateRequest request) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
 
                 // 내 옷인지 권한 체크
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
@@ -511,15 +511,15 @@ public class ClothesServiceImpl implements ClothesService {
                 }
 
                 SalesInfo salesInfo = SalesInfo.builder()
-                        .clothes(clothes)
-                        .price(request.getPrice())                 // null 가능
-                        .description(request.getDescription())     // null 가능
-                        .isBidding(false)                          // 기본: 즉시거래(경매 아님)
-                        .currentBid(null)                          // 경매 기능 붙기 전이라 null
-                        .minimumBid(null)
-                        .bidCount(0)                               // 기본값 0
-                        .auctionEndAt(null)
-                        .build();
+                                .clothes(clothes)
+                                .price(request.getPrice()) // null 가능
+                                .description(request.getDescription()) // null 가능
+                                .isBidding(false) // 기본: 즉시거래(경매 아님)
+                                .currentBid(null) // 경매 기능 붙기 전이라 null
+                                .minimumBid(null)
+                                .bidCount(0) // 기본값 0
+                                .auctionEndAt(null)
+                                .build();
 
                 salesInfoRepository.save(salesInfo);
         }
