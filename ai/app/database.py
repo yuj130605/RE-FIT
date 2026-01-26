@@ -76,13 +76,22 @@ class VectorStore:
         embedding: List[float],
         k: int = 5,
         major_category: Optional[str] = None,
-        sub_category: Optional[str] = None
+        sub_category: Optional[str] = None,
+        extra_filter: Optional[Dict] = None
     ) -> List[Dict]:
         """공통 컬렉션 검색 로직 (카테고리 필터링 지원)"""
         if not collection:
             return []
         
+        # 1. 카테고리 필터 생성
         where_filter = self._build_category_filter(major_category, sub_category)
+        
+        # 2. 추가 필터 병합 (AND 조건)
+        if extra_filter:
+            if where_filter:
+                where_filter = {"$and": [where_filter, extra_filter]}
+            else:
+                where_filter = extra_filter
         
         try:
             results = collection.query(
@@ -123,9 +132,15 @@ class VectorStore:
         major_category: Optional[str] = None,
         sub_category: Optional[str] = None
     ) -> List[Dict]:
-        """market_items에서 유사 상품 검색"""
+        """market_items에서 유사 상품 검색 (비공개 상품 제외)"""
+        # is_private=0 인 상품만 검색 (1=비공개)
         return self._search_collection(
-            self.market_items, embedding, k, major_category, sub_category
+            self.market_items, 
+            embedding, 
+            k, 
+            major_category, 
+            sub_category,
+            extra_filter={"is_private": 0}
         )
     
     def get_reference_embedding(self, goods_no: str) -> Optional[List[float]]:
