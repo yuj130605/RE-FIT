@@ -1,11 +1,12 @@
 package com.ssafy.refit.domain.chat.service;
 
-import com.ssafy.refit.domain.chat.dto.response.ChatResponse;
+import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.entity.ChatMessage;
 import com.ssafy.refit.domain.chat.entity.ChatRoom;
 import com.ssafy.refit.domain.chat.repository.ChatMessageRepository;
 import com.ssafy.refit.domain.chat.repository.ChatRoomRepository;
 import com.ssafy.refit.domain.user.dto.SessionUser;
+import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -13,8 +14,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -25,38 +28,48 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     private final ChatMessageRepository chatMessageRepository;
     private final UserRepository userRepository;
 
+    /**
+     * 메시지 전송 (WebSocket / HTTP 공용)
+     */
     @Override
-    public void sendMessage(SessionUser loginUser, int roomId, String content) {
-
+    public ChatMessageResponse sendMessage(
+            SessionUser loginUser,
+            Integer roomId,
+            String message
+    ) {
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
 
-        int senderId = loginUser.getUserId();
-
-        if (room.getUser1().getUserId() != senderId && room.getUser2().getUserId() != senderId)
+        if (!room.isMember(loginUser.getUserId())) {
             throw new SecurityException("채팅방 접근 권한 없음");
+        }
 
-        ChatMessage message = ChatMessage.builder()
+        User sender = userRepository.getReferenceById(loginUser.getUserId());
+
+        ChatMessage chatmessage = ChatMessage.builder()
                 .room(room)
-                .sender(userRepository.getReferenceById(senderId))
-                .message(content)
+                .sender(sender)
+                .message(message)
                 .isRead(false)
                 .build();
 
-        chatMessageRepository.save(message);
+        ChatMessage saved = chatMessageRepository.save(chatmessage);
+
+        return ChatMessageResponse.from(saved);
     }
 
+
+    /**
+     * 채팅 메시지 조회 (스크롤/무한 페이징)
+     */
     @Override
     @Transactional(readOnly = true)
-    public List<ChatResponse> getMessages(SessionUser loginUser, int roomId, Long beforeMessageId, int limit) {
+    public List<ChatMessageResponse> getMessages(SessionUser loginUser, Integer roomId, Long beforeMessageId, int limit) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
 
-        int loginUserId = loginUser.getUserId();
-
-        // 권한 체크
-        if (room.getUser1().getUserId() != loginUserId && room.getUser2().getUserId() != loginUserId) {
+        if (!room.isMember(loginUser.getUserId())) {
             throw new SecurityException("채팅방 접근 권한 없음");
         }
 
@@ -70,21 +83,23 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
         return messages.stream()
                 .sorted(Comparator.comparing(ChatMessage::getMessageId))
-                .map(ChatResponse::from)
+                .map(ChatMessageResponse::from)
                 .toList();
     }
 
+    /**
+     * 채팅방 메시지 읽음 처리
+     */
     @Override
-    public void markAsRead(SessionUser loginUser, int roomId) {
+    public void markAsRead(SessionUser loginUser, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
 
-        int loginUserId = loginUser.getUserId();
-
-        if (room.getUser1().getUserId() != loginUserId && room.getUser2().getUserId() != loginUserId)
+        if (!room.isMember(loginUser.getUserId())) {
             throw new SecurityException("채팅방 접근 권한 없음");
+        }
 
-        chatMessageRepository.markAsRead(roomId, loginUserId);
+        chatMessageRepository.markAsRead(roomId, loginUser.getUserId());
     }
 }
