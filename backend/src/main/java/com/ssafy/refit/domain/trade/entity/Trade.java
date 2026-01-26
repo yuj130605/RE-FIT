@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.trade.entity;
 import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -43,10 +44,6 @@ public class Trade {
     private Integer price;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "trade_type", nullable = false)
-    private TradeType tradeType;
-
-    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     @Builder.Default
     private TradeStatus status = TradeStatus.TRADING;
@@ -57,9 +54,13 @@ public class Trade {
     @Column(name = "image_url", length = 2048)
     private String imageUrl;
 
-    @Column(name = "product_name", nullable = false, length = 100)
+    @Column(name = "product_name", length = 100)
     private String productName;
 
-    @Column(name = "size", nullable = false, length = 30)
+    @Column(name = "size", length = 30)
     private String size;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 }
