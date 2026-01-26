@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.chat.controller;
 import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
+import com.ssafy.refit.domain.chat.service.ChatMessageServicesss;
 import com.ssafy.refit.domain.user.dto.SessionUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

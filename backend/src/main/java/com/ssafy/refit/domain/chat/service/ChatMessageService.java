@@ -14,15 +14,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
-public class ChatMessageServiceImpl implements ChatMessageService {
+public class ChatMessageService {
 
     private final ChatRoomRepository chatRoomRepository;
     private final ChatMessageRepository chatMessageRepository;
@@ -31,7 +29,6 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     /**
      * 메시지 전송 (WebSocket / HTTP 공용)
      */
-    @Override
     public ChatMessageResponse sendMessage(SessionUser loginUser
                                          , Integer roomId
                                          , String message
@@ -61,7 +58,6 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     /**
      * 채팅 메시지 조회 (스크롤/무한 페이징)
      */
-    @Override
     @Transactional(readOnly = true)
     public List<ChatMessageResponse> getMessages(SessionUser loginUser
                                                , Integer roomId
@@ -93,7 +89,6 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     /**
      * 채팅방 메시지 읽음 처리
      */
-    @Override
     public void markAsRead(SessionUser loginUser, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
