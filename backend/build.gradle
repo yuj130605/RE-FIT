@@ -87,6 +87,9 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+	// aws s3
+	implementation platform("software.amazon.awssdk:bom:2.25.60")
+	implementation "software.amazon.awssdk:s3"
 
     // devtools 추가
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
