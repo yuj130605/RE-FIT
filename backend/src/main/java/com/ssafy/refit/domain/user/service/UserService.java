@@ -4,21 +4,14 @@ import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
 import com.ssafy.refit.domain.common.entity.BodyType;
 import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
-import com.ssafy.refit.domain.user.dto.ChangePasswordRequest;
-import com.ssafy.refit.domain.user.dto.DeleteAccountRequest;
-import com.ssafy.refit.domain.user.dto.LoginRequest;
-import com.ssafy.refit.domain.user.dto.LoginResponse;
-import com.ssafy.refit.domain.user.dto.SignupRequest;
-import com.ssafy.refit.domain.user.dto.SignupResponse;
-import com.ssafy.refit.domain.user.dto.UpdateProfileRequest;
-import com.ssafy.refit.domain.user.dto.UserProfileResponse;
+import com.ssafy.refit.domain.user.dto.*;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -27,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
@@ -257,6 +251,28 @@ public class UserService {
 
         // 사용자 삭제 (연관 데이터도 함께 삭제됨)
         userRepository.delete(user);
+    }
+
+    /**
+     * 사용자 아바타 URL 조회 (본인만)
+     * @param userId 조회할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @return 아바타 URL 정보
+     */
+    @Transactional(readOnly = true)
+    public AvatarResponse getUserAvatar(Integer userId, String tokenUserId) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 아바타만 조회할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        return AvatarResponse.builder()
+                .userId(user.getUserId())
+                .avatarUrl(user.getAvatarUrl())
+                .build();
     }
 
     /**
