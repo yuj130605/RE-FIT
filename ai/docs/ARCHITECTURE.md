@@ -77,8 +77,11 @@
 ```json
 // Request
 {
-  "avatarId": "avatar_001",
-  "clothesImageUrl": "https://..."
+  "avatarImgUrl": "https://...",
+  "clothingItems": [
+    {"category": "상의", "imageUrl": "https://..."},
+    {"category": "하의", "imageUrl": "https://..."}
+  ]
 }
 
 // Response
@@ -86,6 +89,8 @@
   "resultImageUrl": "https://..."
 }
 ```
+
+> **Note**: `category`는 자유 문자열입니다. (예: `"TOP"`, `"BOTTOM"`, `"상의"`, `"하의"` 등)
 
 ---
 
