@@ -14,7 +14,7 @@ public class AiFittingClient {
     public String simulate(AiFittingRequest request) {
 
         return aiWebClient.post() // 포스트로 보낼것이다 나는
-                .uri("api/fitting/simulate") // 이걸로
+                .uri("/api/v1/fitting/simulate") // 이걸로
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(String.class)
