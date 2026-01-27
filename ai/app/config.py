@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     DATA_PATH: str = ""
     
     # AI 모델 설정
-    SEG_MODEL_NAME: str = "mattmdjaga/segformer_b0_clothes"
+    RMBG_MODEL_NAME: str = "briaai/RMBG-1.4"
     CLIP_MODEL_NAME: str = "patrickjohncyh/fashion-clip"
     
     # GPU 설정

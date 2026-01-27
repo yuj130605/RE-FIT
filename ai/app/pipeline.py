@@ -185,46 +185,40 @@ class FashionPipeline:
         result["embedding"] = embedding
         return result
 
-    def find_similar_items_and_snaps(self, embedding: List[float], top_k: int = 5) -> Dict:
-        """Step 2: 유사 아이템 찾기 + 관련 스냅 연결"""
+    def find_similar_items_and_snaps(
+        self, 
+        embedding: List[float], 
+        major_category: Optional[str] = None,
+        sub_category: Optional[str] = None,
+        top_k: int = 5
+    ) -> Dict:
+        """Step 2: 유사 아이템 찾기 + 관련 스냅 연결 (카테고리 필터링 지원)"""
         self._load_data()
         
-        # 1. 카테고리 감지
-        first_res = self.db.search_reference(embedding, k=1)
-        if not first_res:
-            return {"embeddedVector": embedding, "matchedMusinsaItems": []}
-            
-        detected_category = first_res[0].get('category', 'Unknown')
+        # 카테고리가 지정되지 않은 경우, 자동 감지
+        if not major_category:
+            first_res = self.db.search_reference(embedding, k=1)
+            if not first_res:
+                return {"embeddedVector": embedding, "matchedMusinsaItems": []}
+            major_category = first_res[0].get('category', 'Unknown')
         
-        # 2. 동일 카테고리 내 유사 아이템 검색
+        # 카테고리 필터링을 적용한 유사 아이템 검색
         similar_items = self.db.search_reference(
             embedding=embedding,
             k=top_k,
-            category_filter=detected_category
+            major_category=major_category,
+            sub_category=sub_category
         )
         
         matched_musinsa_items = []
         
-        for item in similar_items:
+        for rank, item in enumerate(similar_items, start=1):
             goods_no = str(item.get('goods_no', ''))
-            related_snaps = []
-            
-            snap_ids = self.product_to_snaps.get(goods_no, [])
-            for sid in snap_ids:
-                if sid in self.snap_index:
-                    related_snaps.append(self.snap_index[sid])
             
             matched_musinsa_items.append({
-                "similarity": item.get('similarity', 0.0),
-                "musinsaItem": {
-                    "goods_no": item.get('goods_no'),
-                    "brand": item.get('brand'),
-                    "name": item.get('name'),
-                    "price": item.get('price'),
-                    "category": item.get('category'),
-                    "image_url": item.get('image_url')
-                },
-                "relatedSnaps": related_snaps
+                "musinsaProductId": int(goods_no) if goods_no.isdigit() else 0,
+                "similarityScore": round(item.get('similarity', 0.0), 4),
+                "rank": rank
             })
             
         return {
@@ -232,49 +226,54 @@ class FashionPipeline:
             "matchedMusinsaItems": matched_musinsa_items
         }
 
-    def recommend_replacements(self, snaps: List[Dict], input_category: str, top_k: int = 3) -> List[Dict]:
+    def recommend_market_items_by_snaps(self, snaps: List, limit: int = 3) -> Dict:
         """Step 3: 스냅 기반 대체 매물 추천"""
-        response_list = []
+        recommendations = []
         
         for snap in snaps:
-            snap_id = snap.get('snap_id')
+            snap_id = snap.snap_id
             recommended_items = []
             
-            for product in snap.get('products', []):
-                cat_full = product.get('category', '')
-                cat_root = cat_full.split('>')[0].strip() if cat_full else 'Unknown'
+            for musinsa_item in snap.musinsa_items:
+                goods_no = str(musinsa_item.musinsa_product_id)
+                major_cat = musinsa_item.major_category
+                sub_cat = musinsa_item.sub_category
                 
-                if cat_root == input_category:
+                # 1. reference_items에서 임베딩 조회
+                embedding = self.db.get_reference_embedding(goods_no)
+                if embedding is None:
+                    logger.warning(f"Embedding not found for goods_no: {goods_no}")
                     continue
                 
-                img_url = product.get('image_url')
-                if not img_url:
-                    continue
-                    
-                emb_res = self.process_image(img_url)
-                if not emb_res['embedding']:
-                    continue
+                # 2. 카테고리 필터링하여 market_items 검색
+                market_results = self.db.search_market(
+                    embedding=embedding,
+                    k=limit,
+                    major_category=major_cat,
+                    sub_category=sub_cat
+                )
                 
-                market_results = self.db.search_market(embedding=emb_res['embedding'], k=top_k)
+                # 3. ReplaceItem 리스트 생성
+                replace_items = []
+                for item in market_results:
+                    clothes_id_str = str(item.get("id", "0")).replace("u_", "")
+                    replace_items.append({
+                        "clothes_id": int(clothes_id_str) if clothes_id_str.isdigit() else 0,
+                        "similarity_score": round(item.get("similarity", 0.0), 4)
+                    })
                 
-                for m_item in market_results:
+                if replace_items:
                     recommended_items.append({
-                        "category": cat_root,
-                        "marketId": m_item.get('id'),
-                        "similarity": m_item.get('similarity'),
-                        "marketItem": {
-                            "goods_no": m_item.get('goods_no'),
-                            "name": m_item.get('name'),
-                            "brand": m_item.get('brand'),
-                            "price": m_item.get('price'),
-                            "is_selling": m_item.get('is_selling')
-                        }
+                        "musinsa_product_id": musinsa_item.musinsa_product_id,
+                        "replace_items": replace_items
                     })
             
             if recommended_items:
-                response_list.append({
-                    "snapId": snap_id,
-                    "recommendedItems": recommended_items
+                recommendations.append({
+                    "snap_id": snap_id,
+                    "recommended_items": recommended_items
                 })
-                
-        return response_list
+        
+        return {"recommendations": recommendations}
+
+
