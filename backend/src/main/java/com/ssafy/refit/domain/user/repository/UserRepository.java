@@ -30,6 +30,11 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByNickname(String nickname);
 
     /**
+     * Provider ID로 사용자 조회 (소셜 로그인용)
+     */
+    Optional<User> findByProviderId(String providerId);
+
+    /**
      * ID로 사용자 조회 (BodyType fetch join)
      */
     @Query("SELECT u FROM User u LEFT JOIN FETCH u.bodyType WHERE u.userId = :userId")

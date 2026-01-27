@@ -2,6 +2,8 @@ package com.ssafy.refit.config;
 
 import com.ssafy.refit.common.jwt.JwtAuthenticationFilter;
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
+import com.ssafy.refit.domain.user.service.CustomOAuth2UserService;
+import com.ssafy.refit.common.oauth.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +22,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     /**
      * 비밀번호 암호화 PasswordEncoder Bean
@@ -66,6 +70,10 @@ public class SecurityConfig {
                         // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
                         // 그 외 모든 요청 인증 필요
                         .anyRequest().authenticated())
+                .oauth2Login(oauth2 -> oauth2
+                        .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
+                        .successHandler(oAuth2SuccessHandler)
+                )
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form.disable()) // 폼 로그인 비활성화

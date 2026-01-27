@@ -93,4 +93,12 @@ public class User {
             this.bodyType = bodyType;
         }
     }
+
+    /**
+     * 소셜 정보 업데이트 (계정 연동)
+     */
+    public void updateSocialInfo(String provider, String providerId) {
+        this.provider = provider;
+        this.providerId = providerId;
+    }
 }
