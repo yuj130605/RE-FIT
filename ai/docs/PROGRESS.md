@@ -33,7 +33,7 @@ S3_PREFIX=refit/image/ai/
 - 아바타: `s3://{bucket}/{prefix}avatars/avatar_user_{userId}.webp`
 - 피팅: `s3://{bucket}/{prefix}fittings/fitting_{uuid}.webp`
 
-> S3 미설정 시 기존처럼 로컬 경로 반환
+> ⚠️ S3 설정 필수 (미설정 시 에러 발생)
 
 ### 프롬프트 튜닝
 - 아바타 얼굴 합성 품질 개선
