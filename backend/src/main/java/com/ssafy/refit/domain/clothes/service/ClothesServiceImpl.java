@@ -84,14 +84,14 @@ public class ClothesServiceImpl implements ClothesService {
                         try {
                                 byte[] original = image.getBytes();
                                 // 압축
-                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200, 0.8f);
+                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
 
                                 // 크기가 더 커지면 압축본 버리고 원본 사용
                                 byte[] toStore = compressed.length < original.length ? compressed : original;
 
                                 // 실제 파일 저장
                                 String url = imageStorageService.upload(toStore, "clothes/" + clothesId + "/main",
-                                                "jpg");
+                                                "webp");
 
                                 // url 업데이트
                                 clothes.updateImageUrl(url);
@@ -147,11 +147,11 @@ public class ClothesServiceImpl implements ClothesService {
 
                         try {
                                 byte[] original = image.getBytes();
-                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200, 0.8f);
+                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
 
                                 String oldUrl = clothes.getImageUrl();
                                 String newUrl = imageStorageService.upload(compressed, "clothes/" + clothesId + "/main",
-                                                "jpg");
+                                                "webp");
 
                                 // DB 업데이트
                                 clothes.updateImageUrl(newUrl);
@@ -479,8 +479,7 @@ public class ClothesServiceImpl implements ClothesService {
                                                 byte[] original = file.getBytes();
 
                                                 // 압축
-                                                byte[] compressed = ImageCompressUtil.compressToJpeg(original, 1200,
-                                                                0.8f);
+                                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
 
                                                 // 크기가 더 커지면 압축본 버리고 원본 사용
                                                 byte[] toStore = compressed.length < original.length ? compressed
@@ -488,7 +487,7 @@ public class ClothesServiceImpl implements ClothesService {
 
                                                 // 실제 파일 저장
                                                 String url = imageStorageService.upload(toStore,
-                                                                "clothes/" + clothesId + "/added", "jpg");
+                                                                "clothes/" + clothesId + "/added", "webp");
 
                                                 // DB에 저장할 엔티티 생성
                                                 return AddedClothesImage.builder()

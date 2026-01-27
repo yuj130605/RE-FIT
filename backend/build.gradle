@@ -99,6 +99,10 @@ dependencies {
 
     // devtools 추가
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+	// 이미지 처리(core) + WebP 인코딩 모듈
+	implementation "com.sksamuel.scrimage:scrimage-core:4.0.32"
+	implementation "com.sksamuel.scrimage:scrimage-webp:4.0.32"
 }
 
 
