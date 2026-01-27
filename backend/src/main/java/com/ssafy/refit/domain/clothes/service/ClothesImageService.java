@@ -13,6 +13,10 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * 의류 이미지 처리 관련 서비스 클래스입니다.
+ * 추가 이미지 삭제, 대표 이미지 교체 등의 기능을 제공합니다.
+ */
 @Service
 @RequiredArgsConstructor
 public class ClothesImageService {
@@ -21,6 +25,13 @@ public class ClothesImageService {
     private final AddedClothesImageRepository addedClothesImageRepository;
     private final ImageStorageService imageStorageService;
 
+    /**
+     * 등록된 추가 이미지를 삭제합니다.
+     *
+     * @param clothesId 의류 ID
+     * @param imageId   삭제할 추가 이미지 ID
+     * @param userId    요청한 사용자 ID
+     */
     @Transactional
     public void deleteAddedImage(Integer clothesId, Long imageId, Integer userId) {
         Clothes clothes = clothesRepository.findById(clothesId)
@@ -49,6 +60,13 @@ public class ClothesImageService {
         });
     }
 
+    /**
+     * 대표 이미지와 추가 이미지를 서로 교체합니다.
+     *
+     * @param clothesId    의류 ID
+     * @param addedImageId 대표 이미지로 설정할 추가 이미지 ID
+     * @param userId       요청한 사용자 ID
+     */
     @Transactional
     public void swapMainWithAdded(Integer clothesId, Long addedImageId, Integer userId) {
         Clothes clothes = clothesRepository.findById(clothesId)
@@ -69,14 +87,12 @@ public class ClothesImageService {
         // added -> main
         String newMainUrl = imageStorageService.moveByUrl(
                 currentAddedUrl,
-                "clothes/" + clothesId + "/main"
-        );
+                "clothes/" + clothesId + "/main");
 
         // main -> added
         String newAddedUrl = imageStorageService.moveByUrl(
                 currentMainUrl,
-                "clothes/" + clothesId + "/added"
-        );
+                "clothes/" + clothesId + "/added");
 
         // DB 업데이트
         clothes.updateImageUrl(newMainUrl);

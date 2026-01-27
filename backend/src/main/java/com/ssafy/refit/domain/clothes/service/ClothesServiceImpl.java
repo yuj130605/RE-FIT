@@ -30,6 +30,10 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 의류 서비스 구현 클래스입니다.
+ * 의류 등록, 조회, 수정, 삭제 등의 비즈니스 로직을 수행합니다.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -176,6 +180,13 @@ public class ClothesServiceImpl implements ClothesService {
                 }
         }
 
+        /**
+         * 의류의 스타일 정보를 업데이트합니다.
+         * 기존 스타일 매핑을 삭제하고, 새로운 스타일 목록으로 다시 저장합니다.
+         *
+         * @param clothes  스타일을 업데이트할 의류 엔티티
+         * @param styleIds 새로 적용할 스타일 ID 리스트
+         */
         private void updateStyles(Clothes clothes, List<Integer> styleIds) {
 
                 // 1) 기존 매핑 전체 삭제
@@ -235,6 +246,12 @@ public class ClothesServiceImpl implements ClothesService {
                                 .build();
         }
 
+        /**
+         * 의류 엔티티를 전체 조회 응답용 DTO로 변환합니다.
+         *
+         * @param clothes 변환할 의류 엔티티
+         * @return 조회용 의류 아이템 DTO
+         */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
 
                 List<String> styles = clothesStyleRepository.findByClothes_ClothesId(clothes.getClothesId()).stream()
@@ -344,6 +361,12 @@ public class ClothesServiceImpl implements ClothesService {
                                 .build();
         }
 
+        /**
+         * 의류 엔티티를 내 옷 조회 응답용 DTO로 변환합니다.
+         *
+         * @param clothes 변환할 의류 엔티티
+         * @return 내 옷 아이템 DTO
+         */
         private MyClothesFindAllResponse.ClothesItemResponse toMyClothesItem(Clothes clothes) {
                 List<String> styles = clothesStyleRepository.findByClothes_ClothesId(clothes.getClothesId()).stream()
                                 .map(cs -> cs.getStyle().getStyle())
@@ -512,6 +535,13 @@ public class ClothesServiceImpl implements ClothesService {
                 salesInfoRepository.save(salesInfo);
         }
 
+        /**
+         * 업로드된 이미지 파일의 유효성을 검사합니다.
+         * 파일이 비어있는지, 크기 제한을 초과하는지, 지원하지 않는 형식인지 확인합니다.
+         *
+         * @param file 검사할 이미지 파일
+         * @throws IllegalArgumentException 유효하지 않은 파일인 경우 발생
+         */
         private void validateImageFile(MultipartFile file) {
                 if (file == null || file.isEmpty()) {
                         throw new IllegalArgumentException("빈 파일이 포함되어 있습니다.");

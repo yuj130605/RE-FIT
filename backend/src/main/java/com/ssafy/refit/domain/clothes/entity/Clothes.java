@@ -65,30 +65,60 @@ public class Clothes {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    /**
+     * 판매 정보 목록 (SalesInfo 엔티티와 OneToMany 관계)
+     */
     @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY)
     private List<SalesInfo> salesInfos = new ArrayList<>();
 
+    /**
+     * 옷 스타일 목록 (ClothesStyle 엔티티와 OneToMany 관계)
+     */
     @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY)
     private List<ClothesStyle> clothesStyles = new ArrayList<>();
 
+    /**
+     * 의류 정보를 업데이트합니다.
+     * null이 아닌 값에 대해서만 업데이트를 수행합니다.
+     *
+     * @param productName   제품명
+     * @param category      카테고리
+     * @param size          사이즈
+     * @param purchasePrice 구매 가격
+     * @param purchasedAt   구매 일자
+     */
     public void updateInfo(
             String productName,
             Category category,
             String size,
             Integer purchasePrice,
-            LocalDateTime purchasedAt
-    ) {
-        if (productName != null) this.productName = productName;
-        if (category != null) this.category = category;
-        if (size != null) this.size = size;
-        if (purchasePrice != null) this.purchasePrice = purchasePrice;
-        if (purchasedAt != null) this.purchasedAt = purchasedAt;
+            LocalDateTime purchasedAt) {
+        if (productName != null)
+            this.productName = productName;
+        if (category != null)
+            this.category = category;
+        if (size != null)
+            this.size = size;
+        if (purchasePrice != null)
+            this.purchasePrice = purchasePrice;
+        if (purchasedAt != null)
+            this.purchasedAt = purchasedAt;
     }
 
+    /**
+     * 의류 이미지 URL을 업데이트합니다.
+     *
+     * @param imageUrl 새 이미지 URL
+     */
     public void updateImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
 
+    /**
+     * 의류 공개/비공개 여부를 변경합니다.
+     *
+     * @param isPrivate true: 비공개, false: 공개
+     */
     public void changeVisibility(boolean isPrivate) {
         this.isPrivate = isPrivate;
     }
