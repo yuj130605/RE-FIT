@@ -27,8 +27,8 @@ You are a virtual fashion stylist AI. Given an avatar image and multiple clothin
 
 Instructions:
 1. The FIRST image is the base avatar - maintain this person's face, body shape, and pose
-2. The FOLLOWING images are clothing items to put on the avatar, in order
-3. Layer the clothing appropriately based on their category/type
+2. Each clothing item is preceded by a category label in [BRACKETS] (e.g., [TOP], [BOTTOM], [OUTER])
+3. Layer the clothing appropriately based on their labeled category
 4. Ensure the clothes fit naturally on the avatar's body proportions
 5. Keep the avatar's face and hairstyle unchanged
 6. Maintain consistent lighting and 3D game character art style
@@ -90,9 +90,10 @@ class FittingService:
             clothing_images.append((item["category"], img))
             logger.info(f"Loaded clothing: {item['category']}")
         
-        # 3. Build contents array: prompt + avatar + clothing images
+        # 3. Build contents array: prompt + avatar + (category label + clothing image)
         contents = [FITTING_PROMPT, avatar_image]
         for category, img in clothing_images:
+            contents.append(f"[{category}]")  # 카테고리 레이블 추가
             contents.append(img)
         
         # 4. Call Gemini API

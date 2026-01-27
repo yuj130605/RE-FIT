@@ -107,18 +107,9 @@ class AvatarGenerateResponse(CamelModel):
 # Fitting Simulate
 # ============================================================
 
-class ClothingCategory(str, Enum):
-    TOP = "TOP"           # 상의
-    BOTTOM = "BOTTOM"     # 하의
-    OUTER = "OUTER"       # 아우터
-    DRESS = "DRESS"       # 원피스
-    SHOES = "SHOES"       # 신발
-    ACCESSORY = "ACCESSORY"  # 액세서리
-
-
 class ClothingItem(CamelModel):
     """개별 의류 아이템"""
-    category: ClothingCategory
+    category: str  # 자유 문자열 (TOP, BOTTOM, 상의, 하의 등)
     image_url: str
 
 

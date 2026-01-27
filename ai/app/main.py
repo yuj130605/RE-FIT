@@ -222,7 +222,7 @@ def simulate_fitting(request: FittingSimulateRequest):
         
         # clothing_items를 dict 리스트로 변환
         clothing_items = [
-            {"category": item.category.value, "image_url": item.image_url}
+            {"category": item.category, "image_url": item.image_url}
             for item in request.clothing_items
         ]
         
