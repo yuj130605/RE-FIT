@@ -22,6 +22,10 @@ spring:
     resources:
       add-mappings: true
 
+  frontend:
+    url: ${FRONTEND_SERVER_URL:http://localhost}
+    port: ${FRONTEND_SERVER_PORT:5173}
+
   security:
     oauth2:
       client:

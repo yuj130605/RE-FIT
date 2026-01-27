@@ -35,7 +35,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     @Value("${frontend.port}")
     private String frontServerPort;
 
-    @Value(("${jwt.refresh-token-validity-ms}"))
+    @Value("${jwt.refresh-token-validity-ms}")
     private int refreshTokenValidTime;
 
     @Override
