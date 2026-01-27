@@ -14,18 +14,17 @@ import com.ssafy.refit.domain.common.entity.Style;
 import com.ssafy.refit.domain.common.repository.CategoryRepository;
 import com.ssafy.refit.domain.common.repository.StylesRepository;
 import com.ssafy.refit.domain.common.util.ImageCompressUtil;
+import com.ssafy.refit.common.exception.ForbiddenException;
+import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -53,12 +52,12 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void registClothes(List<ClothesRegistRequest> requests, Integer userId) {
                 User owner = userRepository.findById(userId)
-                                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("해당 사용자를 찾을 수 없습니다."));
 
                 for (ClothesRegistRequest request : requests) {
                         short categoryId = request.getCategoryId();
                         Category category = categoryRepository.findById(categoryId)
-                                        .orElseThrow(() -> new EntityNotFoundException("Category not found"));
+                                        .orElseThrow(() -> new ResourceNotFoundException("해당 카테고리를 찾을 수 없습니다."));
 
                         MultipartFile image = request.getImage();
                         validateImageFile(image);
@@ -94,9 +93,7 @@ public class ClothesServiceImpl implements ClothesService {
                                 clothes.updateImageUrl(url);
 
                         } catch (IOException e) {
-                                throw new ResponseStatusException(
-                                                HttpStatus.BAD_REQUEST,
-                                                "이미지 처리 중 오류가 발생했습니다.");
+                                throw new IllegalArgumentException("이미지 처리 중 오류가 발생했습니다.");
                         }
 
                         if (request.getStyleId() != null && !request.getStyleId().isEmpty()) {
@@ -120,18 +117,16 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void updateClothes(Integer clothesId, ClothesUpdateRequest request, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
-                                        "해당 옷을 수정할 권한이 없습니다.");
+                        throw new ForbiddenException("해당 옷을 수정할 권한이 없습니다.");
                 }
 
                 Category category = clothes.getCategory();
                 if (request.getCategoryId() != null) {
                         category = categoryRepository.findById(request.getCategoryId())
-                                        .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 카테고리입니다."));
+                                        .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 카테고리입니다."));
                 }
 
                 clothes.updateInfo(
@@ -171,7 +166,7 @@ public class ClothesServiceImpl implements ClothesService {
                                 }
 
                         } catch (IOException e) {
-                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 처리 중 오류가 발생했습니다.");
+                                throw new IllegalArgumentException("이미지 처리 중 오류가 발생했습니다.");
                         }
                 }
 
@@ -289,7 +284,7 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional(readOnly = true)
         public ClothesDetailResponse findClothesDetail(Integer clothesId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 Category sub = clothes.getCategory();
                 Category major = (sub != null) ? sub.getParent() : null;
@@ -383,12 +378,10 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void deleteClothes(Integer clothesId, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
-                                        "해당 옷을 삭제할 권한이 없습니다.");
+                        throw new ForbiddenException("해당 옷을 삭제할 권한이 없습니다.");
                 }
 
                 clothesRepository.deleteById(clothesId);
@@ -398,12 +391,10 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void toggleVisibility(Integer clothesId, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
-                                        "해당 옷에 대한 권한이 없습니다.");
+                        throw new ForbiddenException("해당 옷에 대한 권한이 없습니다.");
                 }
 
                 Boolean current = clothes.getIsPrivate();
@@ -414,15 +405,13 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void updateSaleInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request) {
                 SalesInfo salesInfo = salesInfoRepository.findById(salesInfoId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 판매정보입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 판매정보입니다."));
 
                 Clothes clothes = clothesRepository.findById(salesInfo.getClothes().getClothesId())
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
-                                        "수정할 권한이 없습니다.");
+                        throw new ForbiddenException("수정할 권한이 없습니다.");
                 }
 
                 salesInfo.updateInfo(
@@ -441,21 +430,21 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional
         public void addImages(Integer clothesId, Integer userId, List<MultipartFile> images) {
                 if (images == null || images.isEmpty()) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지는 최소 1장 이상 첨부해야 합니다.");
+                        throw new IllegalArgumentException("이미지는 최소 1장 이상 첨부해야 합니다.");
                 }
 
                 // 이미지 등록 개수 제한
                 int existingCount = addedClothesImageRepository.findAllByClothes_ClothesId(clothesId).size();
                 if (existingCount + images.size() > MAX_IMAGES) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        throw new IllegalArgumentException(
                                         "이미지는 누적 최대 " + MAX_IMAGES + "장까지 등록 가능합니다. (현재 " + existingCount + "장)");
                 }
 
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "해당 옷에 대한 권한이 없습니다.");
+                        throw new ForbiddenException("해당 옷에 대한 권한이 없습니다.");
                 }
 
                 List<AddedClothesImage> toSave = images.stream()
@@ -485,8 +474,7 @@ public class ClothesServiceImpl implements ClothesService {
                                                                 .build();
 
                                         } catch (IOException e) {
-                                                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                                                "이미지 처리 중 오류가 발생했습니다.");
+                                                throw new IllegalArgumentException("이미지 처리 중 오류가 발생했습니다.");
                                         }
                                 })
                                 .toList();
@@ -498,16 +486,16 @@ public class ClothesServiceImpl implements ClothesService {
         @Transactional(readOnly = false)
         public void createSalesInfo(Integer clothesId, Integer userId, SalesInfoCreateRequest request) {
                 Clothes clothes = clothesRepository.findById(clothesId)
-                                .orElseThrow(() -> new EntityNotFoundException("존재하지 않는 옷입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
                 // 내 옷인지 권한 체크
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "판매 정보를 생성할 권한이 없습니다.");
+                        throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
                 }
 
                 // (권장) 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
                 if (salesInfoRepository.findByClothes_ClothesId(clothesId).isPresent()) {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 판매 정보가 존재합니다.");
+                        throw new IllegalArgumentException("이미 판매 정보가 존재합니다.");
                 }
 
                 SalesInfo salesInfo = SalesInfo.builder()
@@ -526,17 +514,17 @@ public class ClothesServiceImpl implements ClothesService {
 
         private void validateImageFile(MultipartFile file) {
                 if (file == null || file.isEmpty()) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "빈 파일이 포함되어 있습니다.");
+                        throw new IllegalArgumentException("빈 파일이 포함되어 있습니다.");
                 }
 
                 if (file.getSize() > MAX_FILE_SIZE) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일 크기는 5MB 이하만 가능합니다.");
+                        throw new IllegalArgumentException("이미지 파일 크기는 5MB 이하만 가능합니다.");
                 }
 
                 String contentType = file.getContentType();
                 if (contentType == null || !(contentType.equals("image/jpeg") || contentType.equals("image/png")
                                 || contentType.equals("image/webp"))) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        throw new IllegalArgumentException(
                                         "지원하지 않는 이미지 형식입니다. (jpeg/png/webp만 가능)");
                 }
         }

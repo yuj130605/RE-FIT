@@ -12,6 +12,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
 
@@ -26,8 +27,8 @@ public class ClothesController {
     // 내 옷 등록
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> registClothes(@Valid @ModelAttribute ClothesRegistListRequest wrapper,
-            @RequestParam Integer userId) {
-        clothesService.registClothes(wrapper.getRequest(), userId);
+            @AuthenticationPrincipal String userId) {
+        clothesService.registClothes(wrapper.getRequest(), getUserId(userId));
         return ResponseEntity.ok().build();
     }
 
@@ -42,32 +43,32 @@ public class ClothesController {
     @PutMapping(value = "/{clothesId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateClothes(@PathVariable Integer clothesId,
             @ModelAttribute ClothesUpdateRequest request,
-            @RequestParam Integer userId) {
-        clothesService.updateClothes(clothesId, request, userId);
+            @AuthenticationPrincipal String userId) {
+        clothesService.updateClothes(clothesId, request, getUserId(userId));
         return ResponseEntity.ok().build();
     }
 
     // 내 옷 목록 조회
     @GetMapping
     public ResponseEntity<MyClothesFindAllResponse> findAllMyClothes(
-            @RequestParam Integer userId,
+            @AuthenticationPrincipal String userId,
             @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(clothesService.findAllMyClothes(userId, pageable));
+        return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), pageable));
     }
 
     // 옷 공개 여부 전환
     @PatchMapping("/{clothesId}/toggle-visibility")
     public ResponseEntity<Void> toggleVisibility(
             @PathVariable Integer clothesId,
-            @RequestParam Integer userId) {
-        clothesService.toggleVisibility(clothesId, userId);
+            @AuthenticationPrincipal String userId) {
+        clothesService.toggleVisibility(clothesId, getUserId(userId));
         return ResponseEntity.ok().build();
     }
 
     // 내 옷 삭제
     @DeleteMapping("/{clothesId}")
-    public ResponseEntity<Void> deleteClothes(@PathVariable Integer clothesId, @RequestParam Integer userId) {
-        clothesService.deleteClothes(clothesId, userId);
+    public ResponseEntity<Void> deleteClothes(@PathVariable Integer clothesId, @AuthenticationPrincipal String userId) {
+        clothesService.deleteClothes(clothesId, getUserId(userId));
         return ResponseEntity.ok().build();
     }
 
@@ -83,12 +84,12 @@ public class ClothesController {
             @RequestParam(defaultValue = "false") boolean myPost,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) Integer userId) {
+            @AuthenticationPrincipal String userId) {
         Pageable pageable = PageRequest.of(page, limit, Sort.by("createdAt").descending());
 
         ClothesFindAllResponse response = clothesService.findAllClothes(
                 keyword, majorCategory, subCategory, styleIds,
-                minPrice, maxPrice, myPost, pageable, userId);
+                minPrice, maxPrice, myPost, pageable, getUserIdOptional(userId));
 
         return ResponseEntity.ok(response);
     }
@@ -97,8 +98,8 @@ public class ClothesController {
     @PostMapping(value = "/add-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> addImages(
             @ModelAttribute ClothesAddImageRequest request,
-            @RequestParam Integer userId) {
-        clothesService.addImages(request.getClothesId(), userId, request.getImages());
+            @AuthenticationPrincipal String userId) {
+        clothesService.addImages(request.getClothesId(), getUserId(userId), request.getImages());
         return ResponseEntity.ok().build();
     }
 
@@ -106,9 +107,9 @@ public class ClothesController {
     @PutMapping("/sale-info/{salesInfoId}")
     public ResponseEntity<Void> updateSaleInfo(
             @PathVariable Integer salesInfoId,
-            @RequestParam Integer userId,
+            @AuthenticationPrincipal String userId,
             @RequestBody SalesInfoUpdateRequest request) {
-        clothesService.updateSaleInfo(salesInfoId, userId, request);
+        clothesService.updateSaleInfo(salesInfoId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }
 
@@ -117,8 +118,8 @@ public class ClothesController {
     public ResponseEntity<Void> deleteAddedImage(
             @PathVariable Integer clothesId,
             @PathVariable Long imageId,
-            @RequestParam Integer userId) {
-        clothesImageService.deleteAddedImage(clothesId, imageId, userId);
+            @AuthenticationPrincipal String userId) {
+        clothesImageService.deleteAddedImage(clothesId, imageId, getUserId(userId));
         return ResponseEntity.noContent().build();
     }
 
@@ -127,8 +128,8 @@ public class ClothesController {
     public ResponseEntity<Void> makeMainBySwapping(
             @PathVariable Integer clothesId,
             @PathVariable Long imageId,
-            @RequestParam Integer userId) {
-        clothesImageService.swapMainWithAdded(clothesId, imageId, userId);
+            @AuthenticationPrincipal String userId) {
+        clothesImageService.swapMainWithAdded(clothesId, imageId, getUserId(userId));
         return ResponseEntity.ok().build();
     }
 
@@ -136,9 +137,23 @@ public class ClothesController {
     @PostMapping("/sales-info")
     public ResponseEntity<Void> createSalesInfo(
             @RequestParam Integer clothesId,
-            @RequestParam Integer userId,
+            @AuthenticationPrincipal String userId,
             @RequestBody SalesInfoCreateRequest request) {
-        clothesService.createSalesInfo(clothesId, userId, request);
+        clothesService.createSalesInfo(clothesId, getUserId(userId), request);
         return ResponseEntity.ok().build();
+    }
+
+    private Integer getUserId(String userId) {
+        if (userId == null || "anonymousUser".equals(userId)) {
+            throw new IllegalArgumentException("사용자 정보를 찾을 수 없습니다.");
+        }
+        return Integer.parseInt(userId);
+    }
+
+    private Integer getUserIdOptional(String userId) {
+        if (userId == null || "anonymousUser".equals(userId)) {
+            return null;
+        }
+        return Integer.parseInt(userId);
     }
 }
