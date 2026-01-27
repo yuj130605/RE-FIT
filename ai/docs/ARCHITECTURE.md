@@ -113,7 +113,7 @@
 ```
 
 > **파일 저장 형식**:
-> - 경로: `ai/app/generated_avatars/avatar_user_{userId}.png`
+> - 경로: `ai/app/generated_avatars/avatar_user_{userId}.webp`
 > - 동일 userId로 재생성 시 기존 파일 덮어씀
 
 ---
@@ -140,7 +140,7 @@
 > **Note**: `category`는 자유 문자열입니다. (예: `"TOP"`, `"BOTTOM"`, `"상의"`, `"하의"` 등)
 
 > **파일 저장 형식**:
-> - 경로: `ai/app/fitting_results/fitting_{uuid8자리}.png`
+> - 경로: `ai/app/fitting_results/fitting_{uuid8자리}.webp`
 > - 매 요청마다 새 파일 생성 (UUID 기반)
 
 ---
