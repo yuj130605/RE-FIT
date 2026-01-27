@@ -2,7 +2,7 @@ package com.ssafy.refit.config;
 
 import com.ssafy.refit.common.jwt.JwtAuthenticationFilter;
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
-import com.ssafy.refit.domain.user.service.CustomOAuth2UserService;
+import com.ssafy.refit.common.oauth.CustomOAuth2UserService;
 import com.ssafy.refit.common.oauth.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;

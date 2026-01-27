@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.user.service;
+package com.ssafy.refit.common.oauth;
 
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
