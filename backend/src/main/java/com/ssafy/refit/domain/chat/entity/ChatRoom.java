@@ -32,8 +32,9 @@ public class ChatRoom {
     @JoinColumn(name = "user2_id", nullable = false)
     private User user2;
 
-    @Column(name = "leave_status", columnDefinition = "TINYINT")
-    private Short leaveStatus;
+    @Column(name = "leave_status", columnDefinition = "TINYINT", nullable = false)
+    @Builder.Default
+    private Short leaveStatus = 0;
 
     @Column(name = "created_at", updatable = false, insertable = false)
     private LocalDateTime createdAt;
