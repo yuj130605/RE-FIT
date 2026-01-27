@@ -17,7 +17,7 @@ public class Category {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "category_id")
+    @Column(name = "category_id", columnDefinition = "TINYINT UNSIGNED")
     private Short categoryId;
 
     @Column(name = "category", nullable = false, unique = true, length = 30)

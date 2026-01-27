@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.sales.entity;
+package com.ssafy.refit.domain.clothes.entity;
 
 import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.*;
@@ -6,11 +6,11 @@ import lombok.*;
 
 /**
  * 찜 목록 엔티티
- * 사용자의 게시글 찜 정보
+ * 사용자의 옷 찜 정보
  */
 @Entity
 @Table(name = "wishlists", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_user_post", columnNames = {"user_id", "post_id"})
+    @UniqueConstraint(name = "uk_user_post", columnNames = {"user_id", "clothes_id"})
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -28,6 +28,6 @@ public class Wishlist {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "post_id", referencedColumnName = "post_id", nullable = false)
-    private SalesPost post;
+    @JoinColumn(name = "clothes_id", referencedColumnName = "clothes_id", nullable = false)
+    private Clothes clothes;
 }

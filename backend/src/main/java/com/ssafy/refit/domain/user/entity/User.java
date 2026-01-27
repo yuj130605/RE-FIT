@@ -30,7 +30,7 @@ public class User {
     @Column(name = "password")
     private String password;
 
-    @Column(name = "nickname", nullable = false, length = 50)
+    @Column(name = "nickname", nullable = false, unique = true, length = 50)
     private String nickname;
 
     @Enumerated(EnumType.STRING)
@@ -48,7 +48,8 @@ public class User {
     private BodyType bodyType;
 
     @Column(name = "avatar_url", nullable = false, length = 2048)
-    private String avatarUrl;
+    @Builder.Default
+    private String avatarUrl = "(**default_url**)";
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
@@ -64,4 +65,32 @@ public class User {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /**
+     * 비밀번호 변경
+     */
+    public void changePassword(String newPassword) {
+        this.password = newPassword;
+    }
+
+    /**
+     * 프로필 업데이트
+     */
+    public void updateProfile(String nickname, Gender gender, Float height, Float weight, BodyType bodyType) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (gender != null) {
+            this.gender = gender;
+        }
+        if (height != null) {
+            this.height = height;
+        }
+        if (weight != null) {
+            this.weight = weight;
+        }
+        if (bodyType != null) {
+            this.bodyType = bodyType;
+        }
+    }
 }

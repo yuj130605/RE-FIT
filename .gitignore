@@ -21,6 +21,9 @@
 **/out/
 **/caches/
 backend/wrapper/
+backend/daemon/
+re-fit-backend/
+
 
 ####################
 # Node / Frontend

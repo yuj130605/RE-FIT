@@ -1,7 +1,21 @@
-stages:
-  - test
+# ============================================================
+# CI/CD 3단계 게이트 파이프라인
+# ============================================================
+# DB Migration Gate
+#  Infrastructure Smoke Test (연결 확인)
+# Application Integration Test
+# ============================================================
 
+stages:
+  - unit          # 유닛 테스트
+  - migration     # DB 마이그레이션 게이트
+  - smoke         # 인프라 스모크 테스트
+  - integration   # 애플리케이션 통합 테스트
+
+# ============================================================
 # 공통 설정
+# ============================================================
+
 .default-gradle:
   image: gradle:8.10-jdk21
   tags:
@@ -9,57 +23,183 @@ stages:
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
-    key: gradle
+    key: "gradle-cache"
     paths:
       - .gradle/wrapper
       - .gradle/caches
 
-# 1️ 기본 단위 테스트 (항상 실행, H2)
-unit-test:
-  stage: test
-  extends: .default-gradle
-  variables:
-    SPRING_PROFILES_ACTIVE: "local"
-    SPRING_FLYWAY_ENABLED: "false"
-  script:
-    - cd backend
-    - ./gradlew build -x test
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/test/*.xml
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-
-# 2 DB 스모크 테스트 (MySQL, 선택적)
-db-smoke-test:
-  stage: test
-  extends: .default-gradle
-
+# 공통 MySQL/Redis 서비스
+.with-database:
   services:
     - name: mysql:8.0
       alias: mysql
+      command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    - name: redis:7-alpine
+      alias: redis
 
+# 공통 환경변수
+.test-env:
   variables:
-    MYSQL_DATABASE: refit
-    MYSQL_ROOT_PASSWORD: root
+    SPRING_PROFILES_ACTIVE: "test"
 
-    SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/refit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
-    SPRING_DATASOURCE_USERNAME: "root"
-    SPRING_DATASOURCE_PASSWORD: "root"
-    SPRING_PROFILES_ACTIVE: "ci"
+    # MySQL 설정
+    MYSQL_ROOT_PASSWORD: "root"
+    MYSQL_DATABASE: "re_fit"
+    DB_URL: "jdbc:mysql://mysql:3306/re_fit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
+    DB_USERNAME: "root"
+    DB_PASSWORD: "root"
 
+    # Hibernate 설정 (Flyway가 스키마 관리)
+    DDL_AUTO: "none"
+    FLYWAY_ENABLED: "true"
+
+    # Redis 설정
+    REDIS_HOST: "redis"
+    REDIS_PORT: "6379"
+    REDIS_TIMEOUT: "3000ms"
+
+    # JWT/Mail 더미 값
+    JWT_SECRET: "CI_TEST_SECRET_KEY_32_CHARS_MINIMUM_REQUIRED_LENGTH"
+    MAIL_USERNAME: "ci-test@dummy.com"
+    MAIL_PASSWORD: "dummy"
+
+# 공통 MySQL 준비 스크립트
+.wait-for-mysql:
   before_script:
-    - apt-get update && apt-get install -y netcat-openbsd
-    - until nc -z mysql 3306; do echo "waiting mysql"; sleep 2; done
+    - echo "Waiting for MySQL..."
+    - apt-get update -qq && apt-get install -y -qq mysql-client
+    - |
+      for i in {1..30}; do
+        if mysqladmin ping -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" --silent; then
+          echo "MySQL is ready"
+          break
+        fi
+        echo "Waiting for MySQL... ($i/30)"
+        sleep 2
+      done
+    - |
+      mysql -h mysql -u root -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1;" || (echo "MySQL not ready"; exit 1)
 
+# ============================================================
+# Stage 0: Unit Test (가장 빠른 검증)
+# ============================================================
+
+unit-test:
+  stage: unit
+  extends: .default-gradle
+  variables:
+    SPRING_PROFILES_ACTIVE: "test"
   script:
+    - echo "Running unit tests (no DB, no Redis)..."
     - cd backend
-    - ./gradlew test
-
+    - ./gradlew unitTest --no-daemon
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+
+# ============================================================
+# DB Migration Gate
+# ============================================================
+# 목적: Flyway 마이그레이션 검증
+# - migrate 성공
+# - validate 성공 (체크섬)
+# - pending = 0
+# - 핵심 테이블 존재 확인
+#
+# 실패 시 90%는: SQL 문법/순서/체크섬 문제
+# ============================================================
+
+migration-gate:
+  stage: migration
+  extends:
+    - .default-gradle
+    - .with-database
+    - .test-env
+    - .wait-for-mysql
+  script:
+    - echo "DB Migration Gate"
+    - echo "Checking Flyway migrations..."
+    - cd backend
+    - ./gradlew migrationTest --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: backend/build/test-results/migrationTest/TEST-*.xml
+    paths:
+      - backend/build/reports/tests/migrationTest/
+    expire_in: 3 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
-        - backend/src/main/resources/db/**/*
+        - backend/src/main/resources/db/migration/**/*
+        - backend/src/test/java/**/*FlywayMigrationGateTest.java
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+
+# ============================================================
+# infrastructure Smoke Test (연결 확인)
+# ============================================================
+# 목적: DB + Redis 연결 검증
+# - MySQL ping / SELECT 1
+# - Redis PING / set/get
+#
+# 실패 시: 서비스 readiness/네트워크/환경변수 문제
+# ============================================================
+
+smoke-test:
+  stage: smoke
+  extends:
+    - .default-gradle
+    - .with-database
+    - .test-env
+    - .wait-for-mysql
+  script:
+    - echo "Infrastructure Smoke Test"
+    - echo "Testing DB and Redis connectivity..."
+    - cd backend
+    - ./gradlew smokeTest --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: backend/build/test-results/smokeTest/TEST-*.xml
+    paths:
+      - backend/build/reports/tests/smokeTest/
+    expire_in: 3 days
+  needs: ["migration-gate"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+
+# ===========================================================
+# Application Integration Test (비즈니스 로직)
+# ===========================================================
+# 목적: JPA, Repository, Service 계층 검증
+# - JPA EntityManager 동작
+# - 트랜잭션 동작
+#
+# 실패 시: 비즈니스 로직 문제
+# ============================================================
+
+integration-test:
+  stage: integration
+  extends:
+    - .default-gradle
+    - .with-database
+    - .test-env
+    - .wait-for-mysql
+  script:
+    - echo "Application Integration Test"
+    - echo "Testing JPA, Repository, Service layers..."
+    - cd backend
+    - ./gradlew integrationTest --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: backend/build/test-results/integrationTest/TEST-*.xml
+    paths:
+      - backend/build/reports/tests/integrationTest/
+    expire_in: 3 days
+  needs: ["smoke-test"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+      changes:
         - backend/src/main/java/**/*
         - backend/src/test/java/**/*
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'

@@ -1,5 +1,6 @@
-package com.ssafy.refit.domain.sales.entity;
+package com.ssafy.refit.domain.auction.entity;
 
+import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,8 +26,8 @@ public class Bid {
     private Long bidId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "post_id", referencedColumnName = "post_id", nullable = false)
-    private SalesPost post; // 입찰 매물 정보
+    @JoinColumn(name = "sales_info_id", referencedColumnName = "sales_info_id", nullable = false)
+    private SalesInfo salesInfo; // 판매 정보
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bidder_id", referencedColumnName = "user_id", nullable = false)

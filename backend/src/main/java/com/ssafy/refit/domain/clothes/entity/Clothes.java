@@ -29,14 +29,14 @@ public class Clothes {
     @JoinColumn(name = "owner_id", referencedColumnName = "user_id")
     private User owner;
 
-    @Column(name = "product_name", nullable = false, length = 100)
+    @Column(name = "product_name", length = 100)
     private String productName;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "category_id", referencedColumnName = "category_id")
+    @JoinColumn(name = "category_id", referencedColumnName = "category_id", nullable = false)
     private Category category;
 
-    @Column(name = "size", nullable = false, length = 30)
+    @Column(name = "size", length = 30)
     private String size; // 의류 사이즈(상의, 하의 (M, L, XL 등), 신발(250, 260, 270 등))
 
     @Column(name = "purchase_price")
@@ -48,9 +48,13 @@ public class Clothes {
     @Column(name = "image_url", nullable = false, length = 2048)
     private String imageUrl;
 
-    @Column(name = "is_selling", nullable = false, columnDefinition = "TINYINT")
+    @Column(name = "wishlist_count", nullable = false)
     @Builder.Default
-    private Boolean isSelling = false;
+    private Integer wishlistCount = 0; // 찜 개수
+
+    @Column(name = "is_private", nullable = false, columnDefinition = "TINYINT")
+    @Builder.Default
+    private Boolean isPrivate = false; // 0: 공개, 1: 비공개
 
     @Column(name = "embedding", columnDefinition = "json")
     private String embedding;

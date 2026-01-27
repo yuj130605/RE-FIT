@@ -16,29 +16,29 @@
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
 --
--- Table structure for table `added_images`
+-- Table structure for table `added_clothes_images`
 --
 
-DROP TABLE IF EXISTS `added_images`;
+DROP TABLE IF EXISTS `added_clothes_images`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `added_images` (
+CREATE TABLE `added_clothes_images` (
   `image_id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `post_id` int unsigned NOT NULL,
+  `clothes_id` int unsigned NOT NULL,
   `image_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   PRIMARY KEY (`image_id`),
-  KEY `fk_added_images_to_post_id_idx` (`post_id`),
-  CONSTRAINT `fk_added_images_to_post_id` FOREIGN KEY (`post_id`) REFERENCES `sales_posts` (`post_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `fk_added_images_to_clothes_id_idx` (`clothes_id`),
+  CONSTRAINT `fk_added_images_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `added_images`
+-- Dumping data for table `added_clothes_images`
 --
 
-LOCK TABLES `added_images` WRITE;
-/*!40000 ALTER TABLE `added_images` DISABLE KEYS */;
-/*!40000 ALTER TABLE `added_images` ENABLE KEYS */;
+LOCK TABLES `added_clothes_images` WRITE;
+/*!40000 ALTER TABLE `added_clothes_images` DISABLE KEYS */;
+/*!40000 ALTER TABLE `added_clothes_images` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -50,14 +50,14 @@ DROP TABLE IF EXISTS `bids`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `bids` (
   `bid_id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `post_id` int unsigned NOT NULL,
+  `sales_info_id` int unsigned NOT NULL,
   `bidder_id` int unsigned NOT NULL,
   `bid_price` int unsigned NOT NULL,
   `created_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`bid_id`),
-  KEY `fk_bids_to_post_id_idx` (`post_id`),
   KEY `fk_bids_to_user_id_idx` (`bidder_id`),
-  CONSTRAINT `fk_bids_to_post_id` FOREIGN KEY (`post_id`) REFERENCES `sales_posts` (`post_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  KEY `fk_bids_to_sales_info_id_idx` (`sales_info_id`),
+  CONSTRAINT `fk_bids_to_sales_info_id` FOREIGN KEY (`sales_info_id`) REFERENCES `sales_infos` (`sales_info_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_bids_to_user_id` FOREIGN KEY (`bidder_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -92,7 +92,7 @@ CREATE TABLE `body_types` (
 
 LOCK TABLES `body_types` WRITE;
 /*!40000 ALTER TABLE `body_types` DISABLE KEYS */;
-INSERT INTO `body_types` VALUES (3,'근육질 체형'),(1,'마른 체형'),(5,'비만 체형'),(4,'통통한 체형'),(2,'평범한 체형');
+INSERT INTO `body_types` VALUES (3,'근육질 체형'),(1,'마른 체형'),(2,'보통 체형'),(5,'비만 체형'),(4,'통통한 체형');
 /*!40000 ALTER TABLE `body_types` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -165,6 +165,7 @@ CREATE TABLE `chat_rooms` (
   `room_id` int unsigned NOT NULL AUTO_INCREMENT,
   `user1_id` int unsigned NOT NULL,
   `user2_id` int unsigned NOT NULL,
+  `leave_status` tinyint NOT NULL DEFAULT '0' COMMENT '0(모두 참여 상태), 1(1번 유저 나간 상태), 2(2번 유저 나간 상태), 3(모두 나간 상태)',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`room_id`),
   UNIQUE KEY `uk_users` (`user1_id`,`user2_id`),
@@ -192,21 +193,22 @@ DROP TABLE IF EXISTS `clothes`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `clothes` (
   `clothes_id` int unsigned NOT NULL AUTO_INCREMENT,
-  `owner_id` int unsigned DEFAULT NULL,
-  `product_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
-  `category_id` tinyint unsigned DEFAULT NULL,
-  `size` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `owner_id` int unsigned NOT NULL,
+  `product_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
+  `category_id` tinyint unsigned NOT NULL,
+  `size` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `purchase_price` int unsigned DEFAULT NULL,
   `purchased_at` timestamp NULL DEFAULT NULL,
-  `image_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '(**default_url**)',
-  `is_selling` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0: 소장중, 1: 판매중',
+  `image_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `wishlist_count` int unsigned NOT NULL DEFAULT '0',
+  `is_private` tinyint(1) NOT NULL DEFAULT '0' COMMENT '0: 공개, 1: 비공개',
   `embedding` json DEFAULT NULL COMMENT '유저 이미지 벡터 데이터',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`clothes_id`),
   KEY `fk_user_id_idx` (`owner_id`),
   KEY `fk_clothes_to_category_id_idx` (`category_id`),
-  KEY `idx_is_selling` (`is_selling`),
-  CONSTRAINT `fk_clothes_to_category_id` FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  KEY `idx_is_private` (`is_private`),
+  CONSTRAINT `fk_clothes_to_category_id` FOREIGN KEY (`category_id`) REFERENCES `categories` (`category_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_clothes_to_user_id` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -338,41 +340,64 @@ LOCK TABLES `musinsa_snaps` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `sales_posts`
+-- Table structure for table `purchase_requests`
 --
 
-DROP TABLE IF EXISTS `sales_posts`;
+DROP TABLE IF EXISTS `purchase_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `sales_posts` (
-  `post_id` int unsigned NOT NULL AUTO_INCREMENT,
+CREATE TABLE `purchase_requests` (
+  `request_id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `clothes_id` int unsigned NOT NULL,
-  `seller_id` int unsigned NOT NULL,
-  `sale_type` enum('FIXED','AUCTION') CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'FIXED' COMMENT '즉시 구매만(FIXED)\\n입찰 방식(AUCTION)',
-  `price` int unsigned NOT NULL,
+  `offer_id` int unsigned NOT NULL,
+  `offer_price` int unsigned NOT NULL COMMENT '제안 가격',
+  PRIMARY KEY (`request_id`),
+  KEY `fk_purchase_requests_to_clothes_id_idx` (`clothes_id`),
+  KEY `fk_purchase_requests_to_user_id_idx` (`offer_id`),
+  CONSTRAINT `fk_purchase_requests_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_purchase_requests_to_user_id` FOREIGN KEY (`offer_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='구매 희망 요청 테이블';
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `purchase_requests`
+--
+
+LOCK TABLES `purchase_requests` WRITE;
+/*!40000 ALTER TABLE `purchase_requests` DISABLE KEYS */;
+/*!40000 ALTER TABLE `purchase_requests` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `sales_infos`
+--
+
+DROP TABLE IF EXISTS `sales_infos`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sales_infos` (
+  `sales_info_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `clothes_id` int unsigned NOT NULL,
+  `price` int unsigned DEFAULT NULL COMMENT '보유자가 설정하는 판매 희망 가격',
   `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
-  `wishlist_count` int unsigned NOT NULL DEFAULT '0',
+  `is_bidding` tinyint NOT NULL DEFAULT '0',
   `current_bid` int unsigned DEFAULT NULL,
   `minimum_bid` int unsigned DEFAULT NULL,
   `bid_count` int unsigned DEFAULT NULL,
   `auction_end_at` timestamp NULL DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`post_id`),
-  KEY `fk_sales_posts_to_clothes_id_idx` (`clothes_id`),
-  KEY `fk_seller_id_to_user_id_idx` (`seller_id`),
-  KEY `fk_sales_posts_to_user_id_idx` (`seller_id`),
-  CONSTRAINT `fk_sales_posts_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_sales_posts_to_user_id` FOREIGN KEY (`seller_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  PRIMARY KEY (`sales_info_id`),
+  KEY `fk_sales_infos_to_clothes_id_idx` (`clothes_id`),
+  CONSTRAINT `fk_sales_infos_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `sales_posts`
+-- Dumping data for table `sales_infos`
 --
 
-LOCK TABLES `sales_posts` WRITE;
-/*!40000 ALTER TABLE `sales_posts` DISABLE KEYS */;
-/*!40000 ALTER TABLE `sales_posts` ENABLE KEYS */;
+LOCK TABLES `sales_infos` WRITE;
+/*!40000 ALTER TABLE `sales_infos` DISABLE KEYS */;
+/*!40000 ALTER TABLE `sales_infos` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -470,16 +495,15 @@ UNLOCK TABLES;
 /*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
-CREATE TRIGGER trg_trades_confirm_check
-BEFORE UPDATE ON trades
-FOR EACH ROW
-BEGIN
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_trades_confirm_check` BEFORE UPDATE ON `trades` FOR EACH ROW BEGIN
+    -- 판매자와 구매자 모두 confirm 값이 1인 경우 확인
     IF NEW.seller_confirm = 1 AND NEW.buyer_confirm = 1 THEN
         SET NEW.status = 'CONFIRMED';
         SET NEW.trade_confirmed_at = NOW();
     END IF;
-END;
-
+END */;;
+DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
 /*!50003 SET character_set_results = @saved_cs_results */ ;
@@ -534,6 +558,7 @@ CREATE TABLE `users` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `email_UNIQUE` (`email`),
+  UNIQUE KEY `nickname_UNIQUE` (`nickname`),
   UNIQUE KEY `provider_id_UNIQUE` (`provider_id`),
   KEY `fk_body_type_id_idx` (`body_type_id`),
   CONSTRAINT `fk_users_to_body_type_id` FOREIGN KEY (`body_type_id`) REFERENCES `body_types` (`body_type_id`) ON DELETE RESTRICT ON UPDATE CASCADE
@@ -559,11 +584,11 @@ DROP TABLE IF EXISTS `wishlists`;
 CREATE TABLE `wishlists` (
   `wishlist_id` int unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int unsigned NOT NULL,
-  `post_id` int unsigned NOT NULL,
+  `clothes_id` int unsigned NOT NULL,
   PRIMARY KEY (`wishlist_id`),
-  UNIQUE KEY `uk_user_post` (`user_id`,`post_id`),
-  KEY `fk_wishlists_to_post_id` (`post_id`),
-  CONSTRAINT `fk_wishlists_to_post_id` FOREIGN KEY (`post_id`) REFERENCES `sales_posts` (`post_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  UNIQUE KEY `uk_user_clothes` (`user_id`,`clothes_id`),
+  KEY `fk_wishlists_to_clothes_id` (`clothes_id`),
+  CONSTRAINT `fk_wishlists_to_clothes_id` FOREIGN KEY (`clothes_id`) REFERENCES `clothes` (`clothes_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_wishlists_to_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -580,6 +605,29 @@ UNLOCK TABLES;
 --
 -- Dumping events for database 're_fit'
 --
+/*!50106 SET @save_time_zone= @@TIME_ZONE */ ;
+/*!50106 DROP EVENT IF EXISTS `auto_close_auction` */;
+DELIMITER ;;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;;
+/*!50003 SET character_set_client  = utf8mb4 */ ;;
+/*!50003 SET character_set_results = utf8mb4 */ ;;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;;
+/*!50003 SET @saved_time_zone      = @@time_zone */ ;;
+/*!50003 SET time_zone             = 'SYSTEM' */ ;;
+/*!50106 CREATE*/ /*!50106 EVENT `auto_close_auction` ON SCHEDULE EVERY 1 MINUTE STARTS '2026-01-23 20:52:23' ON COMPLETION NOT PRESERVE ENABLE DO UPDATE sales_infos
+  SET is_bidding = 0
+  WHERE auction_end_at < NOW() AND is_bidding = 1 */ ;;
+/*!50003 SET time_zone             = @saved_time_zone */ ;;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;;
+/*!50003 SET character_set_results = @saved_cs_results */ ;;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;;
+DELIMITER ;
+/*!50106 SET TIME_ZONE= @save_time_zone */ ;
 
 --
 -- Dumping routines for database 're_fit'
@@ -594,4 +642,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-01-20 15:11:13
+-- Dump completed on 2026-01-24  0:50:41
