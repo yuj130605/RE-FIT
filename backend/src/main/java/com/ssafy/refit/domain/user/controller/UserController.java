@@ -11,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.trade.entity.TradeStatus;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -144,8 +145,12 @@ public class UserController {
     public ResponseEntity<PageResponse<TradeHistoryResponse>> getUserPurchaseHistory(
             @PathVariable Integer userId,
             @RequestParam(required = false) TradeStatus status,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @RequestParam(defaultValue = "1") int page,
             @AuthenticationPrincipal String tokenUserId) {
+
+        if (page < 1) page = 1;
+        int itemSize = 10;
+        Pageable pageable = PageRequest.of(page - 1, itemSize, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         PageResponse<TradeHistoryResponse> response = userService.getUserPurchaseHistory(userId, tokenUserId, status, pageable);
         return ResponseEntity.ok(response);
@@ -158,8 +163,12 @@ public class UserController {
     public ResponseEntity<PageResponse<TradeHistoryResponse>> getUserSalesHistory(
             @PathVariable Integer userId,
             @RequestParam(required = false) TradeStatus status,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @RequestParam(defaultValue = "1") int page,
             @AuthenticationPrincipal String tokenUserId) {
+
+        if (page < 1) page = 1;
+        int itemSize = 10;
+        Pageable pageable = PageRequest.of(page - 1, itemSize, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         PageResponse<TradeHistoryResponse> response = userService.getUserSalesHistory(userId, tokenUserId, status, pageable);
         return ResponseEntity.ok(response);
