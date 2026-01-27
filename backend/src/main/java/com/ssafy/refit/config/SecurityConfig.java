@@ -54,6 +54,7 @@ public class SecurityConfig {
                         // 사용자 API 접근 권한 설정
                         .requestMatchers("/api/user/**").authenticated()
                         // 옷장 API 접근 권한 설정
+                        .requestMatchers(HttpMethod.GET, "/api/clothes/search", "/api/clothes/{clothesId}").permitAll()
                         .requestMatchers("/api/clothes/**").authenticated()
                         // 경매 API 접근 권한 설정
                         .requestMatchers(HttpMethod.GET, "/api/bid/**").permitAll()
@@ -64,11 +65,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/chat/**").authenticated()
                         // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
                         // 그 외 모든 요청 인증 필요
-                        .anyRequest().authenticated()
-                )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class)
-                .formLogin(form -> form.disable())  // 폼 로그인 비활성화
-                .httpBasic(basic -> basic.disable());  // HTTP Basic 인증 비활성화
+                        .anyRequest().authenticated())
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                        UsernamePasswordAuthenticationFilter.class)
+                .formLogin(form -> form.disable()) // 폼 로그인 비활성화
+                .httpBasic(basic -> basic.disable()); // HTTP Basic 인증 비활성화
 
         return http.build();
     }

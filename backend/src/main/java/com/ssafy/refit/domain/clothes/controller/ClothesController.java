@@ -138,7 +138,7 @@ public class ClothesController {
             @RequestParam(defaultValue = "false") boolean myPost,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit,
-            @AuthenticationPrincipal String userId) {
+            @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
         Pageable pageable = PageRequest.of(page, limit, Sort.by("createdAt").descending());
 
         ClothesFindAllResponse response = clothesService.findAllClothes(
