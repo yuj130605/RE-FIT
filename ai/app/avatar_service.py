@@ -93,10 +93,14 @@ class AvatarService:
         response.raise_for_status()
         return Image.open(BytesIO(response.content)).convert("RGB")
     
-    def load_image_from_base64(self, base64_str: str) -> Image.Image:
-        """Base64 문자열에서 이미지 로드"""
-        image_data = base64.b64decode(base64_str)
-        return Image.open(BytesIO(image_data)).convert("RGB")
+    def load_image_from_base64(self, base64_str: str, mime_type: str = "image/jpeg") -> dict:
+        """Base64 문자열에서 inline_data 형식으로 반환"""
+        return {
+            "inline_data": {
+                "mime_type": mime_type,
+                "data": base64_str
+            }
+        }
     
     def upload_to_s3(self, image_bytes: BytesIO, s3_key: str) -> str:
         """S3에 이미지 업로드 후 URL 반환 (메모리에서 직접 업로드)"""
@@ -145,21 +149,24 @@ class AvatarService:
         
         # 1. Load base avatar
         base_avatar_path = self.get_base_avatar_path(gender, body_type_id)
-        base_avatar = Image.open(base_avatar_path).convert("RGB")
+        # base avatar를 base64 inline_data로 변환
+        with open(base_avatar_path, 'rb') as f:
+            avatar_b64 = base64.b64encode(f.read()).decode('utf-8')
+        base_avatar = {"inline_data": {"mime_type": "image/png", "data": avatar_b64}}
         logger.info(f"Loaded base avatar: {base_avatar_path}")
         
-        # 2. Load user photo from Base64
+        # 2. Load user photo from Base64 (inline_data 형식)
         user_photo = self.load_image_from_base64(user_image_base64)
         logger.info(f"Loaded user photo from Base64")
         
-        # 3. Call Gemini API with both images
+        # 3. Call Gemini API: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
         try:
             response = self.client.models.generate_content(
                 model=self.model_id,
                 contents=[
-                    FACE_SWAP_PROMPT,
                     base_avatar,
-                    user_photo
+                    user_photo,
+                    {"text": FACE_SWAP_PROMPT}
                 ],
                 config=types.GenerateContentConfig(
                     response_modalities=["IMAGE"],

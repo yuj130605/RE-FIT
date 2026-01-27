@@ -72,11 +72,26 @@ class FittingService:
         
         logger.info(f"FittingService initialized with model: {self.model_id}")
     
-    def load_image_from_url(self, url: str) -> Image.Image:
-        """URL에서 이미지 로드"""
+    def load_image_from_url(self, url: str) -> dict:
+        """URL에서 이미지 로드 후 inline_data 형식으로 반환"""
         response = httpx.get(url, timeout=30)
         response.raise_for_status()
-        return Image.open(BytesIO(response.content)).convert("RGB")
+        
+        # MIME type 추출
+        content_type = response.headers.get('content-type', 'image/jpeg')
+        if ';' in content_type:
+            content_type = content_type.split(';')[0].strip()
+        
+        # base64 인코딩
+        import base64
+        image_b64 = base64.b64encode(response.content).decode('utf-8')
+        
+        return {
+            "inline_data": {
+                "mime_type": content_type,
+                "data": image_b64
+            }
+        }
     
     def upload_to_s3(self, image_bytes: BytesIO, s3_key: str) -> str:
         """S3에 이미지 업로드 후 URL 반환 (메모리에서 직접 업로드)"""
@@ -134,11 +149,12 @@ class FittingService:
             logger.info(f"  - Loaded clothing: {item['category']}")
         logger.info(f"[2/5] All clothing loaded ({time.time() - step_start:.2f}s)")
         
-        # 3. Build contents array: prompt + avatar + (category label + clothing image)
-        contents = [FITTING_PROMPT, avatar_image]
+        # 3. Build contents array: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
+        contents = [avatar_image]
         for category, img in clothing_images:
-            contents.append(f"[{category}]")  # 카테고리 레이블 추가
+            contents.append({"text": f"[{category}]"})
             contents.append(img)
+        contents.append({"text": FITTING_PROMPT})
         
         # 4. Call Gemini API
         try:
