@@ -42,6 +42,10 @@ stages:
   variables:
     SPRING_PROFILES_ACTIVE: "test"
 
+    AWS_REGION: "ap-northeast-2"
+    S3_BUCKET: "refit-image-bucket"
+    S3_PREFIX: "refit/image/"
+
     # MySQL 설정
     MYSQL_ROOT_PASSWORD: "root"
     MYSQL_DATABASE: "re_fit"
