@@ -2,17 +2,34 @@ package com.ssafy.refit.domain.user.service;
 
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
-import com.ssafy.refit.domain.user.dto.LoginRequest;
-import com.ssafy.refit.domain.user.dto.LoginResponse;
-import com.ssafy.refit.domain.user.dto.SignupRequest;
-import com.ssafy.refit.domain.user.dto.SignupResponse;
+import com.ssafy.refit.domain.common.entity.BodyType;
+import com.ssafy.refit.domain.common.entity.Style;
+import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
+import com.ssafy.refit.domain.common.repository.StyleRepository;
+import com.ssafy.refit.domain.trade.dto.TradeHistoryResponse;
+import com.ssafy.refit.domain.trade.repository.TradeRepository;
+import com.ssafy.refit.domain.user.dto.*;
 import com.ssafy.refit.domain.user.entity.Role;
 import com.ssafy.refit.domain.user.entity.User;
+import com.ssafy.refit.common.dto.PageResponse;
+import com.ssafy.refit.domain.trade.entity.Trade;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
+import com.ssafy.refit.domain.user.entity.UserPreferenceStyle;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import com.ssafy.refit.domain.user.entity.UserPreferenceStyleId;
+import com.ssafy.refit.domain.user.repository.UserPreferenceStyleRepository;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 사용자 서비스
@@ -20,12 +37,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final BodyTypeRepository bodyTypeRepository;
+    private final UserPreferenceStyleRepository userPreferenceStyleRepository;
+    private final StyleRepository styleRepository;
+    private final TradeRepository tradeRepository;
 
     /**
      * 일반 회원가입
@@ -124,6 +146,240 @@ public class UserService {
     }
 
     /**
+     * 사용자 프로필 조회
+     * @param userId 조회할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @return 본인이면 전체 정보, 타인이면 공개 정보만
+     */
+    @Transactional(readOnly = true)
+    public UserProfileResponse getUserProfile(Integer userId, String tokenUserId) {
+        // 본인 프로필 여부 확인
+        boolean isOwnProfile = tokenUserId != null && userId.equals(Integer.parseInt(tokenUserId));
+        User user = userRepository.findByIdWithBodyType(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        return UserProfileResponse.from(user, isOwnProfile);
+    }
+
+    /**
+     * 사용자 프로필 수정
+     * @param userId 수정할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 수정 요청 데이터
+     * @return 수정된 프로필 정보
+     */
+    @Transactional
+    public UserProfileResponse updateProfile(Integer userId, String tokenUserId, UpdateProfileRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 프로필만 수정할 수 있습니다.");
+        }
+
+        User user = userRepository.findByIdWithBodyType(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 닉네임 중복 확인 (변경하는 경우만)
+        if (request.getNickname() != null && !request.getNickname().equals(user.getNickname())) {
+            if (userRepository.existsByNickname(request.getNickname())) {
+                throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+            }
+        }
+
+        // BodyType 조회 (변경하는 경우만)
+        BodyType bodyType = null;
+        if (request.getBodyTypeId() != null) {
+            bodyType = bodyTypeRepository.findById(request.getBodyTypeId())
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 체형입니다."));
+        }
+
+        // 프로필 업데이트
+        user.updateProfile(
+                request.getNickname(),
+                request.getGender(),
+                request.getHeight(),
+                request.getWeight(),
+                bodyType
+        );
+
+        return UserProfileResponse.from(user, true);
+    }
+
+    /**
+     * 사용자 선호 스타일 조회
+     */
+    @Transactional(readOnly = true)
+    public UserPreferenceStylesResponse getUserPreferencesStyles(Integer userId, String tokenUserId) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보만 조회할 수 있습니다.");
+        }
+
+        // 선호 스타일 조회
+        List<UserPreferenceStyle> styles = userPreferenceStyleRepository.findByIdUserId(userId);
+
+        return UserPreferenceStylesResponse.from(styles);
+    }
+
+    /**
+     * 사용자 선호 스타일 추가
+     */
+    @Transactional
+    public void saveUserPreferenceStyles(Integer userId, String tokenUserId, List<Short> styleIds) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 요청이 아닙니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        if (styleIds != null && !styleIds.isEmpty()) {
+            // 이미 저장된 스타일 조회
+            List<UserPreferenceStyle> existingStyles = userPreferenceStyleRepository.findByIdUserId(userId);
+            Set<Short> existingStyleIds = existingStyles.stream()
+                    .map(ups -> ups.getStyle().getStyleId())
+                    .collect(Collectors.toSet());
+
+            // 새로 추가해야 할 스타일 ID만 필터링
+            List<Short> newStyleIds = styleIds.stream()
+                    .filter(id -> !existingStyleIds.contains(id))
+                    .collect(Collectors.toList());
+
+            // 저장할 새로운 스타일이 있는 경우만 실행
+            if (!newStyleIds.isEmpty()) {
+                // 새로운 스타일 조회
+                List<Style> styles = styleRepository.findAllById(newStyleIds);
+
+                // 존재하지 않는 스타일 ID가 있는지 확인
+                if (styles.size() != newStyleIds.size()) {
+                    throw new IllegalArgumentException("존재하지 않는 스타일이 포함되어 있습니다.");
+                }
+
+                // 새로운 선호 스타일 저장
+                List<UserPreferenceStyle> newPreferences = styles.stream()
+                        .map(style -> UserPreferenceStyle.builder()
+                                .id(new UserPreferenceStyleId(userId, style.getStyleId()))
+                                .user(user)
+                                .style(style)
+                                .build())
+                        .collect(Collectors.toList());
+
+                userPreferenceStyleRepository.saveAll(newPreferences);
+            }
+        }
+    }
+
+    /**
+     * 사용자 선호 스타일 삭제 (다중 삭제 가능)
+     */
+    @Transactional
+    public void deleteUserPreferenceStyles(Integer userId, String tokenUserId, List<Short> styleIds) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+
+        if (styleIds != null && !styleIds.isEmpty()) {
+            List<com.ssafy.refit.domain.user.entity.UserPreferenceStyleId> ids = styleIds.stream()
+                    .map(styleId -> new com.ssafy.refit.domain.user.entity.UserPreferenceStyleId(userId, styleId))
+                    .collect(java.util.stream.Collectors.toList());
+
+            userPreferenceStyleRepository.deleteAllById(ids);
+        }
+    }
+
+    /**
+     * 비밀번호 변경
+     * @param userId 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 비밀번호 변경 요청
+     */
+    @Transactional
+    public void changePassword(Integer userId, String tokenUserId, ChangePasswordRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 비밀번호만 변경할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 비밀번호가 설정되지 않은 경우 (OAuth 계정)
+        if (user.getPassword() == null) {
+            throw new IllegalArgumentException("OAuth 계정은 비밀번호 변경이 불가능합니다.");
+        }
+
+        // 현재 비밀번호 확인
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("현재 비밀번호가 일치하지 않습니다.");
+        }
+
+        // 새 비밀번호가 현재 비밀번호와 동일한지 확인
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new IllegalArgumentException("새 비밀번호는 현재 비밀번호와 달라야 합니다.");
+        }
+
+        // 비밀번호 변경
+        String encodedNewPassword = passwordEncoder.encode(request.getNewPassword());
+        user.changePassword(encodedNewPassword);
+    }
+
+    /**
+     * 회원 탈퇴
+     * @param userId 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param request 탈퇴 요청 (비밀번호)
+     */
+    @Transactional
+    public void deleteAccount(Integer userId, String tokenUserId, DeleteAccountRequest request) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 계정만 탈퇴할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        // 일반 계정인 경우 비밀번호 확인 필수 -> 통합 계정인 경우 일반 회원가입의 비밀번호 확인
+        if (user.getPassword() != null) {
+            if (request.getPassword() == null || request.getPassword().isBlank()) {
+                throw new IllegalArgumentException("비밀번호를 입력해주세요.");
+            }
+            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+                throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+            }
+        }
+
+        // Refresh Token 삭제
+        refreshTokenService.deleteRefreshToken(userId.toString());
+
+        // 사용자 삭제 (연관 데이터도 함께 삭제됨)
+        userRepository.delete(user);
+    }
+
+    /**
+     * 사용자 아바타 URL 조회 (본인만)
+     * @param userId 조회할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @return 아바타 URL 정보
+     */
+    @Transactional(readOnly = true)
+    public AvatarResponse getUserAvatar(Integer userId, String tokenUserId) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 아바타만 조회할 수 있습니다.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        return AvatarResponse.builder()
+                .userId(user.getUserId())
+                .avatarUrl(user.getAvatarUrl())
+                .build();
+    }
+
+    /**
      * 비밀번호 재설정 (임시 비밀번호 발급)
      */
     @Transactional
@@ -148,11 +404,60 @@ public class UserService {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder temp = new StringBuilder();
         java.security.SecureRandom random = new java.security.SecureRandom();
-        
+
         for (int i = 0; i < 8; i++) {
             temp.append(chars.charAt(random.nextInt(chars.length())));
         }
-        
+
         return temp.toString();
+    }
+
+    /**
+     * 사용자 구매 내역 조회
+     */
+    /**
+     * 사용자 구매 내역 조회
+     */
+    public PageResponse<TradeHistoryResponse> getUserPurchaseHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+
+        Page<Trade> tradePage;
+        if (status != null) {
+            tradePage = tradeRepository.findByBuyer_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+        } else {
+            tradePage = tradeRepository.findByBuyer_UserIdOrderByCreatedAtDesc(userId, pageable);
+        }
+
+        List<TradeHistoryResponse> content = tradePage.getContent().stream()
+                .map(trade -> TradeHistoryResponse.from(trade, trade.getSeller().getNickname()))
+                .collect(Collectors.toList());
+
+        return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
+    }
+
+    /**
+     * 사용자 판매 내역 조회
+     */
+    public PageResponse<TradeHistoryResponse> getUserSalesHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 정보가 아닙니다.");
+        }
+
+        Page<Trade> tradePage;
+        if (status != null) {
+            tradePage = tradeRepository.findBySeller_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+        } else {
+            tradePage = tradeRepository.findBySeller_UserIdOrderByCreatedAtDesc(userId, pageable);
+        }
+
+        List<TradeHistoryResponse> content = tradePage.getContent().stream()
+                .map(trade -> TradeHistoryResponse.from(trade, trade.getBuyer().getNickname()))
+                .collect(Collectors.toList());
+
+        return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
     }
 }
