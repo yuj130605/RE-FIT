@@ -179,11 +179,11 @@ def generate_avatar(request: AvatarGenerateRequest):
     try:
         avatar_service = get_avatar_service()
         
-        # body_type은 int Enum이므로 .value로 정수값 추출
+        # str/int Enum은 .value 없이 바로 사용 가능
         result_path = avatar_service.swap_face(
-            user_image_url=request.img_url,
-            gender=request.gender.value,
-            body_type_id=request.body_type.value,
+            user_image_base64=request.img_base64,
+            gender=request.gender,
+            body_type_id=request.body_type,
             user_id=request.user_id
         )
         
