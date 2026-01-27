@@ -1,21 +1,23 @@
 package com.ssafy.refit.domain.clothes.service;
 
+import com.ssafy.refit.common.exception.ForbiddenException;
+import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.clothes.dto.*;
 import com.ssafy.refit.domain.clothes.entity.AddedClothesImage;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.ClothesStyle;
-import com.ssafy.refit.domain.clothes.dto.SalesInfoUpdateRequest;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
-import com.ssafy.refit.domain.clothes.repository.*;
+import com.ssafy.refit.domain.clothes.repository.AddedClothesImageRepository;
+import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
+import com.ssafy.refit.domain.clothes.repository.ClothesStyleRepository;
+import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesSpecification;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesStyleSpecification;
-import com.ssafy.refit.domain.common.entity.Category;
-import com.ssafy.refit.domain.common.entity.Style;
-import com.ssafy.refit.domain.common.repository.CategoryRepository;
-import com.ssafy.refit.domain.common.repository.StylesRepository;
-import com.ssafy.refit.domain.common.util.ImageCompressUtil;
-import com.ssafy.refit.common.exception.ForbiddenException;
-import com.ssafy.refit.common.exception.ResourceNotFoundException;
+import com.ssafy.refit.domain.metadata.entity.Category;
+import com.ssafy.refit.domain.metadata.entity.Style;
+import com.ssafy.refit.domain.metadata.repository.CategoryRepository;
+import com.ssafy.refit.domain.metadata.repository.StyleRepository;
+import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +50,7 @@ public class ClothesServiceImpl implements ClothesService {
         private final ClothesStyleRepository clothesStyleRepository;
         private final CategoryRepository categoryRepository;
         private final UserRepository userRepository;
-        private final StylesRepository stylesRepository;
+        private final StyleRepository styleRepository;
         private final SalesInfoRepository salesInfoRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
 
@@ -101,7 +103,7 @@ public class ClothesServiceImpl implements ClothesService {
                         }
 
                         if (request.getStyleId() != null && !request.getStyleId().isEmpty()) {
-                                List<Style> styles = stylesRepository.findAllById(
+                                List<Style> styles = styleRepository.findAllById(
                                                 request.getStyleId().stream().map(Integer::shortValue).toList());
 
                                 if (styles.size() != request.getStyleId().size()) {
@@ -198,7 +200,7 @@ public class ClothesServiceImpl implements ClothesService {
                 }
 
                 // 3) styleId 유효성 검증 + 엔티티 조회
-                List<Style> styles = stylesRepository.findAllById(
+                List<Style> styles = styleRepository.findAllById(
                                 styleIds.stream().map(Integer::shortValue).toList());
 
                 if (styles.size() != styleIds.size()) {

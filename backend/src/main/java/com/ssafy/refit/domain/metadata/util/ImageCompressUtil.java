@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.common.util;
+package com.ssafy.refit.domain.metadata.util;
 
 import com.sksamuel.scrimage.ImmutableImage;
 import com.sksamuel.scrimage.webp.WebpWriter;

@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.common.entity;
+package com.ssafy.refit.domain.metadata.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
