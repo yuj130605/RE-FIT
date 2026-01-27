@@ -110,6 +110,7 @@ def analyze_closet_item(
 ):
     """옷장 아이템 분석 + 유사 무신사 상품 검색"""
     try:
+
         # Step 1: 이미지 처리 (배경 제거 + 임베딩)
         process_result = pipeline.process_image(request.image_url)
         if process_result.get("error"):
@@ -117,9 +118,16 @@ def analyze_closet_item(
         
         embedding = process_result["embedding"]
         
-        # Step 2: 유사 아이템 + 스냅 검색
-        search_result = pipeline.find_similar_items_and_snaps(embedding, top_k=5)
-        
+        # Step 2: 유사 아이템 + 스냅 검색 (카테고리 필터링 적용)
+        search_result = pipeline.find_similar_items_and_snaps(
+            embedding=embedding,
+            major_category=request.major_category,
+            sub_category=request.sub_category,
+            top_k=5
+        )
+        # 응답에 clothesId 포함
+        search_result["clothesId"] = request.clothes_id
+
         return search_result
     except HTTPException:
         raise
@@ -135,30 +143,16 @@ def analyze_closet_item(
 @app.post("/api/v1/market/similar", response_model=MarketSimilarResponse, tags=["Market"])
 def search_similar_market_items(
     request: MarketSimilarRequest,
-    vector_store: VectorStore = Depends(get_vector_store)
+    pipeline: FashionPipeline = Depends(get_pipeline)
 ):
-    """유사 판매 상품 조회 (벡터 기반)"""
+    """Step 3: 스냅 기반 대체 매물 추천 (goods_no로 임베딩 조회)"""
     try:
-        results = vector_store.search_market(
-            embedding=request.anchor_vector,
-            k=request.limit
+        return pipeline.recommend_market_items_by_snaps(
+            snaps=request.snaps,
+            limit=request.limit
         )
-        
-        market_items = []
-        for item in results:
-            market_items.append({
-                "id": item.get("id"),
-                "goods_no": item.get("goods_no"),
-                "brand": item.get("brand"),
-                "name": item.get("name"),
-                "price": item.get("price"),
-                "similarity": item.get("similarity", 0.0),
-                "image_url": item.get("image_url")
-            })
-        
-        return {"market_items": market_items}
     except Exception as e:
-        logger.error(f"Market search error: {e}")
+        logger.error(f"Market similar error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -179,11 +173,11 @@ def generate_avatar(request: AvatarGenerateRequest):
     try:
         avatar_service = get_avatar_service()
         
-        # body_type은 int Enum이므로 .value로 정수값 추출
+        # str/int Enum은 .value 없이 바로 사용 가능
         result_path = avatar_service.swap_face(
-            user_image_url=request.img_url,
-            gender=request.gender.value,
-            body_type_id=request.body_type.value,
+            user_image_base64=request.img_base64,
+            gender=request.gender,
+            body_type_id=request.body_type,
             user_id=request.user_id
         )
         
@@ -222,7 +216,7 @@ def simulate_fitting(request: FittingSimulateRequest):
         
         # clothing_items를 dict 리스트로 변환
         clothing_items = [
-            {"category": item.category.value, "image_url": item.image_url}
+            {"category": item.category, "image_url": item.image_url}
             for item in request.clothing_items
         ]
         

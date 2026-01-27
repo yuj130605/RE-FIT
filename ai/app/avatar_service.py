@@ -4,6 +4,7 @@ Avatar Generation Service using Gemini 3 Pro Image API
 """
 import os
 import logging
+import base64
 from pathlib import Path
 from io import BytesIO
 from typing import Optional
@@ -63,7 +64,7 @@ class AvatarService:
         Returns:
             Path to the base avatar image
         """
-        prefix = "M" if gender.upper() == "MALE" else "W"
+        prefix = "M" if gender.upper() == "M" else "W"
         filename = f"{prefix}{body_type_id}.png"
         avatar_path = AVATARS_DIR / filename
         
@@ -78,9 +79,14 @@ class AvatarService:
         response.raise_for_status()
         return Image.open(BytesIO(response.content)).convert("RGB")
     
+    def load_image_from_base64(self, base64_str: str) -> Image.Image:
+        """Base64 문자열에서 이미지 로드"""
+        image_data = base64.b64decode(base64_str)
+        return Image.open(BytesIO(image_data)).convert("RGB")
+    
     def swap_face(
         self,
-        user_image_url: str,
+        user_image_base64: str,
         gender: str,
         body_type_id: int,
         user_id: int
@@ -88,8 +94,8 @@ class AvatarService:
         """표준 아바타에 사용자 얼굴 합성
         
         Args:
-            user_image_url: 사용자 사진 URL
-            gender: 성별 ("MALE" / "FEMALE")
+            user_image_base64: 사용자 사진 Base64 인코딩 문자열
+            gender: 성별 ("M" / "F")
             body_type_id: 체형 ID (1-5)
             user_id: 사용자 ID (파일명 생성용)
         
@@ -103,9 +109,9 @@ class AvatarService:
         base_avatar = Image.open(base_avatar_path).convert("RGB")
         logger.info(f"Loaded base avatar: {base_avatar_path}")
         
-        # 2. Load user photo
-        user_photo = self.load_image_from_url(user_image_url)
-        logger.info(f"Loaded user photo from URL")
+        # 2. Load user photo from Base64
+        user_photo = self.load_image_from_base64(user_image_base64)
+        logger.info(f"Loaded user photo from Base64")
         
         # 3. Call Gemini API with both images
         try:

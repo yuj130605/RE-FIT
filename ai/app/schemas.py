@@ -4,7 +4,7 @@ Pydantic 요청/응답 스키마
 """
 from typing import List, Optional
 from enum import Enum
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 
@@ -37,6 +37,8 @@ class HealthResponse(CamelModel):
 class ClosetAnalyzeRequest(CamelModel):
     clothes_id: int
     image_url: str
+    major_category: Optional[str] = None
+    sub_category: Optional[str] = None
 
 
 class MatchedMusinsaItem(CamelModel):
@@ -52,24 +54,42 @@ class ClosetAnalyzeResponse(CamelModel):
 
 
 # ============================================================
-# Market Similar
+# Market Similar (Step 3: 스냅 기반 대체 매물 추천)
 # ============================================================
 
+class MusinsaItem(CamelModel):
+    musinsa_product_id: int
+    major_category: str
+    sub_category: Optional[str] = None
+
+
+class Snap(CamelModel):
+    snap_id: int
+    musinsa_items: List[MusinsaItem]
+
+
 class MarketSimilarRequest(CamelModel):
-    anchor_vector: List[float]
-    category_id: Optional[int] = None
-    gender: Optional[str] = None
-    limit: int = 10
+    snaps: List[Snap]
+    limit: int = 3
 
 
-class MarketItem(CamelModel):
+class ReplaceItem(CamelModel):
     clothes_id: int
     similarity_score: float
-    rank: int
+
+
+class RecommendedItem(CamelModel):
+    musinsa_product_id: int
+    replace_items: List[ReplaceItem]
+
+
+class SnapRecommendation(CamelModel):
+    snap_id: int
+    recommended_items: List[RecommendedItem]
 
 
 class MarketSimilarResponse(CamelModel):
-    market_items: List[MarketItem] = []
+    recommendations: List[SnapRecommendation]
 
 
 # ============================================================
@@ -77,8 +97,8 @@ class MarketSimilarResponse(CamelModel):
 # ============================================================
 
 class Gender(str, Enum):
-    MALE = "MALE"
-    FEMALE = "FEMALE"
+    M = "M"      # 남성
+    F = "F"      # 여성
 
 
 class BodyType(int, Enum):
@@ -91,11 +111,11 @@ class BodyType(int, Enum):
 
 class AvatarGenerateRequest(CamelModel):
     user_id: int
-    img_url: str
+    img_base64: str                                    # Base64 인코딩된 이미지
     gender: Gender
-    height: int
-    weight: int
-    body_type: BodyType
+    height: float                                      # DB float 타입과 통일
+    weight: float                                      # DB float 타입과 통일
+    body_type: BodyType = Field(alias="bodyTypeId")   # Backend 호환
 
 
 class AvatarGenerateResponse(CamelModel):
@@ -107,18 +127,9 @@ class AvatarGenerateResponse(CamelModel):
 # Fitting Simulate
 # ============================================================
 
-class ClothingCategory(str, Enum):
-    TOP = "TOP"           # 상의
-    BOTTOM = "BOTTOM"     # 하의
-    OUTER = "OUTER"       # 아우터
-    DRESS = "DRESS"       # 원피스
-    SHOES = "SHOES"       # 신발
-    ACCESSORY = "ACCESSORY"  # 액세서리
-
-
 class ClothingItem(CamelModel):
     """개별 의류 아이템"""
-    category: ClothingCategory
+    category: str  # 자유 문자열 (TOP, BOTTOM, 상의, 하의 등)
     image_url: str
 
 
