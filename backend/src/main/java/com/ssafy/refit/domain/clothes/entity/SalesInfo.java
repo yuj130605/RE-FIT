@@ -52,11 +52,38 @@ public class SalesInfo {
             Integer price,
             String description,
             Integer minimumBid,
-            LocalDateTime auctionEndAt
-    ) {
-        if (price != null) this.price = price;
-        if (description != null) this.description = description;
-        if (minimumBid != null) this.minimumBid = minimumBid;
-        if (auctionEndAt != null) this.auctionEndAt = auctionEndAt;
+            LocalDateTime auctionEndAt) {
+        if (price != null)
+            this.price = price;
+        if (description != null)
+            this.description = description;
+        if (minimumBid != null)
+            this.minimumBid = minimumBid;
+        if (auctionEndAt != null)
+            this.auctionEndAt = auctionEndAt;
+    }
+
+    /**
+     * 경매를 시작합니다.
+     *
+     * @param minimumBid   최소 입찰가 (첫 구매 요청 제안 가격)
+     * @param auctionEndAt 경매 종료 시각
+     */
+    public void startAuction(Integer minimumBid, LocalDateTime auctionEndAt) {
+        this.isBidding = true;
+        this.minimumBid = minimumBid;
+        this.currentBid = minimumBid;
+        this.bidCount = 1; // 첫 입찰자(구매 요청자)
+        this.auctionEndAt = auctionEndAt;
+    }
+
+    /**
+     * 새로운 입찰 시 현재 입찰가와 입찰 횟수를 업데이트합니다.
+     *
+     * @param newBidPrice 새로운 입찰 가격
+     */
+    public void updateBid(Integer newBidPrice) {
+        this.currentBid = newBidPrice;
+        this.bidCount = (this.bidCount != null ? this.bidCount : 0) + 1;
     }
 }
