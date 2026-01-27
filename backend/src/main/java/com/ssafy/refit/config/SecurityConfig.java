@@ -54,7 +54,7 @@ public class SecurityConfig {
                         // 사용자 API 접근 권한 설정
                         .requestMatchers("/api/user/**").authenticated()
                         // 옷장 API 접근 권한 설정
-//                        .requestMatchers(HttpMethod.GET, "/api/clothes/search", "/api/clothes/{clothesId}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/clothes/search", "/api/clothes/{clothesId}").permitAll()
                         .requestMatchers("/api/clothes/**").authenticated()
                         // 경매 API 접근 권한 설정
                         .requestMatchers(HttpMethod.GET, "/api/bid/**").permitAll()
