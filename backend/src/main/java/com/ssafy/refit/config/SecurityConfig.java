@@ -48,8 +48,8 @@ public class SecurityConfig {
                         // 인증/인가 API 접근 권한 설정
                         .requestMatchers("/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
-                        // 공용 API 접근 권한 설정
-                        .requestMatchers("/api/body-types", "/api/styles", "/api/categories").permitAll()
+                        // 메타데이터 API 접근 권한 설정
+                        .requestMatchers("/api/metadata/body-types", "/api/metadata/styles", "/api/metadata/categories").permitAll()
                         // 매물 API 접근 권한 설정
                         .requestMatchers(HttpMethod.GET, "/api/sale/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sale/**", "/api/sale-image").authenticated()
