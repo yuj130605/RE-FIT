@@ -2,11 +2,11 @@ package com.ssafy.refit.domain.chat.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
-
 @Configuration
 @EnableWebSocketMessageBroker
 @RequiredArgsConstructor
@@ -21,7 +21,12 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer{
 //     웹소켓
 //    implementation 'org.springframework.boot:spring-boot-starter-websocket'
 
-    private final WebSocketAuthInterceptor webSocketAuthInterceptor;
+    private final StompAuthChannelInterceptor stompAuthChannelInterceptor;
+
+    @Override
+    public void configureClientInboundChannel(ChannelRegistration registration) {
+        registration.interceptors(stompAuthChannelInterceptor);
+    }
 
     /**
      * WebSocket 연결 엔드포인트
@@ -30,8 +35,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer{
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws") // 소켓 연결 url
-                .addInterceptors(webSocketAuthInterceptor)
-                .setAllowedOriginPatterns("http://localhost:5173") // 주소 확인
+                .setAllowedOriginPatterns("*") // 주소 확인
                 .withSockJS();
     }
 

@@ -60,7 +60,7 @@ public class SecurityConfig {
                         // 관심 매물 API 접근 권한 설정
                         .requestMatchers("/api/wishlist/**").authenticated()
                         // 채팅 API 접근 권한 설정
-                        .requestMatchers("/api/chat/**").authenticated()
+                        .requestMatchers("/api/chats/**").authenticated()
                         // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
                         // 그 외 모든 요청 인증 필요
                         .anyRequest().authenticated()
