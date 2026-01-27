@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 public class AiFittingRequest {
 
-    private String avatarUrl;
+    private String avatarImgUrl;
     private List<clothingItem> clothingItems;
 
 }
