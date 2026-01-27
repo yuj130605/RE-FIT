@@ -42,8 +42,15 @@ stages:
   variables:
     SPRING_PROFILES_ACTIVE: "test"
 
+    # AWS S3 설정
+    # AWS_ACCESS_KEY_ID (GitLab 보안 변수)
+    # AWS_SECRET_ACCESS_KEY (GitLab 보안 변수)
+    AWS_REGION: "ap-northeast-2"
+    S3_BUCKET: "refit-image-bucket"
+    S3_PREFIX: "refit/image/"
+
     # MySQL 설정
-    MYSQL_ROOT_PASSWORD: "root"
+    MYSQL_ROOT_PASSWORD: "refit"
     MYSQL_DATABASE: "re_fit"
     DB_URL: "jdbc:mysql://mysql:3306/re_fit?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8"
     DB_USERNAME: "root"
@@ -58,10 +65,16 @@ stages:
     REDIS_PORT: "6379"
     REDIS_TIMEOUT: "3000ms"
 
-    # JWT/Mail 더미 값
-    JWT_SECRET: "CI_TEST_SECRET_KEY_32_CHARS_MINIMUM_REQUIRED_LENGTH"
+    # JWT 설정
+    JWT_SECRET: "CI_TEST_SECRET_KEY_32_CHARS_MINIMUM_REQUIRED_LENGTH_1234567890"
+    JWT_ACCESS_MS: "3600000"
+
+    # Mail 더미 값 (테스트용)
     MAIL_USERNAME: "ci-test@dummy.com"
     MAIL_PASSWORD: "dummy"
+
+    # Upload 설정
+    UPLOAD_DIR: "/tmp/uploads"
 
 # 공통 MySQL 준비 스크립트
 .wait-for-mysql:
