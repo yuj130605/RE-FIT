@@ -1,7 +1,6 @@
 package com.ssafy.refit.domain.chat.repository;
 
 import com.ssafy.refit.domain.chat.dto.row.ChatRoomSummaryBaseRow;
-import com.ssafy.refit.domain.chat.dto.row.ChatRoomUnreadCountRow;
 import com.ssafy.refit.domain.chat.entity.ChatRoom;
 
 import org.springframework.data.jpa.repository.JpaRepository;

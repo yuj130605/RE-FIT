@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.chat.service;
 
 import com.ssafy.refit.domain.chat.dto.ChatLastMessageDto;
 import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
+import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryUpdateDto;
 import com.ssafy.refit.domain.chat.dto.ChatUserDto;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.dto.row.ChatRoomSummaryBaseRow;
@@ -12,13 +13,13 @@ import com.ssafy.refit.domain.chat.dto.response.ChatRoomCreateResponse;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomResponse;
 import com.ssafy.refit.domain.chat.repository.ChatMessageRepository;
 import com.ssafy.refit.domain.chat.repository.ChatRoomRepository;
-import com.ssafy.refit.domain.user.dto.SessionUser;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,18 +35,17 @@ public class ChatRoomService {
     private final ChatMessageService chatMessageService;
     private final UserRepository userRepository;
 
-    public ChatRoomCreateResponse createChatRoom(SessionUser loginUser, ChatRoomCreateRequest request) {
+    public ChatRoomCreateResponse createChatRoom(Integer loginUserId, ChatRoomCreateRequest request) {
 
-        Integer loginId = loginUser.getUserId();
         Integer otherId = request.getOtherUserId();
 
-        if (Objects.equals(loginId, otherId)) {
+        if (Objects.equals(loginUserId, otherId)) {
             throw new IllegalArgumentException("자기 자신과 채팅 불가");
         }
 
         // 항상 동일한 순서로 정렬 (중복 방지)
-        int user1Id = Math.min(loginId, otherId);
-        int user2Id = Math.max(loginId, otherId);
+        int user1Id = Math.min(loginUserId, otherId);
+        int user2Id = Math.max(loginUserId, otherId);
 
         // user1의 userId와 user2의 userId로 이미 생성된 방이 있는지 조회
         Integer roomId = chatRoomRepository
@@ -62,9 +62,7 @@ public class ChatRoomService {
     }
 
     @Transactional(readOnly = true)
-    public List<ChatRoomSummaryDto> getChatRooms(SessionUser loginUser) {
-
-        Integer loginUserId = loginUser.getUserId();
+    public List<ChatRoomSummaryDto> getChatRooms(Integer loginUserId) {
 
         // 채팅방 + 상대 유저 + 마지막 메시지
         List<ChatRoomSummaryBaseRow> baseRows =
@@ -116,8 +114,7 @@ public class ChatRoomService {
     }
 
 
-    public ChatRoomResponse enterChatRoom(SessionUser loginUser, Integer roomId) {
-        Integer loginUserId = loginUser.getUserId();
+    public ChatRoomResponse enterChatRoom(Integer loginUserId, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
@@ -135,12 +132,12 @@ public class ChatRoomService {
         User otherUser = isUser1 ? room.getUser2() : room.getUser1();
 
         // 메시지 읽음 처리
-        chatMessageService.markAsRead(loginUser, roomId);
+        chatMessageService.markAsRead(loginUserId, roomId);
 
         // 메시지 조회
         List<ChatMessageResponse> messages =
                 chatMessageService.getMessages(
-                        loginUser
+                        loginUserId
                         , roomId
                         , null // 최초 입장은 beforeMessageId 없음
                         , 50         // 기본 limit 우선 마음대로 넣음
@@ -155,12 +152,10 @@ public class ChatRoomService {
         );
     }
 
-    public void leaveChatRoom(SessionUser loginUser, Integer roomId) {
+    public void leaveChatRoom(Integer loginUserId, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
-
-        Integer loginUserId = loginUser.getUserId();
 
         if (!Objects.equals(room.getUser1().getUserId(), loginUserId)
                 && !Objects.equals(room.getUser2().getUserId(), loginUserId))
@@ -168,5 +163,26 @@ public class ChatRoomService {
 
         room.leave(loginUserId);
         chatRoomRepository.save(room);
+    }
+
+    public Integer getOtherUserId(Integer roomId, Integer senderId) {
+        ChatRoom room = chatRoomRepository.findById(roomId)
+                .orElseThrow();
+
+        return room.getUser1().getUserId().equals(senderId)
+                ? room.getUser2().getUserId()
+                : room.getUser1().getUserId();
+    }
+
+    public ChatRoomSummaryUpdateDto buildSummaryUpdate(Integer roomId, Integer senderId, String message) {
+        long unreadCount =
+                chatMessageRepository.countUnread(roomId, senderId);
+
+        return new ChatRoomSummaryUpdateDto(
+                roomId,
+                message,
+                unreadCount,
+                LocalDateTime.now()
+        );
     }
 }

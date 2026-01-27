@@ -7,7 +7,6 @@ import com.ssafy.refit.domain.chat.dto.response.ChatRoomCreateResponse;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
 import com.ssafy.refit.domain.chat.service.ChatRoomService;
-import com.ssafy.refit.domain.user.dto.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,14 +36,12 @@ public class ChatController {
      * POST /api/chats
      */
     @PostMapping
-    public ResponseEntity<ChatRoomCreateResponse> createChatRoom(//@AuthenticationPrincipal SessionUser loginUser
-                                                                 @RequestBody ChatRoomCreateRequest request
+    public ResponseEntity<ChatRoomCreateResponse> createChatRoom(@AuthenticationPrincipal String userId
+                                                               , @RequestBody ChatRoomCreateRequest request
     ) {
-
-        SessionUser loginUser = new SessionUser(1, "테스트유저"); // 임시
-
+        Integer uid = Integer.valueOf(userId);
         return ResponseEntity.ok(
-                chatRoomService.createChatRoom(loginUser, request)
+                chatRoomService.createChatRoom(uid, request)
         );
     }
 
@@ -53,13 +50,11 @@ public class ChatController {
      * GET /api/chats
      */
     @GetMapping
-    public ResponseEntity<List<ChatRoomSummaryDto>> getChatRooms(//@AuthenticationPrincipal SessionUser loginUser
+    public ResponseEntity<List<ChatRoomSummaryDto>> getChatRooms(@AuthenticationPrincipal String userId
     ) {
-
-        SessionUser loginUser = new SessionUser(1, "테스트유저"); // 임시
-
+        Integer uid = Integer.valueOf(userId);
         return ResponseEntity.ok(
-                chatRoomService.getChatRooms(loginUser)
+                chatRoomService.getChatRooms(uid)
         );
     }
 
@@ -68,14 +63,12 @@ public class ChatController {
      * GET /api/chats/{roomId}
      */
     @GetMapping("/{roomId}")
-    public ResponseEntity<ChatRoomResponse> enterChatRoom(//@AuthenticationPrincipal SessionUser loginUser
-                                                          @PathVariable Integer roomId
+    public ResponseEntity<ChatRoomResponse> enterChatRoom(@PathVariable Integer roomId
+                                                        , @AuthenticationPrincipal String userId
     ) {
-
-        SessionUser loginUser = new SessionUser(1, "테스트유저"); // 임시
-
+        Integer uid = Integer.valueOf(userId);
         return ResponseEntity.ok(
-                chatRoomService.enterChatRoom(loginUser, roomId)
+                chatRoomService.enterChatRoom(uid, roomId)
         );
     }
 
@@ -84,29 +77,26 @@ public class ChatController {
      * DELETE /api/chats/{roomId}
      */
     @DeleteMapping("/{roomId}")
-    public ResponseEntity<Void> deleteChatRoom(//@AuthenticationPrincipal SessionUser loginUser
-                                               @PathVariable Integer roomId
+    public ResponseEntity<Void> deleteChatRoom(@PathVariable Integer roomId
+                                             , @AuthenticationPrincipal String userId
     ) {
 
-        SessionUser loginUser = new SessionUser(1, "테스트유저"); // 임시
-
-        chatRoomService.leaveChatRoom(loginUser, roomId);
+        Integer uid = Integer.valueOf(userId);
+        chatRoomService.leaveChatRoom(uid, roomId);
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * 메시지 전송
-     * POST /api/chats/{roomId}
-     */
-    @PostMapping("/{roomId}")
-    public ResponseEntity<Void> sendMessage(@PathVariable Integer roomId
-//                                          , @AuthenticationPrincipal SessionUser loginUser
-            , @RequestBody ChatMessageSendRequest request
-    ) {
-
-        SessionUser loginUser = new SessionUser(1, "테스트유저"); // 임시
-
-        chatMessageService.sendMessage(loginUser, roomId, request.getMessage());
-        return ResponseEntity.ok().build();
-    }
+//    /**
+//     * 메시지 전송
+//     * POST /api/chats/{roomId}
+//     */
+//    @PostMapping("/{roomId}")
+//    public ResponseEntity<Void> sendMessage(@PathVariable Integer roomId
+//                                          , @AuthenticationPrincipal String userId
+//                                          , @RequestBody ChatMessageSendRequest request
+//    ) {
+//        Integer uid = Integer.valueOf(userId);
+//        chatMessageService.sendMessage(uid, roomId, request.getMessage());
+//        return ResponseEntity.ok().build();
+//    }
 }

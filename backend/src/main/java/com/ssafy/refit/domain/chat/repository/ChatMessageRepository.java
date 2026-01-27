@@ -7,12 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
@@ -29,7 +25,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
            and m.isRead         = false
     """)
     void markAsRead(@Param("roomId") Integer roomId
-            , @Param("loginUserId") Integer loginUserId);
+                  , @Param("loginUserId") Integer loginUserId);
 
     @Query("""
     SELECT new com.ssafy.refit.domain.chat.dto.row.ChatRoomUnreadCountRow(
@@ -43,8 +39,17 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
         AND m.room.roomId IN :roomIds
     GROUP BY m.room.roomId
 """)
-    List<ChatRoomUnreadCountRow> countUnreadMessagesByRoomIds(
-            @Param("loginUserId") Integer loginUserId,
-            @Param("roomIds") List<Integer> roomIds
+    List<ChatRoomUnreadCountRow> countUnreadMessagesByRoomIds(@Param("loginUserId") Integer loginUserId
+                                                            , @Param("roomIds") List<Integer> roomIds
     );
+
+    @Query("""
+    SELECT COUNT(m)
+    FROM ChatMessage m
+    WHERE m.room.roomId = :roomId
+      AND m.sender.userId <> :userId
+      AND m.isRead = false
+""")
+    long countUnread(@Param("roomId") Integer roomId
+                   , @Param("userId") Integer userId);
 }
