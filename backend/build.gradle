@@ -40,6 +40,10 @@ dependencies {
 		// Redis 없이도 실행 가능하도록 설정
 	}
 
+	// Redisson: Redis 기반 분산 락 라이브러리
+	// 동시성 제어를 위한 분산 락 기능 제공
+	implementation 'org.redisson:redisson-spring-boot-starter:3.27.0'
+
 	// 이메일 발송 기능 (SMTP 기반 메일 전송)
 	implementation 'org.springframework.boot:spring-boot-starter-mail'
 
