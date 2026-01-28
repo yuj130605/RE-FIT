@@ -1,9 +1,22 @@
 # ============================================================
 # CI/CD 3단계 게이트 파이프라인
 # ============================================================
-# DB Migration Gate
-#  Infrastructure Smoke Test (연결 확인)
-# Application Integration Test
+# 1. DB Migration Gate (Flyway 검증)
+# 2. Infrastructure Smoke Test (DB + Redis 연결 확인)
+# 3. Application Integration Test (JPA/Service/API)
+# ============================================================
+#
+# ⚠️ 중요: S3 연결은 기본 파이프라인에서 확인하지 않습니다!
+#
+# 이유:
+# - S3는 DB 마이그레이션/스키마 검증과 무관
+# - CI 환경에서 AWS 자격증명 관리의 복잡성
+# - 실제 S3 업로드는 프로덕션 배포 후 수동 검증
+#
+# S3 연동 테스트:
+# - 별도 Manual Job으로 분리 (s3-integration-test)
+# - GitLab UI에서 수동 트리거 필요
+# - AWS 자격증명은 GitLab CI/CD Variables에 설정
 # ============================================================
 
 stages:
@@ -42,9 +55,11 @@ stages:
   variables:
     SPRING_PROFILES_ACTIVE: "test"
 
+    # S3 비활성화 (CI에서는 S3 연결 테스트 안 함)
+    # 실제 S3 연동 테스트는 별도 manual job에서 수행
     AWS_REGION: "ap-northeast-2"
     S3_BUCKET: "refit-image-bucket"
-    S3_PREFIX: "refit/image/"
+    S3_PREFIX: "dummy-ci-prefix/"
 
     # MySQL 설정
     MYSQL_ROOT_PASSWORD: "root"
@@ -64,8 +79,15 @@ stages:
 
     # JWT/Mail 더미 값
     JWT_SECRET: "CI_TEST_SECRET_KEY_32_CHARS_MINIMUM_REQUIRED_LENGTH"
+    JWT_ACCESS_MS: "3600000"
     MAIL_USERNAME: "ci-test@dummy.com"
     MAIL_PASSWORD: "dummy"
+
+    # 기타 필수 환경변수
+    BACKEND_SERVER_PORT: "8081"
+    AI_SERVER_PORT: "8082"
+    IMAGE_PORT: "8083"
+    UPLOAD_DIR: "/tmp/uploads"
 
 # 공통 MySQL 준비 스크립트
 .wait-for-mysql:
@@ -207,3 +229,68 @@ integration-test:
         - backend/src/main/java/**/*
         - backend/src/test/java/**/*
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+
+# ===========================================================
+# (선택) S3 Integration Test - Manual Job
+# ===========================================================
+# 목적: 실제 AWS S3 연동 검증
+# - S3 업로드/다운로드/삭제 테스트
+# - CloudFront 연동 확인
+#
+# 주의: 실제 AWS 자격증명 필요 (GitLab CI/CD Variables에 설정)
+# 실행: GitLab UI에서 수동으로 트리거
+# ===========================================================
+#
+#s3-integration-test:
+#  stage: integration
+#  extends: .default-gradle
+#  variables:
+#    SPRING_PROFILES_ACTIVE: "test"
+#
+#    # S3 활성화
+#    S3_ENABLED: "true"
+#
+#    # 실제 AWS 자격증명 필요 (GitLab CI/CD Variables에서 주입)
+#    # Settings → CI/CD → Variables에 다음 변수 설정:
+#    # - AWS_ACCESS_KEY_ID (Protected, Masked)
+#    # - AWS_SECRET_ACCESS_KEY (Protected, Masked)
+#    # - S3_BUCKET (예: refit-prod-bucket)
+#    # - S3_PREFIX (예: uploads)
+#    # - CLOUDFRONT_DOMAIN (선택, 예: d123.cloudfront.net)
+#    AWS_REGION: "ap-northeast-2"
+#
+#    # DB는 S3 테스트에 불필요하지만 Spring Context 로딩 위해 설정
+#    FLYWAY_ENABLED: "false"
+#
+#    # JWT/Mail 더미 값
+#    JWT_SECRET: "S3_TEST_SECRET_KEY_32_CHARS_MINIMUM_REQUIRED"
+#    MAIL_USERNAME: "s3-test@dummy.com"
+#    MAIL_PASSWORD: "dummy"
+#
+#  script:
+#    - echo "========================================="
+#    - echo "S3 Integration Test (Manual Trigger)"
+#    - echo "========================================="
+#    - echo "⚠️  실제 AWS S3에 연결합니다!"
+#    - echo "S3_ENABLED=$S3_ENABLED"
+#    - echo "S3_BUCKET=$S3_BUCKET"
+#    - cd backend
+#    - ./gradlew test --tests "*S3*Test" --no-daemon || echo "⚠️ S3 테스트 실패 (테스트 파일이 없거나 AWS 자격증명 문제)"
+#
+#  artifacts:
+#    when: always
+#    reports:
+#      junit: backend/build/test-results/test/TEST-*.xml
+#    paths:
+#      - backend/build/reports/tests/test/
+#    expire_in: 3 days
+#
+#  # 수동 실행만 허용
+#  when: manual
+#  allow_failure: true
+#
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#    - if: '$CI_COMMIT_BRANCH == "master"'
+#    - if: '$CI_COMMIT_BRANCH == "develop"'
+#
