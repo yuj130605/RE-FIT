@@ -53,7 +53,7 @@ class InfrastructureSmokeTest {
                 "DB 연결이 유효해야 합니다 (timeout: 2초). " +
                 "실패 시: MySQL 서버 상태/네트워크/DB URL 확인");
 
-            System.out.println("✅ MySQL connection valid");
+            System.out.println("MySQL connection valid");
         }
     }
 
@@ -68,7 +68,7 @@ class InfrastructureSmokeTest {
                 "SELECT 1은 결과를 반환해야 합니다. " +
                 "연결은 되지만 쿼리 실행이 안 되는 경우를 감지합니다.");
 
-            System.out.println("✅ MySQL query execution success");
+            System.out.println("MySQL query execution success");
         }
     }
 
@@ -77,7 +77,7 @@ class InfrastructureSmokeTest {
     void redisConnectionAndOperation() {
         // Redis가 없으면 테스트를 SKIPPED로 표시
         assumeTrue(stringRedisTemplate != null,
-            "⚠️ Redis is not available. " +
+            "Redis is not available. " +
             "로컬 개발 환경에서는 SKIPPED 가능. " +
             "CI/CD 환경에서는 Redis가 필수입니다.");
 
@@ -96,7 +96,7 @@ class InfrastructureSmokeTest {
             // 정리
             stringRedisTemplate.delete(testKey);
 
-            System.out.println("✅ Redis set/get success");
+            System.out.println("Redis set/get success");
         }, "Redis 연결 또는 명령 실행 중 예외가 발생하면 안 됩니다");
     }
 
@@ -120,7 +120,7 @@ class InfrastructureSmokeTest {
             // 정리
             stringRedisTemplate.delete(testKey);
 
-            System.out.println("✅ Redis TTL operation success");
+            System.out.println("Redis TTL operation success");
         });
     }
 }

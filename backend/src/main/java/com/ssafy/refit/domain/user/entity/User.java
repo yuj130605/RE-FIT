@@ -1,6 +1,6 @@
 package com.ssafy.refit.domain.user.entity;
 
-import com.ssafy.refit.domain.common.entity.BodyType;
+import com.ssafy.refit.domain.metadata.entity.BodyType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -71,5 +71,34 @@ public class User {
      */
     public void changePassword(String newPassword) {
         this.password = newPassword;
+    }
+
+    /**
+     * 프로필 업데이트
+     */
+    public void updateProfile(String nickname, Gender gender, Float height, Float weight, BodyType bodyType) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (gender != null) {
+            this.gender = gender;
+        }
+        if (height != null) {
+            this.height = height;
+        }
+        if (weight != null) {
+            this.weight = weight;
+        }
+        if (bodyType != null) {
+            this.bodyType = bodyType;
+        }
+    }
+
+    /**
+     * 소셜 정보 업데이트 (계정 연동)
+     */
+    public void updateSocialInfo(String provider, String providerId) {
+        this.provider = provider;
+        this.providerId = providerId;
     }
 }

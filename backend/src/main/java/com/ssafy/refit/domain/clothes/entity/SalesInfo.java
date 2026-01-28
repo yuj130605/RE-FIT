@@ -47,4 +47,16 @@ public class SalesInfo {
 
     @Column(name = "auction_end_at")
     private LocalDateTime auctionEndAt; // 경매 종료 시간
+
+    public void updateInfo(
+            Integer price,
+            String description,
+            Integer minimumBid,
+            LocalDateTime auctionEndAt
+    ) {
+        if (price != null) this.price = price;
+        if (description != null) this.description = description;
+        if (minimumBid != null) this.minimumBid = minimumBid;
+        if (auctionEndAt != null) this.auctionEndAt = auctionEndAt;
+    }
 }

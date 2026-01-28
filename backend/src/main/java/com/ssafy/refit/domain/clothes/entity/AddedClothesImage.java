@@ -26,4 +26,8 @@ public class AddedClothesImage {
 
     @Column(name = "image_url", nullable = false, length = 2048)
     private String imageUrl;
+
+    public void updateImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
 }

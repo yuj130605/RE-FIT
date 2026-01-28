@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     DATA_PATH: str = ""
     
     # AI 모델 설정
-    SEG_MODEL_NAME: str = "mattmdjaga/segformer_b0_clothes"
+    RMBG_MODEL_NAME: str = "briaai/RMBG-1.4"
     CLIP_MODEL_NAME: str = "patrickjohncyh/fashion-clip"
     
     # GPU 설정
@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     
     # Gemini API 설정
     GEMINI_API_KEY: str = ""
+    GEMINI_IMAGE_MODEL: str = ""
+    
+    # AWS S3 설정
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_REGION: str = ""
+    S3_BUCKET: str = ""
+    S3_PREFIX: str = ""
     
     @field_validator("CHROMA_DB_PATH", mode="before")
     @classmethod

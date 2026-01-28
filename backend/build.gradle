@@ -45,6 +45,7 @@ dependencies {
 
 	// Spring Security (인증/인가, 필터 체인, 보안 설정)
 	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
 
 	// Spring MVC 기반 웹 애플리케이션 (REST API 포함)
 	implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -93,9 +94,22 @@ dependencies {
 	implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
+	// aws s3
+	implementation platform("software.amazon.awssdk:bom:2.25.60")
+	implementation "software.amazon.awssdk:s3"
+
+	// 이미지 리사이즈 및 품질 압축 (용량 최적화)
+	implementation 'net.coobird:thumbnailator:0.4.20'
+	// JPEG / WebP 이미지 포맷 지원 강화
+	implementation 'com.twelvemonkeys.imageio:imageio-jpeg:3.12.0'
+	implementation 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
 
     // devtools 추가
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+	// 이미지 처리(core) + WebP 인코딩 모듈
+	implementation "com.sksamuel.scrimage:scrimage-core:4.0.32"
+	implementation "com.sksamuel.scrimage:scrimage-webp:4.0.32"
 }
 
 
