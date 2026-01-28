@@ -4,6 +4,8 @@ import com.ssafy.refit.domain.purchase.entity.PurchaseRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest, Long> {
 
@@ -15,4 +17,12 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
      * @return Optional<PurchaseRequest>
      */
     java.util.Optional<PurchaseRequest> findByClothes_ClothesIdAndOfferer_UserId(Integer clothesId, Integer userId);
+
+    /**
+     * 특정 의류에 대한 모든 구매 요청을 조회합니다.
+     *
+     * @param clothesId 의류 ID
+     * @return 구매 요청 리스트
+     */
+    List<PurchaseRequest> findByClothes_ClothesId(Integer clothesId);
 }

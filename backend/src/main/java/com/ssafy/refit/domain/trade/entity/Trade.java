@@ -63,4 +63,23 @@ public class Trade {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    // 비즈니스 로직 메서드 //
+
+    public void confirmSeller() {
+        this.sellerConfirm = true;
+    }
+
+    public void confirmBuyer() {
+        this.buyerConfirm = true;
+    }
+
+    // public void completeTrade() {
+    // this.status = TradeStatus.CONFIRMED;
+    // this.tradeConfirmedAt = LocalDateTime.now();
+    // }
+
+    public void cancelTrade() {
+        this.status = TradeStatus.CANCELED;
+    }
 }
