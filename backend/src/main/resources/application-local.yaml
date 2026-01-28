@@ -1,13 +1,16 @@
 server:
   port: ${BACKEND_SERVER_PORT}
 
+# 외부 서비스 URL
+
+
 spring:
   flyway:
     baseline-on-migrate: true
-#
-#  config:
-#    activate:
-#      on-profile: local
+
+  config:
+    activate:
+      on-profile: local
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -61,4 +64,6 @@ jwt:
   secret: ${JWT_SECRET}
 
 app:
-  upload-dir:
+  s3:
+    enabled: true
+

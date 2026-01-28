@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.clothes.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,15 +16,19 @@ import java.util.UUID;
 /**
  * AWS S3를 사용한 이미지 저장 서비스 구현 클래스입니다.
  * S3 버킷에 이미지를 업로드, 삭제, 이동하는 기능을 제공합니다.
+ *
+ * 주의: app.s3.enabled=true일 때만 활성화됩니다.
+ * CI/테스트 환경에서는 S3가 비활성화되므로 이 Bean은 로드되지 않습니다.
  */
 @Service
 @Slf4j
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.s3.enabled", havingValue = "true", matchIfMissing = false)
 public class ImageStorageServiceImpl implements ImageStorageService {
 
     private final S3Client s3Client;
 
-    @Value("${spring.app.s3.bucket:refit-image-bucket}")
+    @Value("${app.s3.bucket:refit-image-bucket}")
     private String bucketName;
 
     @Value("${aws.cloudfront.domain:}")

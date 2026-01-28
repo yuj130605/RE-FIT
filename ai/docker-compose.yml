@@ -1,0 +1,29 @@
+services:
+  ai:
+    build: .
+    container_name: ai
+
+    # 로컬 개발: 직접 접근 테스트용 (필요시 주석 해제)
+    ports:
+      - "81:81"
+
+    # Nginx 통합 테스트: 내부에서만 접근 (권장)
+#    expose:
+#      - "81"
+
+    env_file:
+      - .env
+    volumes:
+      # 개발 중이면 핫리로드/코드 반영용. 운영이면 제거
+      #- ./app:/app/app
+      # 캐시/DB 영속화
+      - ./data/cache:/app/.cache
+      - ./data/chroma:/app/.chroma
+    # GPU 사용 (NVIDIA Container Toolkit 필요)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
