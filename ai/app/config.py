@@ -13,8 +13,11 @@ class Settings(BaseSettings):
     # 서버 설정
     APP_NAME: str = "Re-Fit AI Server"
     DEBUG: bool = True
-    
-    # 경로 설정
+
+    # 외부 서비스 URL (.env에서 필수 설정)
+    BACKEND_BASE_URL: str = "" 
+
+    # 경로 설정 (자동 설정됨)
     CHROMA_DB_PATH: str = ""
     DATA_PATH: str = ""
     
@@ -24,7 +27,7 @@ class Settings(BaseSettings):
     
     # GPU 설정
     DEVICE: str = "cuda"
-    
+
     # Gemini API 설정
     GEMINI_API_KEY: str = ""
     GEMINI_IMAGE_MODEL: str = ""
