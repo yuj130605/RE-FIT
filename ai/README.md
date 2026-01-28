@@ -17,9 +17,9 @@ pip install -r requirements.txt
 # 아래 템플릿 참고
 
 # 4. 서버 실행
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 포트번호
 
-# API 문서: http://localhost:8000/docs
+# API 문서: http://localhost:포트번호/docs
 ```
 
 ### 환경 변수 설정
@@ -42,6 +42,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 | GET | `/health` | 서버 상태 |
 | POST | `/api/v1/closet/analyze` | 옷장 아이템 분석 |
 | POST | `/api/v1/market/similar` | 스냅 기반 대체 매물 추천 |
+| PATCH | `/api/v1/market/{clothesId}/metadata` | 메타데이터 수정 |
 | POST | `/api/v1/avatar/generate` | 아바타 생성 |
 | POST | `/api/v1/fitting/simulate` | 피팅 시뮬레이션 |
 

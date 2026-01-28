@@ -91,7 +91,36 @@
 
 ---
 
-### 3. `POST /api/v1/avatar/generate`
+### 3. `PATCH /api/v1/market/{clothesId}/metadata`
+**market_items 메타데이터 수정 (부분 업데이트)**
+
+- 벡터스토어에 저장된 유저 판매 상품의 메타데이터만 수정
+- 임베딩은 유지되고 전달된 필드만 업데이트
+
+```json
+// Request (수정할 필드만 전송)
+{
+  "price": 50000,
+  "isPrivate": 1,
+  "size": "M",
+  "name": "수정된 상품명",
+  "category": "상의",
+  "subCategory": "니트/스웨터"
+}
+
+// Response
+{
+  "success": true,
+  "clothesId": 123,
+  "updatedFields": ["price", "is_private", "size", "name", "category", "sub_category"]
+}
+```
+
+> **Note**: 모든 필드는 Optional이므로 하나만 수정해도 됩니다.
+
+---
+
+### 4. `POST /api/v1/avatar/generate`
 **아바타 생성**
 
 ```json
@@ -118,7 +147,7 @@
 
 ---
 
-### 4. `POST /api/v1/fitting/simulate`
+### 5. `POST /api/v1/fitting/simulate`
 **피팅 시뮬레이션**
 
 ```json
@@ -149,7 +178,8 @@
 
 | 순위 | API | 상태 |
 |------|-----|------|
-| P0 | `/api/v1/closet/analyze` | 🔲 |
-| P1 | `/api/v1/market/similar` | 🔲 |
-| P2 | `/api/v1/avatar/generate` | 🔲 |
-| P2 | `/api/v1/fitting/simulate` | 🔲 |
+| P0 | `/api/v1/closet/analyze` | ✅ |
+| P1 | `/api/v1/market/similar` | ✅ |
+| P1 | `/api/v1/market/{clothesId}/metadata` | ✅ |
+| P2 | `/api/v1/avatar/generate` | ✅ |
+| P2 | `/api/v1/fitting/simulate` | ✅ |
