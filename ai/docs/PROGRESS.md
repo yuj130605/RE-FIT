@@ -15,24 +15,25 @@
 
 ---
 
-## ⚠️ 추후 작업 필요
+## ✅ S3 연동 (완료)
 
-### S3 연동
-현재 아바타/피팅 결과 이미지가 **로컬 파일 시스템**에 저장됩니다.
-프로덕션 배포 전 S3 업로드 로직 추가 필요:
+아바타/피팅 결과 이미지가 S3에 자동 업로드됩니다.
 
-```python
-# config.py에 추가
-AWS_ACCESS_KEY_ID: str = ""
-AWS_SECRET_ACCESS_KEY: str = ""
-S3_BUCKET_NAME: str = ""
-S3_REGION: str = "ap-northeast-2"
-
-# avatar_service.py / fitting_service.py에 S3 업로드 추가
-import boto3
-s3_client.upload_file(local_path, bucket, s3_key)
-return f"https://{bucket}.s3.{region}.amazonaws.com/{s3_key}"
+**설정 방법:**
+```bash
+# .env 파일에 AWS 자격 증명 설정
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_REGION=ap-northeast-2
+S3_BUCKET=your_bucket_name
+S3_PREFIX=refit/image/ai/
 ```
+
+**저장 경로:**
+- 아바타: `s3://{bucket}/{prefix}avatars/avatar_user_{userId}.webp`
+- 피팅: `s3://{bucket}/{prefix}fittings/fitting_{uuid}.webp`
+
+> ⚠️ S3 설정 필수 (미설정 시 에러 발생)
 
 ### 프롬프트 튜닝
 - 아바타 얼굴 합성 품질 개선

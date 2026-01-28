@@ -2,10 +2,10 @@ package com.ssafy.refit.domain.user.service;
 
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.jwt.RefreshTokenService;
-import com.ssafy.refit.domain.common.entity.BodyType;
-import com.ssafy.refit.domain.common.entity.Style;
-import com.ssafy.refit.domain.common.repository.BodyTypeRepository;
-import com.ssafy.refit.domain.common.repository.StyleRepository;
+import com.ssafy.refit.domain.metadata.entity.BodyType;
+import com.ssafy.refit.domain.metadata.entity.Style;
+import com.ssafy.refit.domain.metadata.repository.BodyTypeRepository;
+import com.ssafy.refit.domain.metadata.repository.StyleRepository;
 import com.ssafy.refit.domain.trade.dto.TradeHistoryResponse;
 import com.ssafy.refit.domain.trade.repository.TradeRepository;
 import com.ssafy.refit.domain.user.dto.*;
