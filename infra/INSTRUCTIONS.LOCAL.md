@@ -15,13 +15,11 @@ Docker Compose를 사용한 **로컬 개발 환경** 실행 가이드입니다.
 
 ### 1-1. MySQL과 Redis만 Docker로 실행
 
-```bash
-cd infra
-docker-compose -f docker-compose.local.yml up -d
-```
+#### 방법 1: MySQL + Redis만 실행 (권장)
 
 ```bash
-docker compose --env-file ../backend/env/.env.local -f docker-compose.local.yml up -d mysql redis
+cd infra
+docker-compose -f docker-compose.local.yml up -d mysql redis
 ```
 
 이렇게 하면:
@@ -38,8 +36,11 @@ docker compose --env-file ../backend/env/.env.local -f docker-compose.local.yml 
 
 ```bash
 cd infra
-docker-compose -f docker-compose.dev.yml down -v
-docker-compose -f docker-compose.dev.yml up -d
+docker-compose -f docker-compose.local.yml down -v
+```
+
+```bash
+docker-compose -f docker-compose.local.yml up -d
 ```
 
 ---
