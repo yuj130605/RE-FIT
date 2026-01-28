@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.auction.service;
 
 import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.auction.dto.AuctionCacheDto;
 import com.ssafy.refit.domain.auction.dto.BidDto;
 import com.ssafy.refit.domain.auction.dto.BidRequestDto;
@@ -148,7 +149,7 @@ public class AuctionService {
 
     // 입찰 상세 정보 (페이징 적용)
     @Transactional(readOnly = true)
-    public Page<BidDto> getBidHistory(Integer clothesId, Integer userId,
+    public PageResponse<BidDto> getBidHistory(Integer clothesId, Integer userId,
             Pageable pageable) {
         SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
@@ -160,7 +161,9 @@ public class AuctionService {
         }
 
         // 페이징 조회 및 DTO 변환
-        return bidsRepository.findAllBySalesInfo(salesInfo, pageable)
+        Page<BidDto> bidPage = bidsRepository.findAllBySalesInfo(salesInfo, pageable)
                 .map(BidDto::from);
+
+        return PageResponse.of(bidPage);
     }
 }

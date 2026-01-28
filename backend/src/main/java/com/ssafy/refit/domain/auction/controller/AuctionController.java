@@ -2,11 +2,11 @@ package com.ssafy.refit.domain.auction.controller;
 
 import com.ssafy.refit.domain.auction.dto.BidDto;
 import com.ssafy.refit.domain.auction.dto.BidRequestDto;
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.auction.service.AuctionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
@@ -51,7 +51,7 @@ public class AuctionController {
      * @return 입찰 내역 페이지
      */
     @GetMapping("/{clothesId}/bid")
-    public ResponseEntity<Page<BidDto>> getBidHistory(
+    public ResponseEntity<PageResponse<BidDto>> getBidHistory(
             @PathVariable Integer clothesId,
             @AuthenticationPrincipal String userId,
             @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
