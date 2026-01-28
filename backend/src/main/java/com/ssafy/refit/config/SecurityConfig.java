@@ -43,6 +43,8 @@ public class SecurityConfig {
                         // 정적 리소스 및 루트 경로 접근 허용
                         .requestMatchers("/", "/index.html", "/favicon.ico").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/static/**").permitAll()
+                        // WebSocket handshake endpoint (SockJS) 허용
+                        .requestMatchers("/ws/**", "/ws").permitAll()
                         // Swagger API 문서 접근 허용
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // 인증/인가 API 접근 권한 설정
@@ -66,7 +68,7 @@ public class SecurityConfig {
                         // 관심 매물 API 접근 권한 설정
                         .requestMatchers("/api/wishlist/**").authenticated()
                         // 채팅 API 접근 권한 설정
-                        .requestMatchers("/api/chat/**").authenticated()
+                        .requestMatchers("/api/chats/**").authenticated()
                         // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
                         // 그 외 모든 요청 인증 필요
                         .anyRequest().authenticated())
