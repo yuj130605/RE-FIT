@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.auction.service;
 
+import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.auction.dto.AuctionCacheDto;
 import com.ssafy.refit.domain.auction.dto.BidDto;
@@ -147,9 +148,15 @@ public class AuctionService {
 
     // 입찰 상세 정보
     @Transactional(readOnly = true)
-    public List<BidDto> getBidHistory(Integer clothesId) {
+    public List<BidDto> getBidHistory(Integer clothesId, Integer userId) {
         SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
+
+        // 의류 소유자 확인
+        Integer ownerId = salesInfo.getClothes().getOwner().getUserId();
+        if (!ownerId.equals(userId)) {
+            throw new ForbiddenException("해당 의류의 소유자만 입찰 내역을 조회할 수 있습니다.");
+        }
 
         // 생성 일시 내림차순 조회
         return bidsRepository.findAllBySalesInfoOrderByCreatedAtDesc(salesInfo).stream()

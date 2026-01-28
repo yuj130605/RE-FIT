@@ -233,4 +233,26 @@ public class PurchaseRequestService {
 
                 log.info("구매 요청 거절: requestId={}", requestId);
         }
+
+        /**
+         * 구매 요청 취소 (요청자가 취소)
+         *
+         * @param requestId 구매 요청 ID
+         * @param userId    인증된 사용자 ID (요청자)
+         */
+        @Transactional
+        public void cancelPurchaseRequest(Long requestId, Integer userId) {
+                PurchaseRequest request = purchaseRequestRepository.findById(requestId)
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
+
+                // 요청자 본인 확인
+                if (!request.getOfferer().getUserId().equals(userId)) {
+                        throw new ForbiddenException("본인이 보낸 요청만 취소할 수 있습니다.");
+                }
+
+                // 요청 삭제
+                purchaseRequestRepository.delete(request);
+
+                log.info("구매 요청 취소: requestId={}, userId={}", requestId, userId);
+        }
 }

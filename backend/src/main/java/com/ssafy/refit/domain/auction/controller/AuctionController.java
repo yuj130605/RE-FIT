@@ -40,13 +40,17 @@ public class AuctionController {
 
     /**
      * 입찰 상세 정보 조회 (히스토리)
+     * 의류 소유자만 조회 가능
      *
      * @param clothesId 의류 ID
+     * @param userId    인증된 사용자 ID
      * @return 입찰 내역 리스트
      */
     @GetMapping("/{clothesId}/bid")
-    public ResponseEntity<List<BidDto>> getBidHistory(@PathVariable Integer clothesId) {
-        return ResponseEntity.ok(auctionService.getBidHistory(clothesId));
+    public ResponseEntity<List<BidDto>> getBidHistory(
+            @PathVariable Integer clothesId,
+            @AuthenticationPrincipal String userId) {
+        return ResponseEntity.ok(auctionService.getBidHistory(clothesId, getUserId(userId)));
     }
 
     /**
