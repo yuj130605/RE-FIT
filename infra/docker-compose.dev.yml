@@ -9,10 +9,10 @@ services:
     ports:
       - "3307:3306"  # 로컬에서 3307 포트로 접근
     environment:
-      MYSQL_DATABASE: refit
-      MYSQL_USER: ssafy
-      MYSQL_PASSWORD: ssafy
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: re_fit
+      MYSQL_USER: refit
+      MYSQL_PASSWORD: refit
+      MYSQL_ROOT_PASSWORD: refit
       TZ: Asia/Seoul
     volumes:
       - ./backup/mysql:/var/lib/mysql

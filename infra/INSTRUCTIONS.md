@@ -29,6 +29,16 @@
    DB_URL=jdbc:mysql://localhost:3307/refit?...
    REDIS_HOST=localhost
    ```
+3. 서버 빌드 방법
+```bash
+set -a
+source .env.prod
+set +a
+```
+```bash
+./gradlew clean build --no-daemon
+
+```
 
 #### Gradle 동기화
 1. IntelliJ에서 `build.gradle` 파일 열기
