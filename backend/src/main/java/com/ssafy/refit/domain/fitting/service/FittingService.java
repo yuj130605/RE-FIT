@@ -1,7 +1,7 @@
 package com.ssafy.refit.domain.fitting.service;
 
 import com.ssafy.refit.domain.clothes.entity.Clothes;
-import com.ssafy.refit.domain.clothes.respository.ClothesRepository;
+import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.fitting.client.AiFittingClient;
 import com.ssafy.refit.domain.fitting.dto.clothingItem;
 import com.ssafy.refit.domain.fitting.dto.request.AiFittingRequest;
