@@ -13,6 +13,7 @@ from app.schemas import (
     HealthResponse,
     ClosetAnalyzeRequest, ClosetAnalyzeResponse,
     MarketSimilarRequest, MarketSimilarResponse,
+    MarketMetadataUpdateRequest, MarketMetadataUpdateResponse,
     AvatarGenerateRequest, AvatarGenerateResponse,
     FittingSimulateRequest, FittingSimulateResponse,
 )
@@ -154,6 +155,52 @@ def search_similar_market_items(
     except Exception as e:
         logger.error(f"Market similar error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.patch("/api/v1/market/{clothes_id}/metadata", response_model=MarketMetadataUpdateResponse, tags=["Market"])
+def update_market_metadata(
+    clothes_id: int,
+    request: MarketMetadataUpdateRequest,
+    vector_store: VectorStore = Depends(get_vector_store)
+):
+    """market_items 메타데이터 수정 (부분 업데이트)"""
+    # 업데이트할 필드만 추출 (None이 아닌 값만)
+    update_data = {}
+    updated_fields = []
+    
+    if request.price is not None:
+        update_data["price"] = request.price
+        updated_fields.append("price")
+    if request.is_private is not None:
+        update_data["is_private"] = request.is_private
+        updated_fields.append("is_private")
+    if request.size is not None:
+        update_data["size"] = request.size
+        updated_fields.append("size")
+    if request.name is not None:
+        update_data["name"] = request.name
+        updated_fields.append("name")
+    if request.category is not None:
+        update_data["category"] = request.category
+        updated_fields.append("category")
+    if request.sub_category is not None:
+        update_data["subCategory"] = request.sub_category
+        update_data["sub_category"] = request.sub_category
+        updated_fields.append("sub_category")
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="수정할 필드가 없습니다")
+    
+    success = vector_store.update_market_metadata(clothes_id, update_data)
+    
+    if not success:
+        raise HTTPException(status_code=404, detail=f"아이템을 찾을 수 없습니다: {clothes_id}")
+    
+    return MarketMetadataUpdateResponse(
+        success=True,
+        clothes_id=clothes_id,
+        updated_fields=updated_fields
+    )
 
 
 # ============================================================

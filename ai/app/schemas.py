@@ -143,6 +143,27 @@ class FittingSimulateResponse(CamelModel):
 
 
 # ============================================================
+# Market Metadata Update
+# ============================================================
+
+class MarketMetadataUpdateRequest(CamelModel):
+    """market_items 메타데이터 수정 요청"""
+    price: Optional[int] = None
+    is_private: Optional[int] = None  # 0: 공개, 1: 비공개
+    size: Optional[str] = None
+    name: Optional[str] = None
+    category: Optional[str] = None
+    sub_category: Optional[str] = None
+
+
+class MarketMetadataUpdateResponse(CamelModel):
+    """메타데이터 수정 응답"""
+    success: bool
+    clothes_id: int
+    updated_fields: List[str] = []
+
+
+# ============================================================
 # Internal (내부 사용)
 # ============================================================
 
