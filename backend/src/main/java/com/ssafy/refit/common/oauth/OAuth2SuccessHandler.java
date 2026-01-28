@@ -30,9 +30,10 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
     
-    @Value("${frontend.url}")
-    private String frontServerBaseUrl;
-    @Value("${frontend.port}")
+    @Value("${frontend.server.url}")
+    private String frontServerUrl;
+
+    @Value("${frontend.server.port}")
     private String frontServerPort;
 
     @Value("${jwt.refresh-token-validity-ms}")
@@ -83,15 +84,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         refreshCookie.setMaxAge(refreshTokenValidTime);
         response.addCookie(refreshCookie);
 
-        // 프론트엔드 URL base 처리 ({baseUrl} 문자열이 있으면 현재 요청 도메인으로 치환)
-        String targetBaseUrl = frontServerBaseUrl;
-        if (targetBaseUrl.contains("{baseUrl}")) {
-            String domain = String.format("%s://%s", request.getScheme(), request.getServerName());
-            targetBaseUrl = targetBaseUrl.replace("{baseUrl}", domain);
-        }
-
         // 프론트엔드로 리다이렉트 (Access Token만 쿼리 파라미터로 전달)
-        String redirectURL = String.format("%s:%s/oauth/callback", targetBaseUrl, frontServerPort);
+        String redirectURL = String.format("%s:%s/oauth/callback", frontServerUrl, frontServerPort);
         String targetUrl = UriComponentsBuilder.fromUriString(redirectURL)
                 .queryParam("accessToken", accessToken)
                 .build().toUriString();

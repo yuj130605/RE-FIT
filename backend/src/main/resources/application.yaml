@@ -3,8 +3,14 @@ server:
     context-path: /
 
 frontend:
-  url: "{baseUrl}"
-  port: ${FRONTEND_SERVER_PORT:5173}
+  server:
+    url: ${FRONTEND_SERVER_URL:http://localhost}
+    port: ${FRONTEND_SERVER_PORT:5173}
+
+ai:
+  server:
+    url: ${AI_SERVER_URL:http://localhost}
+    port: ${AI_SERVER_PORT:8000}
 
 spring:
   flyway:
