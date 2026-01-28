@@ -20,11 +20,10 @@ public class FittingController {
 
     private final FittingService fittingService;
 
-    @PostMapping("/simulate")
+    @PostMapping(value = "/simulate", produces = "application/json")
     public ResponseEntity<FittingResponse> simulate(@AuthenticationPrincipal String userId
                                                   , @RequestBody FittingRequest request
     ) {
-
         Integer uId = Integer.valueOf(userId);
         return ResponseEntity.ok(
                 fittingService.simulate(uId, request.getClothesIds())

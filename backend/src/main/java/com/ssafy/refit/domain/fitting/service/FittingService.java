@@ -5,6 +5,7 @@ import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.fitting.client.AiFittingClient;
 import com.ssafy.refit.domain.fitting.dto.clothingItem;
 import com.ssafy.refit.domain.fitting.dto.request.AiFittingRequest;
+import com.ssafy.refit.domain.fitting.dto.response.AiFittingResponse;
 import com.ssafy.refit.domain.fitting.dto.response.FittingResponse;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -49,10 +50,10 @@ public class FittingService {
         );
 
         // AI 서버 호출
-        String resultImageUrl = aiFittingClient.simulate(aiRequest);
+        AiFittingResponse aiResponse = aiFittingClient.simulate(aiRequest);
 
         // 응답 반환
-        return new FittingResponse(resultImageUrl);
+        return new FittingResponse(aiResponse.getResultImageUrl());
     }
 
 }
