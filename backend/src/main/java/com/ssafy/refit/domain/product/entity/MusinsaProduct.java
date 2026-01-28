@@ -1,6 +1,6 @@
 package com.ssafy.refit.domain.product.entity;
 
-import com.ssafy.refit.domain.common.entity.Category;
+import com.ssafy.refit.domain.metadata.entity.Category;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

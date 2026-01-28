@@ -9,6 +9,9 @@ from pathlib import Path
 from io import BytesIO
 from typing import Optional
 
+import boto3
+from botocore.exceptions import ClientError
+
 import httpx
 from PIL import Image
 from google import genai
@@ -47,10 +50,21 @@ class AvatarService:
             raise ValueError("GEMINI_API_KEY not found in environment")
         
         self.client = genai.Client(api_key=self.api_key)
-        self.model_id = "gemini-3-pro-image-preview"
+        self.model_id = self.settings.GEMINI_IMAGE_MODEL
         
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        
+        # S3 클라이언트 초기화
+        self.s3_client = None
+        if self.settings.AWS_ACCESS_KEY_ID and self.settings.S3_BUCKET:
+            self.s3_client = boto3.client(
+                's3',
+                aws_access_key_id=self.settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=self.settings.AWS_SECRET_ACCESS_KEY,
+                region_name=self.settings.AWS_REGION
+            )
+            logger.info(f"S3 client initialized for bucket: {self.settings.S3_BUCKET}")
         
         logger.info(f"AvatarService initialized with model: {self.model_id}")
     
@@ -79,10 +93,39 @@ class AvatarService:
         response.raise_for_status()
         return Image.open(BytesIO(response.content)).convert("RGB")
     
-    def load_image_from_base64(self, base64_str: str) -> Image.Image:
-        """Base64 문자열에서 이미지 로드"""
-        image_data = base64.b64decode(base64_str)
-        return Image.open(BytesIO(image_data)).convert("RGB")
+    def load_image_from_base64(self, base64_str: str, mime_type: str = "image/jpeg") -> dict:
+        """Base64 문자열에서 inline_data 형식으로 반환"""
+        return {
+            "inline_data": {
+                "mime_type": mime_type,
+                "data": base64_str
+            }
+        }
+    
+    def upload_to_s3(self, image_bytes: BytesIO, s3_key: str) -> str:
+        """S3에 이미지 업로드 후 URL 반환 (메모리에서 직접 업로드)"""
+        if not self.s3_client:
+            logger.warning("S3 client not configured")
+            raise ValueError("S3 client not configured. Please set AWS credentials.")
+        
+        try:
+            bucket = self.settings.S3_BUCKET
+            full_key = f"{self.settings.S3_PREFIX}{s3_key}"
+            
+            image_bytes.seek(0)  # BytesIO 포인터를 처음으로
+            self.s3_client.upload_fileobj(
+                image_bytes,
+                bucket,
+                full_key,
+                ExtraArgs={'ContentType': 'image/webp'}
+            )
+            
+            s3_url = f"https://{bucket}.s3.{self.settings.AWS_REGION}.amazonaws.com/{full_key}"
+            logger.info(f"Uploaded to S3: {s3_url}")
+            return s3_url
+        except ClientError as e:
+            logger.error(f"S3 upload failed: {e}")
+            raise
     
     def swap_face(
         self,
@@ -106,27 +149,29 @@ class AvatarService:
         
         # 1. Load base avatar
         base_avatar_path = self.get_base_avatar_path(gender, body_type_id)
-        base_avatar = Image.open(base_avatar_path).convert("RGB")
+        # base avatar를 base64 inline_data로 변환
+        with open(base_avatar_path, 'rb') as f:
+            avatar_b64 = base64.b64encode(f.read()).decode('utf-8')
+        base_avatar = {"inline_data": {"mime_type": "image/png", "data": avatar_b64}}
         logger.info(f"Loaded base avatar: {base_avatar_path}")
         
-        # 2. Load user photo from Base64
+        # 2. Load user photo from Base64 (inline_data 형식)
         user_photo = self.load_image_from_base64(user_image_base64)
         logger.info(f"Loaded user photo from Base64")
         
-        # 3. Call Gemini API with both images
+        # 3. Call Gemini API: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
         try:
             response = self.client.models.generate_content(
                 model=self.model_id,
                 contents=[
-                    FACE_SWAP_PROMPT,
                     base_avatar,
-                    user_photo
+                    user_photo,
+                    {"text": FACE_SWAP_PROMPT}
                 ],
                 config=types.GenerateContentConfig(
                     response_modalities=["IMAGE"],
                     image_config=types.ImageConfig(
-                        aspect_ratio="9:16",
-                        image_size="2K"
+                        aspect_ratio="9:16"
                     )
                 )
             )
@@ -134,12 +179,27 @@ class AvatarService:
             # 4. Extract and save generated image
             if response.parts:
                 for part in response.parts:
-                    if image := part.as_image():
-                        output_filename = f"avatar_user_{user_id}.png"
-                        output_path = OUTPUT_DIR / output_filename
-                        image.save(output_path)
-                        logger.info(f"Generated avatar saved to: {output_path}")
-                        return str(output_path)
+                    if gemini_image := part.as_image():
+                        output_filename = f"avatar_user_{user_id}.webp"
+                        
+                        # Gemini Image -> PIL Image -> BytesIO (메모리)
+                        if hasattr(gemini_image, '_pil_image'):
+                            pil_image = gemini_image._pil_image
+                        else:
+                            # fallback: BytesIO 사용
+                            img_buffer = BytesIO()
+                            gemini_image.save(img_buffer)
+                            img_buffer.seek(0)
+                            pil_image = Image.open(img_buffer)
+                        
+                        # WebP로 변환하여 메모리에 저장
+                        webp_buffer = BytesIO()
+                        pil_image.save(webp_buffer, format="WEBP", quality=90)
+                        logger.info(f"Avatar image converted to WebP")
+                        
+                        # S3 직접 업로드
+                        s3_key = f"avatars/{output_filename}"
+                        return self.upload_to_s3(webp_buffer, s3_key)
             
             # No image in response
             logger.error("No image generated in response")
