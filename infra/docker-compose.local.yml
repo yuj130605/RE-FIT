@@ -5,6 +5,8 @@ services:
   # ============================================================
   nginx:
     image: nginx:latest
+    env_file:
+      - ./env/.env.local
     ports:
       - "${NGINX_HOST_PORT:-81}:81"
     volumes:
@@ -27,6 +29,9 @@ services:
       - ./env/.env.local
     environment:
       FRONTEND_SERVER_PORT: ${FRONTEND_SERVER_PORT:-8083}
+    volumes:
+      - ../front:/app
+      - /app/node_modules
     ports:
       - "${FRONTEND_HOST_PORT:-8083}:${FRONTEND_SERVER_PORT:-8083}"
     restart: always

@@ -45,14 +45,17 @@ FROM nginx:alpine AS production
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # 템플릿
-RUN printf 'server {\n\
+
+# 템플릿 디렉토리 생성 및 설정 파일 작성
+RUN mkdir -p /etc/nginx/templates && \
+  printf 'server {\n\
   listen ${FRONTEND_SERVER_PORT};\n\
   root /usr/share/nginx/html;\n\
   index index.html;\n\
   location / {\n\
-    try_files $uri $uri/ /index.html;\n\
+  try_files $uri $uri/ /index.html;\n\
   }\n\
-}\n' > /etc/nginx/templates/default.conf.template
+  }\n' > /etc/nginx/templates/default.conf.template
 
 # nginx:alpine에는 /etc/nginx/templates/*.template 을
 # 시작 시 envsubst로 처리해주는 메커니즘이 있는 버전들이 많습니다.
