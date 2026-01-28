@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.fitting.config;
+package com.ssafy.refit.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,11 +14,11 @@ public class WebClientConfig {
     @Bean
     public WebClient aiWebClient() {
         return WebClient.builder()
-                .baseUrl("http://localhost:8000") // AI 서버 주소 라는데 우리 주소 뭐임
-                .clientConnector( // 뭔지 모르겠는데, ai 응답 안할때 대비
+                .baseUrl("http://localhost:8000")
+                .clientConnector(
                         new ReactorClientHttpConnector(
                                 HttpClient.create()
-                                        .responseTimeout(Duration.ofSeconds(60)) // 60초 뒤에 멈춰라
+                                        .responseTimeout(Duration.ofSeconds(60))
                         )
                 )
                 .build();
