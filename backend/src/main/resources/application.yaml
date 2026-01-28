@@ -3,7 +3,7 @@ server:
     context-path: /
 
 frontend:
-  url: ${FRONTEND_SERVER_URL:http://localhost}
+  url: "{baseUrl}"
   port: ${FRONTEND_SERVER_PORT:5173}
 
 spring:

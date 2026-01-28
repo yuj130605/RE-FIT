@@ -83,8 +83,15 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         refreshCookie.setMaxAge(refreshTokenValidTime);
         response.addCookie(refreshCookie);
 
+        // 프론트엔드 URL base 처리 ({baseUrl} 문자열이 있으면 현재 요청 도메인으로 치환)
+        String targetBaseUrl = frontServerBaseUrl;
+        if (targetBaseUrl.contains("{baseUrl}")) {
+            String domain = String.format("%s://%s", request.getScheme(), request.getServerName());
+            targetBaseUrl = targetBaseUrl.replace("{baseUrl}", domain);
+        }
+
         // 프론트엔드로 리다이렉트 (Access Token만 쿼리 파라미터로 전달)
-        String redirectURL = String.format("%s:%s/oauth/callback", frontServerBaseUrl, frontServerPort); // TODO: 실제 프론트 주소 확인 필요
+        String redirectURL = String.format("%s:%s/oauth/callback", targetBaseUrl, frontServerPort);
         String targetUrl = UriComponentsBuilder.fromUriString(redirectURL)
                 .queryParam("accessToken", accessToken)
                 .build().toUriString();
