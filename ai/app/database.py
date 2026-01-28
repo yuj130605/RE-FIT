@@ -179,3 +179,55 @@ class VectorStore:
         except ChromaError as e:
             logger.error(f"Upsert 실패: {e}")
             return False
+    
+    def update_market_metadata(
+        self,
+        clothes_id: int,
+        metadata: Dict
+    ) -> bool:
+        """market_items 메타데이터만 수정 (임베딩 유지)"""
+        if not self.market_items:
+            return False
+        
+        item_id = f"u_{clothes_id}"
+        
+        try:
+            # 기존 아이템 존재 여부 확인
+            existing = self.market_items.get(ids=[item_id])
+            if not existing['ids']:
+                logger.warning(f"아이템 없음: {item_id}")
+                return False
+            
+            # 기존 메타데이터와 병합 (전달된 필드만 업데이트)
+            current_metadata = existing['metadatas'][0] if existing['metadatas'] else {}
+            updated_metadata = {**current_metadata, **metadata}
+            
+            # 메타데이터 업데이트
+            self.market_items.update(
+                ids=[item_id],
+                metadatas=[updated_metadata]
+            )
+            logger.info(f"메타데이터 수정 완료: {item_id}")
+            return True
+        except ChromaError as e:
+            logger.error(f"메타데이터 수정 실패 ({item_id}): {e}")
+            return False
+    
+    def get_market_item(self, clothes_id: int) -> Optional[Dict]:
+        """market_items에서 특정 아이템 조회"""
+        if not self.market_items:
+            return None
+        
+        try:
+            result = self.market_items.get(
+                ids=[f"u_{clothes_id}"],
+                include=["metadatas"]
+            )
+            if result['ids']:
+                return {
+                    "id": result['ids'][0],
+                    **result['metadatas'][0]
+                }
+        except ChromaError as e:
+            logger.warning(f"아이템 조회 실패 ({clothes_id}): {e}")
+        return None
