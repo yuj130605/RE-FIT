@@ -71,6 +71,14 @@ public class PurchaseRequestService {
                                         throw new IllegalArgumentException("이미 구매 요청을 보냈습니다.");
                                 });
 
+                // 해당 의류가 이미 경매 진행 중인지 확인
+                salesInfoRepository.findByClothes_ClothesId(clothesId)
+                                .ifPresent(salesInfo -> {
+                                        if (Boolean.TRUE.equals(salesInfo.getIsBidding())) {
+                                                throw new IllegalStateException("이 의류는 현재 경매가 진행 중입니다.");
+                                        }
+                                });
+
                 PurchaseRequest request = PurchaseRequest.builder()
                                 .clothes(clothes)
                                 .offerer(offerer)
