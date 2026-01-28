@@ -5,11 +5,14 @@ import com.ssafy.refit.domain.auction.dto.BidRequestDto;
 import com.ssafy.refit.domain.auction.service.AuctionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort.Direction;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 경매 관련 API 컨트롤러
@@ -44,13 +47,15 @@ public class AuctionController {
      *
      * @param clothesId 의류 ID
      * @param userId    인증된 사용자 ID
-     * @return 입찰 내역 리스트
+     * @param pageable  페이징 정보 (기본: created_at 내림차순, size 10)
+     * @return 입찰 내역 페이지
      */
     @GetMapping("/{clothesId}/bid")
-    public ResponseEntity<List<BidDto>> getBidHistory(
+    public ResponseEntity<Page<BidDto>> getBidHistory(
             @PathVariable Integer clothesId,
-            @AuthenticationPrincipal String userId) {
-        return ResponseEntity.ok(auctionService.getBidHistory(clothesId, getUserId(userId)));
+            @AuthenticationPrincipal String userId,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(auctionService.getBidHistory(clothesId, getUserId(userId), pageable));
     }
 
     /**

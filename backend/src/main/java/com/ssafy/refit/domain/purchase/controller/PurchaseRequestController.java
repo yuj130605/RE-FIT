@@ -94,18 +94,19 @@ public class PurchaseRequestController {
     }
 
     /**
-     * 구매 요청 거절
+     * 구매 요청 삭제 (거절 또는 취소)
+     * 의류 소유자 또는 요청자가 삭제 가능
      *
      * @param requestId 구매 요청 ID
-     * @param userId    인증된 사용자 ID (의류 소유자)
+     * @param userId    인증된 사용자 ID
      * @return 성공 시 200 OK
      */
     @DeleteMapping("/{requestId}")
-    public ResponseEntity<Void> rejectPurchaseRequest(
+    public ResponseEntity<Void> deletePurchaseRequest(
             @PathVariable Long requestId,
             @AuthenticationPrincipal String userId) {
 
-        purchaseRequestService.rejectPurchaseRequest(requestId, getUserId(userId));
+        purchaseRequestService.deletePurchaseRequest(requestId, getUserId(userId));
         return ResponseEntity.ok().build();
     }
 

@@ -15,12 +15,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.concurrent.TimeUnit;
-import java.util.List;
 
 @Slf4j
 @Service
@@ -92,7 +93,6 @@ public class AuctionService {
     private void placeBidWithLock(Integer clothesId, Integer userId, BidRequestDto dto) {
         // Redis 캐시로 빠른 검증 (Fail-Fast 전략)
         // 명백히 잘못된 입찰(현재가보다 낮음)을 DB 조회 전에 즉시 거부
-        // (3단계 분산 락 구현 후에는 캐시만으로 검증 가능)
         AuctionCacheDto cachedInfo = auctionCacheService.getCachedAuctionInfo(clothesId);
 
         // 캐시된 정보가 있으면 캐시로 먼저 검증
@@ -146,9 +146,10 @@ public class AuctionService {
         auctionCacheService.addBidToRanking(clothesId, userId, dto.getBidPrice());
     }
 
-    // 입찰 상세 정보
+    // 입찰 상세 정보 (페이징 적용)
     @Transactional(readOnly = true)
-    public List<BidDto> getBidHistory(Integer clothesId, Integer userId) {
+    public Page<BidDto> getBidHistory(Integer clothesId, Integer userId,
+            Pageable pageable) {
         SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
 
@@ -158,9 +159,8 @@ public class AuctionService {
             throw new ForbiddenException("해당 의류의 소유자만 입찰 내역을 조회할 수 있습니다.");
         }
 
-        // 생성 일시 내림차순 조회
-        return bidsRepository.findAllBySalesInfoOrderByCreatedAtDesc(salesInfo).stream()
-                .map(BidDto::from)
-                .toList();
+        // 페이징 조회 및 DTO 변환
+        return bidsRepository.findAllBySalesInfo(salesInfo, pageable)
+                .map(BidDto::from);
     }
 }
