@@ -14,7 +14,7 @@ import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -98,6 +98,30 @@ public class UserController {
 
         AvatarResponse response = userService.getUserAvatar(userId, tokenUserId);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * 사용자 아바타 업데이트
+     * - 이미지를 업로드하여 AI 서버에서 아바타 생성 요청
+     * - 비동기로 처리되며 즉시 응답 반환
+     */
+    @PatchMapping("/{userId}/avatar")
+    public ResponseEntity<String> updateUserAvatar(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId,
+            @RequestPart("image") MultipartFile image) {
+
+        userService.updateAvatar(userId, tokenUserId, image);
+        return ResponseEntity.ok("아바타 생성 요청이 접수되었습니다. 잠시 후 아바타가 업데이트됩니다.");
+    }
+
+    @DeleteMapping("/{userId}/avatar")
+    public ResponseEntity<String> deleteUserAvatar(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal String tokenUserId) {
+
+        userService.deleteAvatar(userId, tokenUserId);
+        return ResponseEntity.ok("아바타가 기본 아바타로 초기화되었습니다.");
     }
 
     /**
