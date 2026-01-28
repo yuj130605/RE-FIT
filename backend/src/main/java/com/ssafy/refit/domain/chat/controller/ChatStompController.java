@@ -1,0 +1,68 @@
+package com.ssafy.refit.domain.chat.controller;
+
+import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
+import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryUpdateDto;
+import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
+import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
+import com.ssafy.refit.domain.chat.service.ChatMessageService;
+import com.ssafy.refit.domain.chat.service.ChatRoomService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Controller;
+
+import java.security.Principal;
+@Slf4j
+@Controller
+@RequiredArgsConstructor
+public class ChatStompController {
+
+    private static final String TOPIC_PREFIX = "/topic/chat/room/";
+
+    private final ChatMessageService chatMessageService;
+    private final ChatRoomService chatRoomService;
+    private final SimpMessagingTemplate messagingTemplate;
+
+    /**
+     * STOMP 메시지 전송
+     */
+    @MessageMapping("/chats/send")
+    public void sendMessage(Principal principal
+                          , @Payload ChatMessageSendRequest request
+    ) {
+        Integer senderId = Integer.valueOf(principal.getName());
+        Integer roomId = request.getRoomId();
+
+        log.info("[STOMP] sendMessage 호출");
+        log.info("principal = {}", principal.getName());
+        log.info("roomId = {}", request.getRoomId());
+        log.info("message = {}", request.getMessage());
+
+        // 1. DB 저장
+        ChatMessageResponse response =
+                chatMessageService.sendMessage(senderId, roomId, request.getMessage());
+
+        // 2. 구독자에게 push
+        messagingTemplate.convertAndSend(
+                TOPIC_PREFIX + roomId,
+                response
+        );
+
+        Integer targetUserId =
+                chatRoomService.getOtherUserId(roomId, senderId);
+
+        ChatRoomSummaryUpdateDto summary =
+                chatRoomService.buildSummaryUpdate(
+                        roomId,
+                        senderId,
+                        request.getMessage()
+                );
+
+        messagingTemplate.convertAndSend(
+                "/topic/chat/rooms/" + targetUserId,
+                summary
+        );
+    }
+}
