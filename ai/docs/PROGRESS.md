@@ -10,6 +10,7 @@
 | API 스키마 정의 | ✅ |
 | `/api/v1/closet/analyze` | ✅ |
 | `/api/v1/market/similar` | ✅ |
+| `/api/v1/market/{clothesId}/metadata` | ✅ (메타데이터 부분 수정) |
 | `/api/v1/avatar/generate` | ✅ (Gemini 3 Pro) |
 | `/api/v1/fitting/simulate` | ✅ (Gemini 3 Pro) |
 

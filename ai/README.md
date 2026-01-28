@@ -42,6 +42,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 | GET | `/health` | 서버 상태 |
 | POST | `/api/v1/closet/analyze` | 옷장 아이템 분석 |
 | POST | `/api/v1/market/similar` | 스냅 기반 대체 매물 추천 |
+| PATCH | `/api/v1/market/{clothesId}/metadata` | 메타데이터 수정 |
 | POST | `/api/v1/avatar/generate` | 아바타 생성 |
 | POST | `/api/v1/fitting/simulate` | 피팅 시뮬레이션 |
 
