@@ -18,6 +18,7 @@ public class WebClientConfig {
     @Value("${ai.server.port}")
     private String aiServerPort;
 
+
     @Bean
     public WebClient aiWebClient() {
         return WebClient.builder()

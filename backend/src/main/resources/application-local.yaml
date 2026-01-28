@@ -63,3 +63,7 @@ logging:
 jwt:
   secret: ${JWT_SECRET}
 
+app:
+  s3:
+    enabled: true
+

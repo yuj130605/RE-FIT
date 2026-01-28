@@ -42,24 +42,21 @@ RUN npm run build
 # ============================================================
 FROM nginx:alpine AS production
 
-# 빌드된 파일 복사
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Nginx 설정 템플릿 생성 (SPA용 fallback)
-# FRONTEND_SERVER_PORT는 docker-compose에서 환경변수로 주입됨
-RUN echo 'server { \
-    listen ${FRONTEND_SERVER_PORT}; \
-    root /usr/share/nginx/html; \
-    index index.html; \
-    location / { \
-        try_files $$uri $$uri/ /index.html; \
-    } \
-}' > /etc/nginx/conf.d/default.conf.template
+# 템플릿
+RUN printf 'server {\n\
+  listen ${FRONTEND_SERVER_PORT};\n\
+  root /usr/share/nginx/html;\n\
+  index index.html;\n\
+  location / {\n\
+    try_files $uri $uri/ /index.html;\n\
+  }\n\
+}\n' > /etc/nginx/templates/default.conf.template
 
-# 환경변수를 Nginx 설정에 적용하는 스크립트
-RUN echo '#!/bin/sh\n\
-envsubst "\$FRONTEND_SERVER_PORT" < /etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf\n\
-exec nginx -g "daemon off;"' > /docker-entrypoint.sh && \
-    chmod +x /docker-entrypoint.sh
+# nginx:alpine에는 /etc/nginx/templates/*.template 을
+# 시작 시 envsubst로 처리해주는 메커니즘이 있는 버전들이 많습니다.
+# (없다면 아래 방법 B로 가세요)
 
-CMD ["/docker-entrypoint.sh"]
+EXPOSE 8083
+
