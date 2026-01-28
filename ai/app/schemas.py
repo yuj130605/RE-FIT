@@ -4,7 +4,7 @@ Pydantic 요청/응답 스키마
 """
 from typing import List, Optional
 from enum import Enum
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 
@@ -97,8 +97,8 @@ class MarketSimilarResponse(CamelModel):
 # ============================================================
 
 class Gender(str, Enum):
-    MALE = "MALE"
-    FEMALE = "FEMALE"
+    M = "M"      # 남성
+    F = "F"      # 여성
 
 
 class BodyType(int, Enum):
@@ -111,11 +111,11 @@ class BodyType(int, Enum):
 
 class AvatarGenerateRequest(CamelModel):
     user_id: int
-    img_url: str
+    img_base64: str                                    # Base64 인코딩된 이미지
     gender: Gender
-    height: int
-    weight: int
-    body_type: BodyType
+    height: float                                      # DB float 타입과 통일
+    weight: float                                      # DB float 타입과 통일
+    body_type: BodyType = Field(alias="bodyTypeId")   # Backend 호환
 
 
 class AvatarGenerateResponse(CamelModel):
@@ -127,18 +127,9 @@ class AvatarGenerateResponse(CamelModel):
 # Fitting Simulate
 # ============================================================
 
-class ClothingCategory(str, Enum):
-    TOP = "TOP"           # 상의
-    BOTTOM = "BOTTOM"     # 하의
-    OUTER = "OUTER"       # 아우터
-    DRESS = "DRESS"       # 원피스
-    SHOES = "SHOES"       # 신발
-    ACCESSORY = "ACCESSORY"  # 액세서리
-
-
 class ClothingItem(CamelModel):
     """개별 의류 아이템"""
-    category: ClothingCategory
+    category: str  # 자유 문자열 (TOP, BOTTOM, 상의, 하의 등)
     image_url: str
 
 

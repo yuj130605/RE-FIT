@@ -2,6 +2,8 @@ package com.ssafy.refit.config;
 
 import com.ssafy.refit.common.jwt.JwtAuthenticationFilter;
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
+import com.ssafy.refit.common.oauth.CustomOAuth2UserService;
+import com.ssafy.refit.common.oauth.OAuth2SuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +22,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final CustomOAuth2UserService customOAuth2UserService;
+    private final OAuth2SuccessHandler oAuth2SuccessHandler;
 
     /**
      * 비밀번호 암호화 PasswordEncoder Bean
@@ -44,8 +48,8 @@ public class SecurityConfig {
                         // 인증/인가 API 접근 권한 설정
                         .requestMatchers("/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
-                        // 공용 API 접근 권한 설정
-                        .requestMatchers("/api/body-types", "/api/styles", "/api/categories").permitAll()
+                        // 메타데이터 API 접근 권한 설정
+                        .requestMatchers("/api/metadata/body-types", "/api/metadata/styles", "/api/metadata/categories").permitAll()
                         // 매물 API 접근 권한 설정
                         .requestMatchers(HttpMethod.GET, "/api/sale/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/sale/**", "/api/sale-image").authenticated()
@@ -54,6 +58,7 @@ public class SecurityConfig {
                         // 사용자 API 접근 권한 설정
                         .requestMatchers("/api/user/**").authenticated()
                         // 옷장 API 접근 권한 설정
+                        .requestMatchers(HttpMethod.GET, "/api/clothes/search", "/api/clothes/{clothesId}").permitAll()
                         .requestMatchers("/api/clothes/**").authenticated()
                         // 경매 API 접근 권한 설정
                         .requestMatchers(HttpMethod.GET, "/api/bid/**").permitAll()
@@ -64,11 +69,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/chat/**").authenticated()
                         // TODO: 코디 및 가상 피팅 API 접근 권한 설정 추가 필요
                         // 그 외 모든 요청 인증 필요
-                        .anyRequest().authenticated()
+                        .anyRequest().authenticated())
+                .oauth2Login(oauth2 -> oauth2
+                        .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
+                        .successHandler(oAuth2SuccessHandler)
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class)
-                .formLogin(form -> form.disable())  // 폼 로그인 비활성화
-                .httpBasic(basic -> basic.disable());  // HTTP Basic 인증 비활성화
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                        UsernamePasswordAuthenticationFilter.class)
+                .formLogin(form -> form.disable()) // 폼 로그인 비활성화
+                .httpBasic(basic -> basic.disable()); // HTTP Basic 인증 비활성화
 
         return http.build();
     }

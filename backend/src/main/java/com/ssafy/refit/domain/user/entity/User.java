@@ -1,6 +1,6 @@
 package com.ssafy.refit.domain.user.entity;
 
-import com.ssafy.refit.domain.common.entity.BodyType;
+import com.ssafy.refit.domain.metadata.entity.BodyType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -92,5 +92,13 @@ public class User {
         if (bodyType != null) {
             this.bodyType = bodyType;
         }
+    }
+
+    /**
+     * 소셜 정보 업데이트 (계정 연동)
+     */
+    public void updateSocialInfo(String provider, String providerId) {
+        this.provider = provider;
+        this.providerId = providerId;
     }
 }

@@ -1,6 +1,6 @@
 package com.ssafy.refit.domain.clothes.entity;
 
-import com.ssafy.refit.domain.common.entity.Style;
+import com.ssafy.refit.domain.metadata.entity.Style;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,4 +28,18 @@ public class ClothesStyle {
     @MapsId("styleId")
     @JoinColumn(name = "style_id", referencedColumnName = "style_id", columnDefinition = "TINYINT UNSIGNED")
     private Style style;
+
+    /**
+     * Clothes - Style 매핑 생성용 팩토리 메서드
+     */
+    public static ClothesStyle of(Clothes clothes, Style style) {
+        return ClothesStyle.builder()
+                .id(new ClothesStyleId(
+                        clothes.getClothesId(),
+                        style.getStyleId()
+                ))
+                .clothes(clothes)
+                .style(style)
+                .build();
+    }
 }

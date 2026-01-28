@@ -5,9 +5,13 @@ Virtual Fitting Service using Gemini 3 Pro Image API
 import os
 import logging
 import uuid
+import time
 from pathlib import Path
 from io import BytesIO
 from typing import List, Optional
+
+import boto3
+from botocore.exceptions import ClientError
 
 import httpx
 from PIL import Image
@@ -27,8 +31,8 @@ You are a virtual fashion stylist AI. Given an avatar image and multiple clothin
 
 Instructions:
 1. The FIRST image is the base avatar - maintain this person's face, body shape, and pose
-2. The FOLLOWING images are clothing items to put on the avatar, in order
-3. Layer the clothing appropriately based on their category/type
+2. Each clothing item is preceded by a category label in [BRACKETS] (e.g., [TOP], [BOTTOM], [OUTER])
+3. Layer the clothing appropriately based on their labeled category
 4. Ensure the clothes fit naturally on the avatar's body proportions
 5. Keep the avatar's face and hairstyle unchanged
 6. Maintain consistent lighting and 3D game character art style
@@ -50,18 +54,69 @@ class FittingService:
             raise ValueError("GEMINI_API_KEY not found in environment")
         
         self.client = genai.Client(api_key=self.api_key)
-        self.model_id = "gemini-3-pro-image-preview"
+        self.model_id = self.settings.GEMINI_IMAGE_MODEL
         
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         
+        # S3 클라이언트 초기화
+        self.s3_client = None
+        if self.settings.AWS_ACCESS_KEY_ID and self.settings.S3_BUCKET:
+            self.s3_client = boto3.client(
+                's3',
+                aws_access_key_id=self.settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=self.settings.AWS_SECRET_ACCESS_KEY,
+                region_name=self.settings.AWS_REGION
+            )
+            logger.info(f"S3 client initialized for bucket: {self.settings.S3_BUCKET}")
+        
         logger.info(f"FittingService initialized with model: {self.model_id}")
     
-    def load_image_from_url(self, url: str) -> Image.Image:
-        """URL에서 이미지 로드"""
+    def load_image_from_url(self, url: str) -> dict:
+        """URL에서 이미지 로드 후 inline_data 형식으로 반환"""
         response = httpx.get(url, timeout=30)
         response.raise_for_status()
-        return Image.open(BytesIO(response.content)).convert("RGB")
+        
+        # MIME type 추출
+        content_type = response.headers.get('content-type', 'image/jpeg')
+        if ';' in content_type:
+            content_type = content_type.split(';')[0].strip()
+        
+        # base64 인코딩
+        import base64
+        image_b64 = base64.b64encode(response.content).decode('utf-8')
+        
+        return {
+            "inline_data": {
+                "mime_type": content_type,
+                "data": image_b64
+            }
+        }
+    
+    def upload_to_s3(self, image_bytes: BytesIO, s3_key: str) -> str:
+        """S3에 이미지 업로드 후 URL 반환 (메모리에서 직접 업로드)"""
+        if not self.s3_client:
+            logger.warning("S3 client not configured")
+            raise ValueError("S3 client not configured. Please set AWS credentials.")
+        
+        try:
+            bucket = self.settings.S3_BUCKET
+            full_key = f"{self.settings.S3_PREFIX}{s3_key}"
+            
+            image_bytes.seek(0)  # BytesIO 포인터를 처음으로
+            self.s3_client.upload_fileobj(
+                image_bytes,
+                bucket,
+                full_key,
+                ExtraArgs={'ContentType': 'image/webp'}
+            )
+            
+            s3_url = f"https://{bucket}.s3.{self.settings.AWS_REGION}.amazonaws.com/{full_key}"
+            logger.info(f"Uploaded to S3: {s3_url}")
+            return s3_url
+        except ClientError as e:
+            logger.error(f"S3 upload failed: {e}")
+            raise
     
     def simulate_fitting(
         self,
@@ -78,47 +133,76 @@ class FittingService:
             생성된 피팅 결과 이미지 경로
         """
         logger.info(f"Starting virtual fitting with {len(clothing_items)} items")
+        total_start = time.time()
         
         # 1. Load avatar image
+        step_start = time.time()
         avatar_image = self.load_image_from_url(avatar_img_url)
-        logger.info("Loaded avatar image")
+        logger.info(f"[1/5] Loaded avatar image ({time.time() - step_start:.2f}s)")
         
         # 2. Load all clothing images
+        step_start = time.time()
         clothing_images = []
         for item in clothing_items:
             img = self.load_image_from_url(item["image_url"])
             clothing_images.append((item["category"], img))
-            logger.info(f"Loaded clothing: {item['category']}")
+            logger.info(f"  - Loaded clothing: {item['category']}")
+        logger.info(f"[2/5] All clothing loaded ({time.time() - step_start:.2f}s)")
         
-        # 3. Build contents array: prompt + avatar + clothing images
-        contents = [FITTING_PROMPT, avatar_image]
+        # 3. Build contents array: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
+        contents = [avatar_image]
         for category, img in clothing_images:
+            contents.append({"text": f"[{category}]"})
             contents.append(img)
+        contents.append({"text": FITTING_PROMPT})
         
         # 4. Call Gemini API
         try:
+            step_start = time.time()
+            logger.info("[3/5] Calling Gemini API...")
             response = self.client.models.generate_content(
                 model=self.model_id,
                 contents=contents,
                 config=types.GenerateContentConfig(
                     response_modalities=["IMAGE"],
                     image_config=types.ImageConfig(
-                        aspect_ratio="9:16",
-                        image_size="2K"
+                        aspect_ratio="9:16"
                     )
                 )
             )
+            logger.info(f"[3/5] Gemini API completed ({time.time() - step_start:.2f}s)")
             
             # 5. Extract and save generated image
             if response.parts:
                 for part in response.parts:
-                    if image := part.as_image():
+                    if gemini_image := part.as_image():
+                        step_start = time.time()
                         result_id = uuid.uuid4().hex[:8]
-                        output_filename = f"fitting_{result_id}.png"
-                        output_path = OUTPUT_DIR / output_filename
-                        image.save(output_path)
-                        logger.info(f"Fitting result saved to: {output_path}")
-                        return str(output_path)
+                        output_filename = f"fitting_{result_id}.webp"
+                        
+                        # Gemini Image -> PIL Image -> BytesIO (메모리)
+                        if hasattr(gemini_image, '_pil_image'):
+                            pil_image = gemini_image._pil_image
+                        else:
+                            # fallback: BytesIO 사용
+                            img_buffer = BytesIO()
+                            gemini_image.save(img_buffer)
+                            img_buffer.seek(0)
+                            pil_image = Image.open(img_buffer)
+                        
+                        # WebP로 변환하여 메모리에 저장
+                        webp_buffer = BytesIO()
+                        pil_image.save(webp_buffer, format="WEBP", quality=90)
+                        logger.info(f"[4/5] Image converted to WebP ({time.time() - step_start:.2f}s)")
+                        
+                        # S3 직접 업로드
+                        step_start = time.time()
+                        s3_key = f"fittings/{output_filename}"
+                        result_url = self.upload_to_s3(webp_buffer, s3_key)
+                        logger.info(f"[5/5] Uploaded to S3 ({time.time() - step_start:.2f}s)")
+                        
+                        logger.info(f"✅ Total fitting time: {time.time() - total_start:.2f}s")
+                        return result_url
             
             # No image in response
             logger.error("No image generated in response")

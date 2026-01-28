@@ -1,6 +1,6 @@
 package com.ssafy.refit.domain.user.entity;
 
-import com.ssafy.refit.domain.common.entity.Style;
+import com.ssafy.refit.domain.metadata.entity.Style;
 import jakarta.persistence.*;
 import lombok.*;
 
