@@ -65,11 +65,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# 애플리케이션 소스 복사
-COPY ./app /app/app
+# 데이터 파일만 복사 (소스코드는 볼륨 마운트로 처리)
+COPY ./data /app/data
+COPY ./docs /app/docs
+COPY ./prototype /app/prototype
 
-# 캐시 디렉토리 생성 (권한 설정)
-RUN mkdir -p /app/.cache/huggingface /app/.chroma \
+# ChromaDB 및 캐시 디렉토리 생성 (권한 설정)
+RUN mkdir -p /app/.cache/huggingface /app/chromadb_bgrm \
     && chmod -R 755 /app
 
 # 비루트 사용자 생성 (보안 강화)
@@ -83,7 +85,7 @@ EXPOSE 8082
 
 # 헬스체크 (FastAPI /health 엔드포인트)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:8082/health || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')" || exit 1
 
 # 실행 명령
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8082"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8082", "--reload"]

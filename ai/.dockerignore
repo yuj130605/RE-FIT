@@ -15,9 +15,9 @@ pip-wheel-metadata/
 .idea/
 
 # Build/Distribution
-data/
-docs/
-prototype/
+# app/ 폴더는 제외 (Docker Compose에서 볼륨 마운트로 처리)
+app/
+
 
 # OS
 .DS_Store
