@@ -1,5 +1,6 @@
 package com.ssafy.refit.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.refit.common.jwt.JwtAuthenticationFilter;
 import com.ssafy.refit.common.jwt.JwtTokenProvider;
 import com.ssafy.refit.common.oauth.CustomOAuth2UserService;
@@ -24,6 +25,7 @@ public class SecurityConfig {
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomOAuth2UserService customOAuth2UserService;
     private final OAuth2SuccessHandler oAuth2SuccessHandler;
+    private final ObjectMapper objectMapper;
 
     /**
      * 비밀번호 암호화 PasswordEncoder Bean
@@ -76,7 +78,7 @@ public class SecurityConfig {
                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                         .successHandler(oAuth2SuccessHandler)
                 )
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, objectMapper),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(form -> form.disable()) // 폼 로그인 비활성화
                 .httpBasic(basic -> basic.disable()); // HTTP Basic 인증 비활성화

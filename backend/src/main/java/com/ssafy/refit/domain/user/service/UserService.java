@@ -136,6 +136,41 @@ public class UserService {
     }
 
     /**
+     * Access Token 갱신
+     */
+    @Transactional(readOnly = true)
+    public TokenRefreshResponse refreshToken(String refreshToken) {
+        // Refresh Token 검증
+        if (!jwtTokenProvider.validateToken(refreshToken)) {
+            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+        }
+
+        // Refresh Token에서 사용자 ID 추출
+        String userId = jwtTokenProvider.getUserPk(refreshToken);
+
+        // Redis에 저장된 Refresh Token과 비교
+        if (!refreshTokenService.validateRefreshToken(userId, refreshToken)) {
+            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+        }
+
+        // 사용자 조회
+        User user = userRepository.findById(Integer.parseInt(userId))
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 새 Access Token 생성
+        String newAccessToken = jwtTokenProvider.createAccessToken(userId);
+
+        // 새 Refresh Token 생성 및 저장
+        String newRefreshToken = jwtTokenProvider.createRefreshToken(userId);
+        refreshTokenService.saveRefreshToken(userId, newRefreshToken);
+
+        return TokenRefreshResponse.builder()
+                .accessToken(newAccessToken)
+                .userId(user.getUserId())
+                .build();
+    }
+
+    /**
      * 이메일 사용 가능 여부 확인
      */
     @Transactional(readOnly = true)

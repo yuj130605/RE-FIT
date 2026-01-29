@@ -13,6 +13,7 @@ import com.ssafy.refit.domain.user.dto.LoginResponse;
 import com.ssafy.refit.domain.user.dto.ResetPasswordRequest;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
+import com.ssafy.refit.domain.user.dto.TokenRefreshResponse;
 import com.ssafy.refit.domain.user.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -77,6 +79,29 @@ public class AuthController {
         // Refresh Token 삭제
         userService.logout(userId);
         return ResponseEntity.ok("로그아웃되었습니다.");
+    }
+
+    /**
+     * Access Token 갱신
+     */
+    @PostMapping("token/refresh")
+    public ResponseEntity<TokenRefreshResponse> refresh(
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            HttpServletResponse httpResponse) {
+        
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            throw new IllegalArgumentException("Refresh token이 없습니다. 다시 로그인 해주세요.");
+        }
+        log.debug("Refresh Token: {}", refreshToken);
+
+        // Refresh Token 갱신
+        TokenRefreshResponse response = userService.refreshToken(refreshToken);
+        
+        // 새 Refresh Token을 HttpOnly Cookie로 설정
+        String newRefreshToken = refreshTokenService.getRefreshToken(String.valueOf(response.getUserId()));
+        refreshTokenService.setRefreshTokenCookie(httpResponse, newRefreshToken);
+        
+        return ResponseEntity.ok(response);
     }
 
     /**
