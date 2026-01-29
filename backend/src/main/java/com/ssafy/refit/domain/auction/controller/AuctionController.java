@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  * 경매 관련 API 컨트롤러
  */
 @RestController
-@RequestMapping("/api/auction")
+@RequestMapping("/api/auctions")
 @RequiredArgsConstructor
 public class AuctionController {
 

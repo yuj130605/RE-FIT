@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/fitting")
+@RequestMapping("/api/fittings")
 public class FittingController {
 
     private final FittingService fittingService;

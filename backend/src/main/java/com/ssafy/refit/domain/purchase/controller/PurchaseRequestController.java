@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/purchase-request")
+@RequestMapping("/api/purchase-requests")
 @RequiredArgsConstructor
 public class PurchaseRequestController {
 
