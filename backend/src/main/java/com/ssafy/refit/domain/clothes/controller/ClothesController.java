@@ -131,7 +131,7 @@ public class ClothesController {
      * @param styleIds      스타일 ID 목록
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
-     * @param myPost        내 게시물 여부
+     * @param myClothes        내 게시물 여부
      * @param page          페이지 번호
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)
@@ -145,7 +145,7 @@ public class ClothesController {
             @RequestParam(required = false) List<Integer> styleIds,
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
-            @RequestParam(defaultValue = "false") boolean myPost,
+            @RequestParam(defaultValue = "false") boolean myClothes,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
@@ -154,7 +154,7 @@ public class ClothesController {
         PageResponse<ClothesFindAllResponse.ClothesItemResponse> response = clothesService
                 .findAllClothes(
                         keyword, majorCategory, subCategory, styleIds,
-                        minPrice, maxPrice, myPost, pageable, getUserIdOptional(userId));
+                        minPrice, maxPrice, myClothes, pageable, getUserIdOptional(userId));
 
         return ResponseEntity.ok(response);
     }

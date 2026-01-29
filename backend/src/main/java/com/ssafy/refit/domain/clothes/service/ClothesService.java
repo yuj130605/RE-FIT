@@ -254,62 +254,40 @@ public class ClothesService {
         }
 
         public PageResponse<ClothesFindAllResponse.ClothesItemResponse> findAllClothes(
-                        String keyword,
-                        Integer majorCategory,
-                        Integer subCategory,
-                        List<Integer> styleIds,
-                        Integer minPrice,
-                        Integer maxPrice,
-                        boolean myClothes,
-                        Pageable pageable,
-                        Integer userId
-
+                String keyword,
+                Integer majorCategory,
+                Integer subCategory,
+                List<Integer> styleIds,
+                Integer minPrice,
+                Integer maxPrice,
+                boolean myClothes,
+                Pageable pageable,
+                Integer userId
         ) {
                 Specification<Clothes> spec = ClothesSpecification.searchPublicClothes(
-                                keyword, majorCategory, subCategory, styleIds,
-                                minPrice, maxPrice,
-                                myClothes, userId);
+                        keyword, majorCategory, subCategory, styleIds,
+                        minPrice, maxPrice,
+                        myClothes, userId
+                );
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
-                Page<ClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage.map(this::toClothesItem);
+                Page<ClothesFindAllResponse.ClothesItemResponse> itemPage =
+                        clothesPage.map(this::toClothesItem);
 
                 return PageResponse.of(itemPage);
         }
 
         /**
-         * 의류 엔티티를 전체 조회 응답용 DTO로 변환합니다.
-         *
-         * @param clothes 변환할 의류 엔티티
-         * @return 조회용 의류 아이템 DTO
+         * 의류 엔티티를 목록 조회 응답용 DTO로 변환합니다.
          */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
-
-                List<String> styles = clothesStyleRepository.findByClothes_ClothesId(clothes.getClothesId()).stream()
-                                .map(cs -> cs.getStyle().getStyle())
-                                .toList();
-
                 return ClothesFindAllResponse.ClothesItemResponse.builder()
-                                .clothesId(clothes.getClothesId())
-                                .imageUrl(clothes.getImageUrl())
-                                .category(
-                                                ClothesFindAllResponse.CategoryResponse.builder()
-                                                                .majorCategory(
-                                                                                clothes.getCategory()
-                                                                                                .getParent() != null
-                                                                                                                ? clothes.getCategory()
-                                                                                                                                .getParent()
-                                                                                                                                .getCategory()
-                                                                                                                : null)
-                                                                .subCategory(clothes.getCategory().getCategory())
-                                                                .build())
-                                .size(clothes.getSize())
-                                .productName(clothes.getProductName())
-                                .purchasePrice(clothes.getPurchasePrice())
-                                .style(styles)
-                                .purchasedAt(clothes.getPurchasedAt())
-                                .build();
+                        .clothesId(clothes.getClothesId())
+                        .imageUrl(clothes.getImageUrl())
+                        .build();
         }
+
 
         public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findAllMyClothes(
                         Integer userId, Pageable pageable) {
