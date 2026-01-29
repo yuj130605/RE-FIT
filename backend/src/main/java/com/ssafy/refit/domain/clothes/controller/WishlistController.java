@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
  * 관심 매물(Wishlist) 관련 API 요청을 처리하는 컨트롤러 클래스입니다.
  */
 @RestController
-@RequestMapping("/api/wishlist")
+@RequestMapping("/api/wishlists")
 @RequiredArgsConstructor
 public class WishlistController {
 
