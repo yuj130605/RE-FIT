@@ -17,7 +17,7 @@ spring:
       enabled: true
       # 빌드 출력물 및 정적 리소스 제외
       exclude: "**/build/**,**/gradle/**,**/.gradle/**,**/out/**"
-        # 오직 소스 코드 수정만 재시작 트리거가 되도록 설정
+        # 오직 소스 코드 수정만 재시작 트리거가 되도록
       additional-paths: "src/main/java"
     livereload:
       enabled: true
@@ -77,11 +77,6 @@ logging:
 
 jwt:
   secret: ${JWT_SECRET}
-
-app:
-  upload-dir:
-  s3:
-    enabled: true
 
 ai:
   server:
