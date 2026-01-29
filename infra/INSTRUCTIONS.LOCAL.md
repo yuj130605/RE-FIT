@@ -18,13 +18,13 @@ Docker Compose를 사용한 **로컬 개발 환경** 실행 가이드입니다.
 #### 방법 0: 전체실행
 ```bash
 cd infra
-docker compose -f docker compose.local.yml -p refit  --env-file ./env/.env.local up -d
+docker compose -f docker-compose.local.yml -p refit  --env-file ./env/.env.local up -d
 ```
 #### 방법 1: MySQL + Redis만 실행 (권장)
 
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up -d mysql redis
+docker compose -f docker-compose.local.yml up -d mysql redis
 ```
 
 이렇게 하면:
@@ -36,14 +36,14 @@ docker compose -f docker compose.local.yml up -d mysql redis
 **Frontend만 실행:**
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up -d frontend
+docker compose -f docker-compose.local.yml up -d frontend
 ```
 - `http://localhost:8083` 접근 가능
 
 **Backend만 실행:**
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up -d backend
+docker compose -f docker-compose.local.yml up -d backend
 ```
 > ⚠️ Backend는 MySQL과 Redis에 의존하므로, 이 명령어를 실행하면 MySQL과 Redis도 함께 시작됩니다.
 - `http://localhost:8081` 접근 가능
@@ -51,37 +51,37 @@ docker compose -f docker compose.local.yml up -d backend
 **AI 서비스만 실행:**
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up -d ai
+docker compose -f docker-compose.local.yml up -d ai
 ```
 - `http://localhost:8082` 접근 가능
 
 **Nginx + 전체 스택 실행:**
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up -d nginx
+docker compose -f docker-compose.local.yml up -d nginx
 ```
 > ⚠️ Nginx는 Backend, AI, Frontend에 의존하므로, 이 명령어를 실행하면 모든 서비스가 시작됩니다.
 - `http://localhost:81` 접근 가능
 
 **컨테이너 상태 확인:**
 ```bash
-docker compose -f docker compose.local.yml ps
+docker compose -f docker-compose.local.yml ps
 ```
 
 **로그 확인:**
 ```bash
 # 전체 로그
-docker compose -f docker compose.local.yml logs -f
+docker compose -f docker-compose.local.yml logs -f
 
 # 특정 서비스 로그
-docker compose -f docker compose.local.yml logs -f frontend
-docker compose -f docker compose.local.yml logs -f backend
+docker compose -f docker-compose.local.yml logs -f frontend
+docker compose -f docker-compose.local.yml logs -f backend
 ```
 
 **개별 컨테이너 중지:**
 ```bash
-docker compose -f docker compose.local.yml stop frontend
-docker compose -f docker compose.local.yml stop backend
+docker compose -f docker-compose.local.yml stop frontend
+docker compose -f docker-compose.local.yml stop backend
 ```
 
 ### 1-2. IntelliJ에서 Backend 실행
@@ -109,7 +109,7 @@ docker compose -f docker-compose.local.yml -p refit up -d
 
 ```bash
 cd infra
-docker compose -f docker compose.local.yml up --build
+docker compose -f docker-compose.local.yml up --build
 ```
 
 **실행되는 서비스:**
