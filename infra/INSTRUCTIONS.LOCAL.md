@@ -98,7 +98,7 @@ docker compose -f docker-compose.local.yml -p refit down -v
 ```
 
 ```bash
-docker compose -f docker-compose.local.yml -p refit up -d --build
+docker compose -f docker-compose.local.yml -p refit up -d
 ```
 
 ---
