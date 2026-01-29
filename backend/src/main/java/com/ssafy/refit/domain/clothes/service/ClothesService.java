@@ -66,7 +66,7 @@ public interface ClothesService {
      * @param clothesId 의류 ID
      * @return 의류 상세 정보 응답
      */
-    ClothesDetailResponse findClothesDetail(Integer clothesId);
+    ClothesDetailResponse findClothesDetail(Integer clothesId, Integer userId);
 
     /**
      * 의류를 삭제합니다.
