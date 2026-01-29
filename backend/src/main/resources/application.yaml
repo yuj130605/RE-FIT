@@ -5,13 +5,13 @@ server:
 
 frontend:
   server:
-    service: ${FRONTEND_SERVICE:localhost}
+    url: ${FRONTEND_SERVICE:localhost}
     port: ${FRONTEND_SERVER_PORT:5173}
 
 ai:
   server:
-    service: ${AI_SERVER_PORT:localhost}
-    port: ${AI_SERVER_PORT:8000}
+    url: ${AI_SERVICE:localhost}
+    port: ${AI_SERVER_PORT:8082}
 
 spring:
   flyway:

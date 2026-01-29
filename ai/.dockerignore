@@ -15,9 +15,9 @@ pip-wheel-metadata/
 .idea/
 
 # Build/Distribution
-#data/ 폴더는 AI 서비스 실행에 필요하므로 포함
-#docs/
-#prototype/
+# app/ 폴더는 제외 (Docker Compose에서 볼륨 마운트로 처리)
+app/
+
 
 # OS
 .DS_Store
