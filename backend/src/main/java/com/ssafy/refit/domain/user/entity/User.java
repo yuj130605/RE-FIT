@@ -49,7 +49,7 @@ public class User {
 
     @Column(name = "avatar_url", nullable = false, length = 2048)
     @Builder.Default
-    private String avatarUrl = "(**default_url**)";
+    private String avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
@@ -112,15 +112,26 @@ public class User {
     }
 
     /**
-     * 아바타를 성별에 따른 기본값으로 리셋
+     * 아바타를 성별, 체형에 따른 기본값으로 리셋
+     * URL 형식: {gender}{bodyTypeId}.png
+     * 예: M1.png, W3.png (F → W로 변환)
      */
     public void resetAvatarToDefault() {
-        if (this.gender == Gender.M) {
-            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
-        } else if (this.gender == Gender.F) {
-            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/W2.png";
-        } else {
-            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
+        // 성별에 따른 코드 변환: M → M, F → W
+        String genderCode = "M"; // 기본값
+        if (this.gender != null) {
+            genderCode = this.gender == Gender.F ? "W" : "M";
         }
+        
+        // 체형ID가 null이면 2(보통 체형)를 기본값으로 사용
+        Short bodyTypeId = this.bodyType != null ? this.bodyType.getBodyTypeId() : 2;
+        
+        // URL 생성: {gender}{bodyTypeId}.png
+        String filename = genderCode + bodyTypeId + ".png";
+        this.avatarUrl = String.format(
+            "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/%s", 
+            filename
+        );
     }
+
 }
