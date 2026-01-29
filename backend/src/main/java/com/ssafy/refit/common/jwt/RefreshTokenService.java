@@ -1,5 +1,7 @@
 package com.ssafy.refit.common.jwt;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,5 +62,20 @@ public class RefreshTokenService {
     public boolean validateRefreshToken(String userPk, String refreshToken) {
         String storedToken = getRefreshToken(userPk);
         return storedToken != null && storedToken.equals(refreshToken);
+    }
+
+    /**
+     * Refresh Token을 HttpOnly Cookie로 설정
+     * @param response HttpServletResponse
+     * @param refreshToken Refresh Token
+     */
+    public void setRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
+        Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
+        refreshCookie.setHttpOnly(true);
+        refreshCookie.setSecure(false);  // http는 false, https는 true
+        refreshCookie.setPath("/");
+        refreshCookie.setMaxAge((int) (refreshTokenValidTime / 1000));  // 초 단위
+        response.addCookie(refreshCookie);
+        log.debug("Refresh Token Cookie 설정 완료");
     }
 }

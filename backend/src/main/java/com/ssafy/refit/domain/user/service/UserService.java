@@ -98,20 +98,33 @@ public class UserService {
         }
 
         // JWT 토큰 생성
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()));
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()));
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()), user.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()), user.getRole().name());
 
         // Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(user.getUserId()), refreshToken);
 
+        // 프로필 완성도 체크
+        boolean needsOnboarding = isProfileIncomplete(user);
+
         // 응답 DTO 반환
         return LoginResponse.builder()
                 .accessToken(accessToken)
-                .refreshToken(refreshToken)
                 .userId(user.getUserId())
                 .email(user.getEmail())
                 .nickname(user.getNickname())
+                .needsOnboarding(needsOnboarding)
                 .build();
+    }
+
+    /**
+     * 프로필 완성도 체크 (성별, 키, 몸무게, 체형)
+     */
+    private boolean isProfileIncomplete(User user) {
+        return user.getGender() == null
+                || user.getHeight() == null
+                || user.getWeight() == null
+                || user.getBodyType() == null;
     }
 
     /**
@@ -120,6 +133,41 @@ public class UserService {
     public void logout(String userId) {
         // Refresh Token 삭제
         refreshTokenService.deleteRefreshToken(userId);
+    }
+
+    /**
+     * Access Token 갱신
+     */
+    @Transactional(readOnly = true)
+    public TokenRefreshResponse refreshToken(String refreshToken) {
+        // Refresh Token 검증
+        if (!jwtTokenProvider.validateToken(refreshToken)) {
+            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+        }
+
+        // Refresh Token에서 사용자 ID 추출
+        String userId = jwtTokenProvider.getUserPk(refreshToken);
+
+        // Redis에 저장된 Refresh Token과 비교
+        if (!refreshTokenService.validateRefreshToken(userId, refreshToken)) {
+            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+        }
+
+        // 사용자 조회
+        User user = userRepository.findById(Integer.parseInt(userId))
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 새 Access Token 생성
+        String newAccessToken = jwtTokenProvider.createAccessToken(userId, user.getRole().name());
+
+        // 새 Refresh Token 생성 및 저장
+        String newRefreshToken = jwtTokenProvider.createRefreshToken(userId, user.getRole().name());
+        refreshTokenService.saveRefreshToken(userId, newRefreshToken);
+
+        return TokenRefreshResponse.builder()
+                .accessToken(newAccessToken)
+                .userId(user.getUserId())
+                .build();
     }
 
     /**
@@ -403,17 +451,9 @@ public class UserService {
         }
 
         // 프로필 정보 검증 (아바타 생성에 필요한 필수 정보)
-        if (user.getGender() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 성별 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getHeight() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 키 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getWeight() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 몸무게 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getBodyType() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 체형 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        if (user.getGender() == null || user.getHeight() == null 
+                || user.getWeight() == null || user.getBodyType() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 프로필 정보(성별, 키, 몸무게, 체형)가 필요합니다.");
         }
 
         // 아바타 생성 요청 - 비동기

@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 public class LoginResponse {
 
     private String accessToken;
-    private String refreshToken;
     private Integer userId;
     private String email;
     private String nickname;
+    private boolean needsOnboarding;  // 프로필(키, 몸무게, 성별, 체형정보) 미완성 여부
 }

@@ -32,21 +32,22 @@ public class JwtTokenProvider {
     }
 
     // Access Token 생성
-    public String createAccessToken(String userPk) {
-        return createToken(userPk, accessTokenValidTime, "access");
+    public String createAccessToken(String userPk, String role) {
+        return createToken(userPk, role, accessTokenValidTime, "access");
     }
 
     // Refresh Token 생성
-    public String createRefreshToken(String userPk) {
-        return createToken(userPk, refreshTokenValidTime, "refresh");
+    public String createRefreshToken(String userPk, String role) {
+        return createToken(userPk, role, refreshTokenValidTime, "refresh");
     }
 
     // 토큰 생성
-    private String createToken(String userPk, long validTime, String tokenType) {
+    private String createToken(String userPk, String role, long validTime, String tokenType) {
         Date now = new Date();
         String token = Jwts.builder()
                 .setSubject(userPk) // id
                 .claim("type", tokenType) // 토큰 타입 구분
+                .claim("role", role) // 사용자 권한
                 .setIssuedAt(now)
                 .setExpiration(new Date(now.getTime() + validTime))
                 // HS256 (대칭키) - 같은 서버에서 생성과 검사를 하므로
@@ -82,6 +83,16 @@ public class JwtTokenProvider {
     public String getTokenType(String token) {
         return Jwts.parserBuilder().setSigningKey(key).build()
                 .parseClaimsJws(token).getBody().get("type", String.class);
+    }
+
+    /**
+     * 토큰에서 권한 추출
+     * @param token JWT 토큰
+     * @return 사용자 권한 ("USER" / "ADMIN")
+     */
+    public String getRole(String token) {
+        return Jwts.parserBuilder().setSigningKey(key).build()
+                .parseClaimsJws(token).getBody().get("role", String.class);
     }
 
     /**

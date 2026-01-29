@@ -70,25 +70,27 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         User dbUser = optionalUser.get();
 
         // JWT 토큰 생성 (Access Token, Refresh Token)
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()));
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()));
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
 
         // Redis에 Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(dbUser.getUserId()), refreshToken);
 
         // Refresh Token을 HttpOnly 쿠키에 설정
-        Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setSecure(false); // 로컬 개발(http)에서는 false, 배포(https) 시 true로 변경 필요
-        refreshCookie.setPath("/");
-        refreshCookie.setMaxAge(refreshTokenValidTime);
-        response.addCookie(refreshCookie);
+        refreshTokenService.setRefreshTokenCookie(response, refreshToken);
 
-        // 프론트엔드로 리다이렉트 (Access Token만 쿼리 파라미터로 전달)
+        // 프로필 완성도 체크
+        boolean needsOnboarding = dbUser.getGender() == null
+                || dbUser.getHeight() == null
+                || dbUser.getWeight() == null
+                || dbUser.getBodyType() == null;
+
+        // Fragment(#)를 사용하여 토큰이 서버 로그에 남지 않도록 함
         String redirectURL = String.format("%s:%s/oauth/callback", frontServerUrl, frontServerPort);
-        String targetUrl = UriComponentsBuilder.fromUriString(redirectURL)
-                .queryParam("accessToken", accessToken)
-                .build().toUriString();
+        String targetUrl = redirectURL + "#" +
+                "accessToken=" + accessToken +
+                "&userId=" + dbUser.getUserId() +
+                "&needsOnboarding=" + needsOnboarding;
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
