@@ -25,8 +25,8 @@ class Settings(BaseSettings):
     RMBG_MODEL_NAME: str = "briaai/RMBG-1.4"
     CLIP_MODEL_NAME: str = "patrickjohncyh/fashion-clip"
     
-    # GPU 설정
-    DEVICE: str = "cuda"
+    # Device 설정 (EC2 환경: cpu)
+    DEVICE: str = "cpu"
 
     # Gemini API 설정
     GEMINI_API_KEY: str = ""
