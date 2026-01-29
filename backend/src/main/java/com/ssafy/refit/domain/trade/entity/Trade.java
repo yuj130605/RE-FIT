@@ -73,7 +73,7 @@ public class Trade {
     public void confirmBuyer() {
         this.buyerConfirm = true;
     }
-
+    
     public void cancelTrade() {
         this.status = TradeStatus.CANCELED;
     }

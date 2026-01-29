@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.auction.dto;
+package com.ssafy.refit.domain.purchase.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.Future;
@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AuctionAcceptDto {
+public class PurchaseRequestAcceptDto {
 
     /**
      * 경매 시작 여부
