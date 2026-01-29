@@ -28,6 +28,11 @@ spring:
   application:
     name: refit
 
+  servlet:
+    multipart:
+      max-file-size: 10MB # 개별 파일 최대 크기
+      max-request-size: 10MB # 전체 요청 최대 크기
+
   web:
     resources:
       add-mappings: true

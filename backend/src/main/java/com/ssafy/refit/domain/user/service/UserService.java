@@ -48,6 +48,7 @@ public class UserService {
     private final UserPreferenceStyleRepository userPreferenceStyleRepository;
     private final StyleRepository styleRepository;
     private final TradeRepository tradeRepository;
+    private final AvatarService avatarService;
 
     /**
      * 일반 회원가입
@@ -377,6 +378,68 @@ public class UserService {
                 .userId(user.getUserId())
                 .avatarUrl(user.getAvatarUrl())
                 .build();
+    }
+
+    /**
+     * 사용자 아바타 업데이트
+     * - 비동기로 AI 서버에 아바타 생성 요청
+     * @param userId 업데이트할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     * @param image 아바타 이미지 파일
+     */
+    public void updateAvatar(Integer userId, String tokenUserId, org.springframework.web.multipart.MultipartFile image) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 아바타만 업데이트할 수 있습니다.");
+        }
+
+        // 사용자 정보 조회
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 이미지 파일 검증
+        if (image == null || image.isEmpty()) {
+            throw new IllegalArgumentException("이미지 파일은 필수입니다.");
+        }
+
+        // 프로필 정보 검증 (아바타 생성에 필요한 필수 정보)
+        if (user.getGender() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 성별 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        }
+        if (user.getHeight() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 키 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        }
+        if (user.getWeight() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 몸무게 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        }
+        if (user.getBodyType() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 체형 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        }
+
+        // 아바타 생성 요청 - 비동기
+        avatarService.updateAvatarAsync(user, image);
+    }
+
+    /**
+     * 사용자 아바타 삭제 (기본값으로 리셋)
+     * - 성별에 따른 기본 아바타로 변경
+     * @param userId 삭제할 사용자 ID
+     * @param tokenUserId 토큰에 저장된 사용자 ID
+     */
+    @Transactional
+    public void deleteAvatar(Integer userId, String tokenUserId) {
+        // 본인 확인
+        if (!userId.equals(Integer.parseInt(tokenUserId))) {
+            throw new IllegalArgumentException("본인의 아바타만 삭제할 수 있습니다.");
+        }
+
+        // 사용자 정보 조회
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 기본 아바타로 리셋
+        user.resetAvatarToDefault();
+        userRepository.save(user);
     }
 
     /**

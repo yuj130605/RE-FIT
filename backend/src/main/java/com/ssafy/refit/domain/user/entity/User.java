@@ -101,4 +101,27 @@ public class User {
         this.provider = provider;
         this.providerId = providerId;
     }
+
+    /**
+     * 아바타 이미지 업데이트
+     */
+    public void updateAvatarImg(String avatarUrl) {
+        if (avatarUrl != null && !avatarUrl.isBlank()) {
+            this.avatarUrl = avatarUrl;
+        }
+    }
+
+    /**
+     * 아바타를 성별에 따른 기본값으로 리셋
+     */
+    public void resetAvatarToDefault() {
+        //TODO: 기본 이미지 url로 교체 필요
+        if (this.gender == Gender.M) {
+            this.avatarUrl = "https://example.com/default-male-avatar.png";
+        } else if (this.gender == Gender.F) {
+            this.avatarUrl = "https://example.com/default-female-avatar.png";
+        } else {
+            this.avatarUrl = "https://example.com/default-avatar.png";
+        }
+    }
 }

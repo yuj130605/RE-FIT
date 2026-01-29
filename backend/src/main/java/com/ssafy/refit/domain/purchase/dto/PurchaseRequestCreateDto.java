@@ -1,4 +1,4 @@
-package com.ssafy.refit.domain.auction.dto;
+package com.ssafy.refit.domain.purchase.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -9,13 +9,12 @@ import lombok.NoArgsConstructor;
 
 /**
  * 구매 요청 생성 DTO
- * 사용자가 공개된 옷에 대해 구매 제안을 보낼 때 사용
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PurchaseRequestDto {
+public class PurchaseRequestCreateDto {
 
     /**
      * 제안 가격
