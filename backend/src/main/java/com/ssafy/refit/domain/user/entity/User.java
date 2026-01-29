@@ -101,4 +101,26 @@ public class User {
         this.provider = provider;
         this.providerId = providerId;
     }
+
+    /**
+     * 아바타 이미지 업데이트
+     */
+    public void updateAvatarImg(String avatarUrl) {
+        if (avatarUrl != null && !avatarUrl.isBlank()) {
+            this.avatarUrl = avatarUrl;
+        }
+    }
+
+    /**
+     * 아바타를 성별에 따른 기본값으로 리셋
+     */
+    public void resetAvatarToDefault() {
+        if (this.gender == Gender.M) {
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
+        } else if (this.gender == Gender.F) {
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/W2.png";
+        } else {
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
+        }
+    }
 }

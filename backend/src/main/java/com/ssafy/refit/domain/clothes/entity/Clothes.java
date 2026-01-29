@@ -122,4 +122,21 @@ public class Clothes {
     public void changeVisibility(boolean isPrivate) {
         this.isPrivate = isPrivate;
     }
+
+    /**
+     * 관심 매물 등록 수를 증가시킵니다.
+     */
+    public void increaseWishlistCount() {
+        this.wishlistCount++;
+    }
+
+    /**
+     * 관심 매물 등록 수를 감소시킵니다.
+     * 0 미만으로 내려가지 않도록 합니다.
+     */
+    public void decreaseWishlistCount() {
+        if (this.wishlistCount > 0) {
+            this.wishlistCount--;
+        }
+    }
 }
