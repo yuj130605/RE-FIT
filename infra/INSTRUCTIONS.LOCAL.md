@@ -18,13 +18,13 @@ Docker Compose를 사용한 **로컬 개발 환경** 실행 가이드입니다.
 #### 방법 0: 전체실행
 ```bash
 cd infra
-docker compose -f docker-compose.local.yml -p refit  --env-file ./env/.env.local up -d
+docker compose -f docker compose.local.yml -p refit  --env-file ./env/.env.local up -d
 ```
 #### 방법 1: MySQL + Redis만 실행 (권장)
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d mysql redis
+docker compose -f docker compose.local.yml up -d mysql redis
 ```
 
 이렇게 하면:
@@ -36,14 +36,14 @@ docker-compose -f docker-compose.local.yml up -d mysql redis
 **Frontend만 실행:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d frontend
+docker compose -f docker compose.local.yml up -d frontend
 ```
 - `http://localhost:8083` 접근 가능
 
 **Backend만 실행:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d backend
+docker compose -f docker compose.local.yml up -d backend
 ```
 > ⚠️ Backend는 MySQL과 Redis에 의존하므로, 이 명령어를 실행하면 MySQL과 Redis도 함께 시작됩니다.
 - `http://localhost:8081` 접근 가능
@@ -51,37 +51,37 @@ docker-compose -f docker-compose.local.yml up -d backend
 **AI 서비스만 실행:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d ai
+docker compose -f docker compose.local.yml up -d ai
 ```
 - `http://localhost:8082` 접근 가능
 
 **Nginx + 전체 스택 실행:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d nginx
+docker compose -f docker compose.local.yml up -d nginx
 ```
 > ⚠️ Nginx는 Backend, AI, Frontend에 의존하므로, 이 명령어를 실행하면 모든 서비스가 시작됩니다.
 - `http://localhost:81` 접근 가능
 
 **컨테이너 상태 확인:**
 ```bash
-docker-compose -f docker-compose.local.yml ps
+docker compose -f docker compose.local.yml ps
 ```
 
 **로그 확인:**
 ```bash
 # 전체 로그
-docker-compose -f docker-compose.local.yml logs -f
+docker compose -f docker compose.local.yml logs -f
 
 # 특정 서비스 로그
-docker-compose -f docker-compose.local.yml logs -f frontend
-docker-compose -f docker-compose.local.yml logs -f backend
+docker compose -f docker compose.local.yml logs -f frontend
+docker compose -f docker compose.local.yml logs -f backend
 ```
 
 **개별 컨테이너 중지:**
 ```bash
-docker-compose -f docker-compose.local.yml stop frontend
-docker-compose -f docker-compose.local.yml stop backend
+docker compose -f docker compose.local.yml stop frontend
+docker compose -f docker compose.local.yml stop backend
 ```
 
 ### 1-2. IntelliJ에서 Backend 실행
@@ -94,11 +94,11 @@ docker-compose -f docker-compose.local.yml stop backend
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml -p refit down -v
+docker compose -f docker-compose.local.yml -p refit down -v
 ```
 
 ```bash
-docker-compose -f docker-compose.local.yml -p refit up -d --build
+docker compose -f docker-compose.local.yml -p refit up -d --build
 ```
 
 ---
@@ -109,7 +109,7 @@ docker-compose -f docker-compose.local.yml -p refit up -d --build
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up --build
+docker compose -f docker compose.local.yml up --build
 ```
 
 **실행되는 서비스:**
@@ -124,31 +124,31 @@ docker-compose -f docker-compose.local.yml up --build
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d --build
+docker compose -f docker-compose.local.yml up -d --build
 ```
 
 ### 2-3. 로그 확인
 
 ```bash
 # 전체 로그
-docker-compose -f docker-compose.local.yml logs -f
+docker compose -f docker-compose.local.yml logs -f
 
 # 특정 서비스 로그
-docker-compose -f docker-compose.local.yml logs -f backend
+docker compose -f docker-compose.local.yml logs -f backend
 ```
 
 ### 2-4. 서비스 중지
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml down
+docker compose -f docker-compose.local.yml down
 ```
 
 ### 2-5. 볼륨까지 삭제 (DB 초기화)
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml down -v
+docker compose -f docker-compose.local.yml down -v
 ```
 
 ---
@@ -159,12 +159,12 @@ docker-compose -f docker-compose.local.yml down -v
 
 **✅ 전부 Docker로 실행하고 코드만 수정하면 됩니다!**
 
-| 작업 | 명령어 | 설명 |
-|------|--------|------|
-| **Frontend 코드 변경** | 없음 | 저장하면 자동 반영 ✨ |
-| **AI 코드 변경** | `docker-compose -f docker-compose.local.yml restart ai` | 재시작으로 즉시 반영 |
-| **Backend 코드 변경** | `docker-compose -f docker-compose.local.yml restart backend` | 재시작으로 즉시 반영 |
-| **의존성 변경** | `docker-compose -f docker-compose.local.yml build --no-cache [서비스명]` | 재빌드 필요 |
+| 작업 | 명령어                                                                  | 설명 |
+|------|----------------------------------------------------------------------|------|
+| **Frontend 코드 변경** | 없음                                                                   | 저장하면 자동 반영 ✨ |
+| **AI 코드 변경** | `docker compose -f docker-compose.local.yml restart ai`              | 재시작으로 즉시 반영 |
+| **Backend 코드 변경** | `docker compose -f docker-compose.local.yml restart backend`         | 재시작으로 즉시 반영 |
+| **의존성 변경** | `docker compose -f docker-compose.local.yml build --no-cache [서비스명]` | 재빌드 필요 |
 
 > **💡 핵심**: 소스코드만 변경할 때는 `--build` 재빌드가 **불필요**합니다!
 
@@ -191,7 +191,7 @@ docker-compose -f docker-compose.local.yml down -v
 
 **로그 확인:**
 ```bash
-docker-compose -f docker-compose.local.yml logs -f frontend
+docker compose -f docker-compose.local.yml logs -f frontend
 ```
 
 ### 3-2. AI 소스코드 변경
@@ -200,14 +200,14 @@ docker-compose -f docker-compose.local.yml logs -f frontend
 ```bash
 cd infra
 # AI 컨테이너 재시작으로 변경사항 반영
-docker-compose -f docker-compose.local.yml restart ai
+docker compose -f docker-compose.local.yml restart ai
 ```
 
 > **참고**: AI 서비스는 `--reload` 옵션이 활성화되어 있어 자동 재시작될 수 있지만, 확실한 반영을 위해 수동 재시작 권장
 
 **로그 확인:**
 ```bash
-docker-compose -f docker-compose.local.yml logs -f ai
+docker compose -f docker-compose.local.yml logs -f ai
 ```
 
 ### 3-3. Backend 소스코드 변경
@@ -218,21 +218,21 @@ docker-compose -f docker-compose.local.yml logs -f ai
 ```bash
 cd infra
 # Backend 컨테이너 재시작으로 변경사항 반영
-docker-compose -f docker-compose.local.yml restart backend
+docker compose -f docker-compose.local.yml restart backend
 ```
 
 > **참고**: Spring Boot DevTools가 설정되어 있어 클래스 변경 시 자동 재시작될 수 있지만, 확실한 반영을 위해 수동 재시작 권장
 
 **로그 확인:**
 ```bash
-docker-compose -f docker-compose.local.yml logs -f backend
+docker compose -f docker-compose.local.yml logs -f backend
 ```
 
 **IntelliJ에서 직접 실행하는 경우 (선택):**
 ```bash
 # MySQL/Redis만 Docker로 실행
 cd infra
-docker-compose -f docker-compose.local.yml up -d mysql redis
+docker compose -f docker-compose.local.yml up -d mysql redis
 
 # IntelliJ에서 RefitApplication 실행
 # → 코드 수정 시 즉시 반영 (Spring DevTools 활용)
@@ -245,24 +245,24 @@ docker-compose -f docker-compose.local.yml up -d mysql redis
 ```bash
 cd infra
 # node_modules는 이미 볼륨으로 분리되어 있으므로 재빌드 필요
-docker-compose -f docker-compose.local.yml build --no-cache frontend
-docker-compose -f docker-compose.local.yml up -d frontend
+docker compose -f docker-compose.local.yml build --no-cache frontend
+docker compose -f docker-compose.local.yml up -d frontend
 ```
 
 **Backend (build.gradle 변경):**
 ```bash
 cd infra
 # Gradle 캐시는 유지되지만 의존성 변경은 재빌드 필요
-docker-compose -f docker-compose.local.yml build --no-cache backend
-docker-compose -f docker-compose.local.yml up -d backend
+docker compose -f docker-compose.local.yml build --no-cache backend
+docker compose -f docker-compose.local.yml up -d backend
 ```
 
 **AI (requirements.txt 변경):**
 ```bash
 cd infra
 # Python 패키지는 이미지에 포함되므로 재빌드 필요
-docker-compose -f docker-compose.local.yml build --no-cache ai
-docker-compose -f docker-compose.local.yml up -d ai
+docker compose -f docker-compose.local.yml build --no-cache ai
+docker compose -f docker-compose.local.yml up -d ai
 ```
 
 ### 3-5. 전체 재빌드
@@ -270,14 +270,14 @@ docker-compose -f docker-compose.local.yml up -d ai
 **모든 서비스 재빌드:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml up -d --build
+docker compose -f docker-compose.local.yml up -d --build
 ```
 
 **완전 초기화 후 재빌드:**
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml down -v
-docker-compose -f docker-compose.local.yml up -d --build
+docker compose -f docker-compose.local.yml down -v
+docker compose -f docker-compose.local.yml up -d --build
 ```
 
 ---
@@ -309,11 +309,11 @@ docker-compose -f docker-compose.local.yml up -d --build
 **해결 방법:**
 ```bash
 # 캐시 없이 다시 빌드
-docker-compose -p refit -f docker-compose.local.yml build --no-cache
+docker compose -p refit -f docker-compose.local.yml build --no-cache
 
 # 이미지 삭제 후 재빌드
-docker-compose -p refit -f docker-compose.local.yml down --rmi all
-docker-compose -p refit -f docker-compose.local.yml up --build
+docker compose -p refit -f docker-compose.local.yml down --rmi all
+docker compose -p refit -f docker-compose.local.yml up --build
 ```
 
 ---
