@@ -65,6 +65,50 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     }
 
     @Override
+    public String[] uploadWithThumbnail(byte[] mainBytes, byte[] thumbnailBytes, String pathPrefix, String ext) {
+        try {
+            // 공통 파일명 생성 (UUID)
+            String baseFilename = UUID.randomUUID().toString();
+            String mainFilename = baseFilename + "." + ext;
+            String thumbnailFilename = baseFilename + "_thumbnail." + ext;
+
+            // S3 키 생성
+            String mainKey = pathPrefix + "/" + mainFilename;
+            String thumbnailKey = pathPrefix + "/" + thumbnailFilename;
+
+            // 원본 이미지 업로드
+            PutObjectRequest mainRequest = PutObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(mainKey)
+                    .contentType(getContentType(ext))
+                    .build();
+            s3Client.putObject(mainRequest, RequestBody.fromBytes(mainBytes));
+
+            // 썸네일 이미지 업로드
+            PutObjectRequest thumbnailRequest = PutObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(thumbnailKey)
+                    .contentType(getContentType(ext))
+                    .build();
+            s3Client.putObject(thumbnailRequest, RequestBody.fromBytes(thumbnailBytes));
+
+            // URL 생성
+            String baseUrl;
+            if (cloudFrontDomain != null && !cloudFrontDomain.isBlank()) {
+                baseUrl = "https://" + cloudFrontDomain + "/";
+            } else {
+                baseUrl = "https://" + bucketName + ".s3.ap-northeast-2.amazonaws.com/";
+            }
+
+            return new String[] { baseUrl + mainKey, baseUrl + thumbnailKey };
+
+        } catch (S3Exception e) {
+            log.error("S3 업로드 실패: {}", e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 업로드에 실패했습니다.");
+        }
+    }
+
+    @Override
     public void deleteByUrl(String url) {
         try {
             // URL에서 S3 키 추출

@@ -130,17 +130,30 @@ class VectorStore:
         embedding: List[float],
         k: int = 5,
         major_category: Optional[str] = None,
-        sub_category: Optional[str] = None
+        sub_category: Optional[str] = None,
+        exclude_goods_no: Optional[int] = None
     ) -> List[Dict]:
-        """market_items에서 유사 상품 검색 (비공개 상품 제외)"""
-        # is_private=0 인 상품만 검색 (1=비공개)
+        """market_items에서 유사 상품 검색 (비공개 상품 제외, 자기 자신 제외)"""
+        # 필터 조건: is_private=0 (공개 상품만)
+        filters = [{"is_private": 0}]
+        
+        # 자기 자신 제외 필터 추가
+        if exclude_goods_no is not None:
+            filters.append({"goods_no": {"$ne": exclude_goods_no}})
+        
+        # 필터 조합
+        if len(filters) == 1:
+            extra_filter = filters[0]
+        else:
+            extra_filter = {"$and": filters}
+        
         return self._search_collection(
             self.market_items, 
             embedding, 
             k, 
             major_category, 
             sub_category,
-            extra_filter={"is_private": 0}
+            extra_filter=extra_filter
         )
     
     def get_reference_embedding(self, goods_no: str) -> Optional[List[float]]:
