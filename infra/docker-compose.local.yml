@@ -88,11 +88,6 @@ services:
     command: --log_bin_trust_function_creators=1
     env_file:
       - ./env/.env.local
-    environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - ./my.cnf:/etc/mysql/conf.d/my.cnf
       - mysql_data:/var/lib/mysql
