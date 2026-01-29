@@ -115,13 +115,12 @@ public class User {
      * 아바타를 성별에 따른 기본값으로 리셋
      */
     public void resetAvatarToDefault() {
-        //TODO: 기본 이미지 url로 교체 필요
         if (this.gender == Gender.M) {
-            this.avatarUrl = "https://example.com/default-male-avatar.png";
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
         } else if (this.gender == Gender.F) {
-            this.avatarUrl = "https://example.com/default-female-avatar.png";
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/W2.png";
         } else {
-            this.avatarUrl = "https://example.com/default-avatar.png";
+            this.avatarUrl = "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png";
         }
     }
 }
