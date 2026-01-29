@@ -551,7 +551,7 @@ CREATE TABLE `users` (
   `height` float unsigned DEFAULT NULL,
   `weight` float unsigned DEFAULT NULL,
   `body_type_id` tinyint unsigned DEFAULT NULL,
-  `avatar_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '(**default_url**)',
+  `avatar_url` varchar(2048) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/M2.png',
   `role` enum('ROLE_USER','ROLE_ADMIN') CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL DEFAULT 'ROLE_USER',
   `provider` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `provider_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
