@@ -10,14 +10,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/trade")
+@RequestMapping("/api/trades")
 @RequiredArgsConstructor
 public class TradeController {
 
     private final TradeService tradeService;
 
     // 판매자 거래 확정
-    @PostMapping("/{tradeId}/confirm/seller")
+    @PostMapping("/{tradeId}/seller/confirm")
     public ResponseEntity<Void> confirmBySeller(
             @PathVariable Long tradeId,
             @AuthenticationPrincipal String userId) {
@@ -26,7 +26,7 @@ public class TradeController {
     }
 
     // 구매자 거래 확정
-    @PostMapping("/{tradeId}/confirm/buyer")
+    @PostMapping("/{tradeId}/buyer/confirm")
     public ResponseEntity<Void> confirmByBuyer(
             @PathVariable Long tradeId,
             @AuthenticationPrincipal String userId) {
