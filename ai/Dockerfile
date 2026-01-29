@@ -65,11 +65,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# 애플리케이션 소스 복사
+# 애플리케이션 소스 및 데이터 복사 (.dockerignore 무시하고 명시적으로 복사)
 COPY ./app /app/app
+COPY ./data /app/data
+COPY ./docs /app/docs
+COPY ./prototype /app/prototype
 
-# 캐시 디렉토리 생성 (권한 설정)
-RUN mkdir -p /app/.cache/huggingface /app/.chroma \
+# ChromaDB 및 캐시 디렉토리 생성 (권한 설정)
+RUN mkdir -p /app/.cache/huggingface /app/chromadb_bgrm \
     && chmod -R 755 /app
 
 # 비루트 사용자 생성 (보안 강화)

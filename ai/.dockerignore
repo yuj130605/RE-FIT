@@ -15,9 +15,9 @@ pip-wheel-metadata/
 .idea/
 
 # Build/Distribution
-data/
-docs/
-prototype/
+#data/ 폴더는 AI 서비스 실행에 필요하므로 포함
+#docs/
+#prototype/
 
 # OS
 .DS_Store

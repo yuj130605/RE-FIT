@@ -89,11 +89,11 @@ docker-compose -f docker-compose.local.yml stop backend
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml down -v
+docker-compose -f docker-compose.local.yml -p refit down -v
 ```
 
 ```bash
-docker-compose -f docker-compose.local.yml up -d
+docker-compose -f docker-compose.local.yml -p refit up -d
 ```
 
 ---
