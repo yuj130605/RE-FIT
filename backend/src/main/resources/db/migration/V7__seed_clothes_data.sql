@@ -1,5 +1,6 @@
 -- System Admin User Seeding for owner_id referencing
-INSERT IGNORE INTO users (user_id, email, password, nickname, role, created_at) VALUES (1, 'admin@admin', 'qwer1234', 'admin', 'ROLE_ADMIN', NOW());
+INSERT IGNORE INTO users (user_id, email, password, nickname, role, created_at) 
+VALUES (1, 'admin@admin.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '관리자', 'ROLE_ADMIN', NOW());
 
 INSERT IGNORE INTO clothes (clothes_id, owner_id, category_id, product_name, image_url, purchase_price, purchased_at, size, is_private, wishlist_count, created_at) VALUES (3098942, 1, 41, '베이직 스트레칭 셔츠(라이트그레이)', 'https://image.msscdn.net/images/goods_img/20230221/3098942/3098942_16769986446872_500.jpg', 34500, '2023-01-01 00:00:00', NULL, 0, 0, NOW());
 INSERT IGNORE INTO sales_infos (clothes_id, price, description, is_bidding, bid_count, minimum_bid, current_bid) VALUES (3098942, 10400, NULL, 0, 0, NULL, NULL);
