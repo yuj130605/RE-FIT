@@ -74,11 +74,6 @@ public class Trade {
         this.buyerConfirm = true;
     }
 
-    // public void completeTrade() {
-    // this.status = TradeStatus.CONFIRMED;
-    // this.tradeConfirmedAt = LocalDateTime.now();
-    // }
-
     public void cancelTrade() {
         this.status = TradeStatus.CANCELED;
     }
