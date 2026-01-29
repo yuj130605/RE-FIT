@@ -15,6 +15,11 @@ Docker Compose를 사용한 **로컬 개발 환경** 실행 가이드입니다.
 
 ### 1-1. MySQL과 Redis만 Docker로 실행
 
+#### 방법 0: 전체실행
+```bash
+cd infra
+docker compose -f docker-compose.local.yml -p refit  --env-file ./env/.env.local up -d
+```
 #### 방법 1: MySQL + Redis만 실행 (권장)
 
 ```bash
@@ -89,11 +94,11 @@ docker-compose -f docker-compose.local.yml stop backend
 
 ```bash
 cd infra
-docker-compose -f docker-compose.local.yml down -v
+docker-compose -f docker-compose.local.yml -p refit down -v
 ```
 
 ```bash
-docker-compose -f docker-compose.local.yml up -d
+docker-compose -f docker-compose.local.yml -p refit up -d --build
 ```
 
 ---
@@ -148,6 +153,135 @@ docker-compose -f docker-compose.local.yml down -v
 
 ---
 
+## 🔄 3. 소스코드 변경 시 반영 방법
+
+### 📌 빠른 요약
+
+**✅ 전부 Docker로 실행하고 코드만 수정하면 됩니다!**
+
+| 작업 | 명령어 | 설명 |
+|------|--------|------|
+| **Frontend 코드 변경** | 없음 | 저장하면 자동 반영 ✨ |
+| **AI 코드 변경** | `docker-compose -f docker-compose.local.yml restart ai` | 재시작으로 즉시 반영 |
+| **Backend 코드 변경** | `docker-compose -f docker-compose.local.yml restart backend` | 재시작으로 즉시 반영 |
+| **의존성 변경** | `docker-compose -f docker-compose.local.yml build --no-cache [서비스명]` | 재빌드 필요 |
+
+> **💡 핵심**: 소스코드만 변경할 때는 `--build` 재빌드가 **불필요**합니다!
+
+---
+
+### 현재 Volume Mount 설정 상태
+
+| 서비스 | Volume Mount | 소스코드 변경 시 | 설명 |
+|--------|--------------|------------------|------|
+| **Frontend** | ✅ 설정됨 | ✅ **자동 반영** | Vite Hot Reload - 브라우저 자동 새로고침 |
+| **AI** | ✅ 설정됨 | 🔄 **재시작 필요** | `restart ai` 명령어로 즉시 반영 |
+| **Backend** | ✅ 설정됨 | 🔄 **재시작 필요** | `restart backend` 명령어로 즉시 반영 |
+
+> **💡 핵심**: 재빌드(`--build`)는 **불필요**합니다! 간단한 `restart`만으로 코드 변경사항이 반영됩니다.
+
+### 3-1. Frontend 소스코드 변경
+
+**✅ 자동 반영** - Volume Mount + Vite Hot Reload
+```bash
+# Frontend 컨테이너가 실행 중이면 자동으로 Hot Reload
+# 파일 저장 시 브라우저가 자동으로 새로고침됨
+# 별도 작업 불필요!
+```
+
+**로그 확인:**
+```bash
+docker-compose -f docker-compose.local.yml logs -f frontend
+```
+
+### 3-2. AI 소스코드 변경
+
+**🔄 재시작 필요** - Volume Mount로 코드는 반영되지만 서버 재시작 필요
+```bash
+cd infra
+# AI 컨테이너 재시작으로 변경사항 반영
+docker-compose -f docker-compose.local.yml restart ai
+```
+
+> **참고**: AI 서비스는 `--reload` 옵션이 활성화되어 있어 자동 재시작될 수 있지만, 확실한 반영을 위해 수동 재시작 권장
+
+**로그 확인:**
+```bash
+docker-compose -f docker-compose.local.yml logs -f ai
+```
+
+### 3-3. Backend 소스코드 변경
+
+**🔄 재시작 필요** - Volume Mount로 코드는 반영되지만 서버 재시작 필요
+
+**Docker로 실행 중인 경우:**
+```bash
+cd infra
+# Backend 컨테이너 재시작으로 변경사항 반영
+docker-compose -f docker-compose.local.yml restart backend
+```
+
+> **참고**: Spring Boot DevTools가 설정되어 있어 클래스 변경 시 자동 재시작될 수 있지만, 확실한 반영을 위해 수동 재시작 권장
+
+**로그 확인:**
+```bash
+docker-compose -f docker-compose.local.yml logs -f backend
+```
+
+**IntelliJ에서 직접 실행하는 경우 (선택):**
+```bash
+# MySQL/Redis만 Docker로 실행
+cd infra
+docker-compose -f docker-compose.local.yml up -d mysql redis
+
+# IntelliJ에서 RefitApplication 실행
+# → 코드 수정 시 즉시 반영 (Spring DevTools 활용)
+```
+
+
+### 3-4. 의존성 파일 변경 시
+
+**Frontend (package.json 변경):**
+```bash
+cd infra
+# node_modules는 이미 볼륨으로 분리되어 있으므로 재빌드 필요
+docker-compose -f docker-compose.local.yml build --no-cache frontend
+docker-compose -f docker-compose.local.yml up -d frontend
+```
+
+**Backend (build.gradle 변경):**
+```bash
+cd infra
+# Gradle 캐시는 유지되지만 의존성 변경은 재빌드 필요
+docker-compose -f docker-compose.local.yml build --no-cache backend
+docker-compose -f docker-compose.local.yml up -d backend
+```
+
+**AI (requirements.txt 변경):**
+```bash
+cd infra
+# Python 패키지는 이미지에 포함되므로 재빌드 필요
+docker-compose -f docker-compose.local.yml build --no-cache ai
+docker-compose -f docker-compose.local.yml up -d ai
+```
+
+### 3-5. 전체 재빌드
+
+**모든 서비스 재빌드:**
+```bash
+cd infra
+docker-compose -f docker-compose.local.yml up -d --build
+```
+
+**완전 초기화 후 재빌드:**
+```bash
+cd infra
+docker-compose -f docker-compose.local.yml down -v
+docker-compose -f docker-compose.local.yml up -d --build
+```
+
+---
+
 ## 🔧 문제 해결
 
 ### IntelliJ에서 DB 연결 실패
@@ -184,7 +318,7 @@ docker-compose -p refit -f docker-compose.local.yml up --build
 
 ---
 
-## 📁 환경 변수 파일 위치
+## 환경 변수 파일 위치
 
 - **Backend**: `backend/env/.env.local`
 - **AI**: `ai/.env`
