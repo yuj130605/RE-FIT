@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.clothes.service;
 
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.clothes.dto.*;
@@ -44,7 +45,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 @Slf4j
-public class ClothesService{
+public class ClothesService {
 
         private static final int MAX_IMAGES = 10;
         private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -252,7 +253,7 @@ public class ClothesService{
                 clothesStyleRepository.saveAll(mappings);
         }
 
-        public ClothesFindAllResponse findAllClothes(
+        public PageResponse<ClothesFindAllResponse.ClothesItemResponse> findAllClothes(
                         String keyword,
                         Integer majorCategory,
                         Integer subCategory,
@@ -271,17 +272,9 @@ public class ClothesService{
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
-                List<ClothesFindAllResponse.ClothesItemResponse> items = clothesPage.getContent().stream()
-                                .map(this::toClothesItem)
-                                .toList();
+                Page<ClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage.map(this::toClothesItem);
 
-                return ClothesFindAllResponse.builder()
-                                .items(items)
-                                .currentPage(clothesPage.getNumber() + 1)
-                                .itemLimit(clothesPage.getSize())
-                                .totalItems((int) clothesPage.getTotalElements())
-                                .totalPages(clothesPage.getTotalPages())
-                                .build();
+                return PageResponse.of(itemPage);
         }
 
         /**
@@ -318,20 +311,14 @@ public class ClothesService{
                                 .build();
         }
 
-        public MyClothesFindAllResponse findAllMyClothes(Integer userId, Pageable pageable) {
+        public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findAllMyClothes(
+                        Integer userId, Pageable pageable) {
                 Page<Clothes> clothesPage = clothesRepository.findAllByOwner_UserId(userId, pageable);
 
-                List<MyClothesFindAllResponse.ClothesItemResponse> items = clothesPage.getContent().stream()
-                                .map(this::toMyClothesItem)
-                                .toList();
+                Page<MyClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage
+                                .map(this::toMyClothesItem);
 
-                return MyClothesFindAllResponse.builder()
-                                .items(items)
-                                .currentPage(clothesPage.getNumber() + 1)
-                                .itemLimit(clothesPage.getSize())
-                                .totalItems((int) clothesPage.getTotalElements())
-                                .totalPages(clothesPage.getTotalPages())
-                                .build();
+                return PageResponse.of(itemPage);
         }
 
         @Transactional(readOnly = true)
