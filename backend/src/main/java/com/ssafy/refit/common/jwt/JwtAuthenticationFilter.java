@@ -18,8 +18,7 @@ import java.io.IOException;
 import java.util.Collections;
 
 /**
- * JWT 인증 필터 (임시 버전)
- * TODO: User 도메인 구현 후 DB 조회 로직 추가 필요
+ * JWT 인증 필터
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -44,17 +43,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // Access Token인지 확인 (Refresh Token은 인증에 사용 불가)
                 if ("access".equals(tokenType)) {
                     String userId = jwtTokenProvider.getUserPk(token);
+                    String role = jwtTokenProvider.getRole(token);
 
-                    // 임시: 기본 권한으로 인증 객체 생성
-                    // TODO: User 도메인 구현 후 DB에서 실제 권한 조회
+                    // 토큰의 권한으로 인증 객체 생성
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userId, // principal (사용자 ID)
                             null,   // credentials
-                            Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER")) // 기본 권한
+                            Collections.singletonList(new SimpleGrantedAuthority(role))
                     );
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
-                    log.debug("JWT 인증 성공 - 사용자 ID: {}", userId);
+                    log.debug("JWT 인증 성공 - 사용자 ID: {}, 권한: {}", userId, role);
                 } else {
                     log.warn("Access Token이 아닙니다. 타입: {}", tokenType);
                 }

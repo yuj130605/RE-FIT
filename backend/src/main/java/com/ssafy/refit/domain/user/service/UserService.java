@@ -98,8 +98,8 @@ public class UserService {
         }
 
         // JWT 토큰 생성
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()));
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()));
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()), user.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()), user.getRole().name());
 
         // Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(user.getUserId()), refreshToken);
@@ -158,10 +158,10 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         // 새 Access Token 생성
-        String newAccessToken = jwtTokenProvider.createAccessToken(userId);
+        String newAccessToken = jwtTokenProvider.createAccessToken(userId, user.getRole().name());
 
         // 새 Refresh Token 생성 및 저장
-        String newRefreshToken = jwtTokenProvider.createRefreshToken(userId);
+        String newRefreshToken = jwtTokenProvider.createRefreshToken(userId, user.getRole().name());
         refreshTokenService.saveRefreshToken(userId, newRefreshToken);
 
         return TokenRefreshResponse.builder()

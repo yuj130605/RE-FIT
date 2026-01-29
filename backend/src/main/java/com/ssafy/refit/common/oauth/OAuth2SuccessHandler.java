@@ -70,8 +70,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         User dbUser = optionalUser.get();
 
         // JWT 토큰 생성 (Access Token, Refresh Token)
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()));
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()));
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
 
         // Redis에 Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(dbUser.getUserId()), refreshToken);
