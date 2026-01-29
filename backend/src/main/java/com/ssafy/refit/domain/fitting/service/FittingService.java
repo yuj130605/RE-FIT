@@ -2,10 +2,10 @@ package com.ssafy.refit.domain.fitting.service;
 
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
-import com.ssafy.refit.domain.fitting.client.AiFittingClient;
-import com.ssafy.refit.domain.fitting.dto.clothingItem;
-import com.ssafy.refit.domain.fitting.dto.request.AiFittingRequest;
-import com.ssafy.refit.domain.fitting.dto.response.AiFittingResponse;
+import com.ssafy.refit.domain.client.AiClient;
+import com.ssafy.refit.domain.client.dto.ClothingItem;
+import com.ssafy.refit.domain.client.dto.AiFittingRequestDto;
+import com.ssafy.refit.domain.client.dto.AiFittingResponseDto;
 import com.ssafy.refit.domain.fitting.dto.response.FittingResponse;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -20,40 +20,37 @@ import java.util.List;
 @Slf4j
 public class FittingService {
 
-    private final UserRepository userRepository;
-    private final ClothesRepository clothesRepository;
-    private final AiFittingClient aiFittingClient;
+        private final UserRepository userRepository;
+        private final ClothesRepository clothesRepository;
+        private final AiClient aiClient;
 
-    public FittingResponse simulate(int userId, List<Integer> clothesIds) {
+        public FittingResponse simulate(int userId, List<Integer> clothesIds) {
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
 
-        // Clothes 엔티티 조회
-        List<Clothes> clothesList = clothesIds.stream()
-                .map(id -> clothesRepository.findById(id)
-                        .orElseThrow(() -> new IllegalArgumentException("옷 없음: " + id)))
-                .toList();
+                // Clothes 엔티티 조회
+                List<Clothes> clothesList = clothesIds.stream()
+                                .map(id -> clothesRepository.findById(id)
+                                                .orElseThrow(() -> new IllegalArgumentException("옷 없음: " + id)))
+                                .toList();
 
-        // AI용 DTO로 변환
-        List<clothingItem> items = clothesList.stream()
-                .map(clothes -> new clothingItem(
-                        clothes.getCategory().getCategory(),
-                        clothes.getImageUrl()
-                ))
-                .toList();
+                // AI용 DTO로 변환
+                List<ClothingItem> items = clothesList.stream()
+                                .map(clothes -> new ClothingItem(
+                                                clothes.getCategory().getCategory(),
+                                                clothes.getImageUrl()))
+                                .toList();
 
-        // AI 서버 요청 DTO 생성
-        AiFittingRequest aiRequest = new AiFittingRequest(
-                user.getAvatarUrl()
-              , items
-        );
+                // AI 서버 요청 DTO 생성
+                AiFittingRequestDto aiRequest = new AiFittingRequestDto(
+                                user.getAvatarUrl(), items);
 
-        // AI 서버 호출
-        AiFittingResponse aiResponse = aiFittingClient.simulate(aiRequest);
+                // AI 서버 호출
+                AiFittingResponseDto aiResponse = aiClient.simulateFitting(aiRequest);
 
-        // 응답 반환
-        return new FittingResponse(aiResponse.getResultImageUrl());
-    }
+                // 응답 반환
+                return new FittingResponse(aiResponse.getResultImageUrl());
+        }
 
 }

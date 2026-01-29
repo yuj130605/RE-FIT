@@ -12,23 +12,21 @@ import java.time.Duration;
 @Configuration
 public class WebClientConfig {
 
-    @Value("${ai.server.url}")
-    private String aiServerUrl;
+        @Value("${ai.server.url}")
+        private String aiServerUrl;
 
-    @Value("${ai.server.port}")
-    private String aiServerPort;
+        @Value("${ai.server.port}")
+        private String aiServerPort;
 
-
-    @Bean
-    public WebClient aiWebClient() {
-        return WebClient.builder()
-                .baseUrl(String.format("%s:%s", aiServerUrl, aiServerPort))
-                .clientConnector(
-                        new ReactorClientHttpConnector(
-                                HttpClient.create()
-                                        .responseTimeout(Duration.ofSeconds(60))
-                        )
-                )
-                .build();
-    }
+        @Bean
+        public WebClient aiWebClient() {
+                return WebClient.builder()
+                                .baseUrl(String.format("%s:%s", aiServerUrl, aiServerPort))
+                                .clientConnector(
+                                                new ReactorClientHttpConnector(
+                                                                HttpClient.create()
+                                                                                .responseTimeout(Duration
+                                                                                                .ofSeconds(60))))
+                                .build();
+        }
 }

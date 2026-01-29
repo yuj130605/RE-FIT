@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.clothes.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -17,5 +18,6 @@ public class ClothesAddImageRequest {
     private Integer clothesId;
 
     @NotNull
+    @Schema(type = "array", description = "추가 이미지 파일 목록")
     private List<MultipartFile> images;
 }

@@ -39,6 +39,7 @@ class ClosetAnalyzeRequest(CamelModel):
     image_url: str
     major_category: Optional[str] = None
     sub_category: Optional[str] = None
+    is_private: int = 0  # 0: 공개, 1: 비공개
 
 
 class MatchedMusinsaItem(CamelModel):
@@ -51,6 +52,7 @@ class ClosetAnalyzeResponse(CamelModel):
     clothes_id: int
     embedded_vector: List[float]
     matched_musinsa_items: List[MatchedMusinsaItem] = []
+    chromadb_saved: bool = True  # ChromaDB 저장 성공 여부
 
 
 # ============================================================
