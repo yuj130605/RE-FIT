@@ -47,6 +47,12 @@ public class WishlistService {
             throw new ForbiddenException("비공개 옷은 관심 매물로 등록할 수 없습니다.");
         }
 
+        // 본인 옷은 관심 매물로 등록 불가
+        if (clothes.getOwner().equals(user)) {
+            // 본인 옷 등록 방지 (Bad Request 또는 Forbidden)
+            throw new IllegalArgumentException("본인의 옷은 관심 매물로 등록할 수 없습니다.");
+        }
+
         // 이미 등록된 관심 매물인지 확인
         if (wishlistRepository.existsByUserAndClothes(user, clothes)) {
             throw new DuplicateResourceException("이미 관심 매물로 등록된 옷입니다.");
@@ -59,6 +65,9 @@ public class WishlistService {
                 .build();
 
         Wishlist savedWishlist = wishlistRepository.save(wishlist);
+
+        // 관심 매물 수 증가
+        clothes.increaseWishlistCount();
 
         log.info("관심 매물 등록 완료 - userId: {}, clothesId: {}, wishlistId: {}",
                 userId, clothesId, savedWishlist.getWishlistId());
@@ -89,6 +98,9 @@ public class WishlistService {
 
         // 관심 매물 삭제
         wishlistRepository.delete(wishlist);
+
+        // 관심 매물 수 감소
+        clothes.decreaseWishlistCount();
 
         log.info("관심 매물 취소 완료 - userId: {}, clothesId: {}", userId, clothesId);
 
