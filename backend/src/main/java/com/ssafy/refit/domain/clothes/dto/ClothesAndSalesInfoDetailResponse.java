@@ -15,7 +15,7 @@ import java.util.List;
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class ClothesDetailResponse {
+public class ClothesAndSalesInfoDetailResponse {
 
     /** 대표 이미지 URL (thumbnail) */
     private String thumbnail;
@@ -48,7 +48,7 @@ public class ClothesDetailResponse {
     /** 스타일 태그 목록 (styles.style) */
     private List<String> styles;
 
-    /** 판매 가격 (SalesInfo) */
+    /** 희망 판매 가격 (SalesInfo) */
     private Integer price;
     /** 상세 설명 (SalesInfo) */
     private String description;
@@ -65,8 +65,11 @@ public class ClothesDetailResponse {
     @JsonProperty("is_bidding")
     private Integer isBidding;
 
+    /** 내 입찰이 최고가인지 확인 */
+    private Boolean isHighestBidder;
+
     @Builder
-    public ClothesDetailResponse(
+    public ClothesAndSalesInfoDetailResponse(
             String thumbnail,
             List<String> images,
             String productName,
@@ -85,7 +88,8 @@ public class ClothesDetailResponse {
             Integer minimumBid,
             Integer bidCount,
             LocalDateTime auctionEndAt,
-            Integer isBidding) {
+            Integer isBidding,
+            Boolean isHighestBidder) {
         this.thumbnail = thumbnail;
         this.images = images;
         this.productName = productName;
@@ -105,5 +109,6 @@ public class ClothesDetailResponse {
         this.bidCount = bidCount;
         this.auctionEndAt = auctionEndAt;
         this.isBidding = isBidding;
+        this.isHighestBidder = isHighestBidder;
     }
 }

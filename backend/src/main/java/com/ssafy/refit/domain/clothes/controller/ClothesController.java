@@ -53,9 +53,14 @@ public class ClothesController {
      * @return 의류 상세 정보
      */
     @GetMapping("/{clothesId}")
-    public ResponseEntity<ClothesDetailResponse> findClothesDetail(
-            @PathVariable Integer clothesId) {
-        return ResponseEntity.ok(clothesService.findClothesDetail(clothesId));
+    public ResponseEntity<ClothesAndSalesInfoDetailResponse> findClothesDetail(
+            @PathVariable("clothesId") Integer clothesId,
+            @AuthenticationPrincipal String userIdOrNull) {
+        Integer userId = null;
+        if (userIdOrNull != null && !userIdOrNull.equals("anonymousUser")) {
+            userId = Integer.parseInt(userIdOrNull);
+        }
+        return ResponseEntity.ok(clothesService.findClothesDetail(clothesId, userId));
     }
 
     /**

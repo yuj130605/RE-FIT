@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.clothes.service;
 import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.clothes.dto.*;
+import com.ssafy.refit.domain.auction.dto.AuctionCacheDto;
 import com.ssafy.refit.domain.clothes.entity.AddedClothesImage;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.ClothesStyle;
@@ -22,6 +23,7 @@ import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import com.ssafy.refit.domain.clothes.event.ClothesCreatedEvent;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,13 +43,14 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class ClothesServiceImpl implements ClothesService {
 
         private static final int MAX_IMAGES = 10;
         private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
         private final ImageStorageService imageStorageService;
-
+        private final com.ssafy.refit.domain.auction.service.AuctionCacheService auctionCacheService;
         private final ClothesRepository clothesRepository;
         private final ClothesStyleRepository clothesStyleRepository;
         private final CategoryRepository categoryRepository;
@@ -337,15 +340,25 @@ public class ClothesServiceImpl implements ClothesService {
 
         @Override
         @Transactional(readOnly = true)
-        public ClothesDetailResponse findClothesDetail(Integer clothesId) {
+        public ClothesAndSalesInfoDetailResponse findClothesDetail(Integer clothesId, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
-                Category sub = clothes.getCategory();
-                Category major = (sub != null) ? sub.getParent() : null;
+                Category category = clothes.getCategory();
+                String majorCategory = null;
+                String subCategory = null;
 
-                String subCategory = (sub != null) ? sub.getCategory() : null;
-                String majorCategory = (major != null) ? major.getCategory() : null;
+                if (category != null) {
+                        if (category.getParent() != null) {
+                                majorCategory = category.getParent().getCategory();
+                                subCategory = category.getCategory();
+                        } else {
+                                majorCategory = category.getCategory();
+                                subCategory = category.getCategory();
+                        }
+                }
+
+                log.info("Major: " + majorCategory + ", Sub: " + subCategory);
 
                 String thumbnail = clothes.getImageUrl();
                 Integer wishlistCount = clothes.getWishlistCount();
@@ -372,7 +385,26 @@ public class ClothesServiceImpl implements ClothesService {
 
                 SalesInfo si = salesInfoRepository.findByClothes_ClothesId(clothesId).orElse(null);
 
-                return ClothesDetailResponse.builder()
+                Integer currentBid = (si != null) ? si.getCurrentBid() : null;
+                Integer bidCount = (si != null) ? si.getBidCount() : null;
+                Boolean isHighestBidder = null;
+
+                // Redis 캐시에서 정보 조회 (최신성과 동시성 관리)
+                if (si != null && Boolean.TRUE.equals(si.getIsBidding())) {
+                        AuctionCacheDto cachedInfo = auctionCacheService.getCachedAuctionInfo(clothesId);
+                        if (cachedInfo != null) {
+                                currentBid = cachedInfo.getCurrentBid();
+                                bidCount = cachedInfo.getBidCount();
+                        }
+
+                        // 로그인한 유저라면 내가 최고가 입찰자인지 확인
+                        if (userId != null) {
+                                Integer topBidderId = auctionCacheService.getTopBidder(clothesId);
+                                isHighestBidder = (topBidderId != null && topBidderId.equals(userId));
+                        }
+                }
+
+                return ClothesAndSalesInfoDetailResponse.builder()
                                 // 필수
                                 .thumbnail(thumbnail)
                                 .majorCategory(majorCategory)
@@ -392,10 +424,12 @@ public class ClothesServiceImpl implements ClothesService {
                                 // null 가능
                                 .price(si != null ? si.getPrice() : null)
                                 .description(si != null ? si.getDescription() : null)
-                                .currentBid(si != null ? si.getCurrentBid() : null)
+                                .currentBid(currentBid)
                                 .minimumBid(si != null ? si.getMinimumBid() : null)
-                                .bidCount(si != null ? si.getBidCount() : null)
+                                .bidCount(bidCount)
                                 .auctionEndAt(si != null ? si.getAuctionEndAt() : null)
+                                .isBidding(si != null && Boolean.TRUE.equals(si.getIsBidding()) ? 1 : 0)
+                                .isHighestBidder(isHighestBidder)
                                 .build();
         }
 
@@ -480,10 +514,11 @@ public class ClothesServiceImpl implements ClothesService {
                                 request.getDescription(),
                                 request.getMinimumBid(),
                                 request.getAuctionEndAt());
-                System.out.println("request.getPrice() : " + request.getPrice());
-                System.out.println("request.getDescription() : " + request.getDescription());
-                System.out.println("request.getMinimumBid() : " + request.getMinimumBid());
-                System.out.println("request.getAuctionEndAt() : " + request.getAuctionEndAt());
+
+                log.info("request.getPrice() : " + request.getPrice());
+                log.info("request.getDescription() : " + request.getDescription());
+                log.info("request.getMinimumBid() : " + request.getMinimumBid());
+                log.info("request.getAuctionEndAt() : " + request.getAuctionEndAt());
 
         }
 
