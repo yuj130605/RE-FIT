@@ -27,16 +27,32 @@ OUTPUT_DIR = Path(__file__).parent / "generated_avatars"
 
 # Face swap prompt template
 FACE_SWAP_PROMPT = """
-Based on the 3D model in the first image, re-sculpt the facial geometry and hair mesh to capture the likeness and features of the person in the second image. Apply the exact same stylized shaders and rendering techniques from the first image onto this new geometry.
+Based on the 3D model in the first image, re-sculpt the facial geometry and hair mesh to capture the likeness and features of the person in the second image. Apply the exact same stylized shaders, materials, and rendering techniques from the first image onto this new geometry.
 
-Requirements:
-- The final image must look like the character from the first image, full-body (from head to toe)
-- Use the facial features and hairstyle of the second image
-- Maintain the exact same pose, outfit, and body proportions from the first image
-- Keep the 3D game character art style consistent - NO photorealistic elements
-- Ensure clean, noiseless render quality
-- Background should remain neutral/studio-like
+Composition & Framing Requirements:
+- The character must be perfectly centered in the frame (horizontal and vertical center alignment)
+- Render a full-body shot with the entire character visible from head to toe
+- Ensure no parts of the body are cropped, cut off, or out of frame (especially feet and head)
+- Maintain consistent margins around the character to allow full visibility
+
+Character Consistency Requirements:
+- The final image must look like the character from the first image, shown full-body
+- Use only the facial features and hairstyle from the second image
+- Maintain the exact same pose, outfit, body proportions, and scale from the first image
+- Do NOT alter limb length, body placement, or stance
+
+Style & Quality Requirements:
+- Keep the original 3D game character art style strictly consistent
+- No photorealistic elements, no realistic skin textures
+- Clean, sharp, noiseless render with no motion blur
+- Neutral, studio-style background with no distractions
+
+Rendering Constraints:
+- Camera should be positioned straight-on, eye-level, orthographic or neutral perspective
+- Avoid dynamic angles, zoom-ins, or cinematic framing
+- Prioritize clear, complete character presentation over dramatic composition
 """
+
 
 
 class AvatarService:
@@ -50,7 +66,8 @@ class AvatarService:
             raise ValueError("GEMINI_API_KEY not found in environment")
         
         self.client = genai.Client(api_key=self.api_key)
-        self.model_id = self.settings.GEMINI_IMAGE_MODEL
+        # 아바타 생성은 고품질 이미지가 필요하므로 Gemini 3 Pro Image 사용
+        self.model_id = "gemini-3-pro-image-preview"
         
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -79,7 +96,7 @@ class AvatarService:
             Path to the base avatar image
         """
         prefix = "M" if gender.upper() == "M" else "W"
-        filename = f"{prefix}{body_type_id}.png"
+        filename = f"{prefix}{int(body_type_id)}.png"
         avatar_path = AVATARS_DIR / filename
         
         if not avatar_path.exists():
