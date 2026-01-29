@@ -5,6 +5,7 @@ import com.ssafy.refit.common.email.service.VerificationCodeService;
 import com.ssafy.refit.common.email.dto.SendVerificationRequest;
 import com.ssafy.refit.common.email.dto.VerifyCodeRequest;
 import com.ssafy.refit.common.email.dto.VerifyCodeResponse;
+import com.ssafy.refit.common.jwt.RefreshTokenService;
 import com.ssafy.refit.domain.user.dto.CheckEmailResponse;
 import com.ssafy.refit.domain.user.dto.CheckNicknameResponse;
 import com.ssafy.refit.domain.user.dto.LoginRequest;
@@ -13,6 +14,7 @@ import com.ssafy.refit.domain.user.dto.ResetPasswordRequest;
 import com.ssafy.refit.domain.user.dto.SignupRequest;
 import com.ssafy.refit.domain.user.dto.SignupResponse;
 import com.ssafy.refit.domain.user.service.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +40,7 @@ public class AuthController {
     private final UserService userService;
     private final VerificationCodeService verificationCodeService;
     private final MailService mailService;
+    private final RefreshTokenService refreshTokenService;
 
     /**
      * 일반 회원가입
@@ -52,8 +55,17 @@ public class AuthController {
      * 일반 로그인
      */
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletResponse httpResponse) {
+        
+        // 로그인 처리
         LoginResponse response = userService.login(request);
+        
+        // Refresh Token을 HttpOnly Cookie로 설정
+        String refreshToken = refreshTokenService.getRefreshToken(String.valueOf(response.getUserId()));
+        refreshTokenService.setRefreshTokenCookie(httpResponse, refreshToken);
+        
         return ResponseEntity.ok(response);
     }
 

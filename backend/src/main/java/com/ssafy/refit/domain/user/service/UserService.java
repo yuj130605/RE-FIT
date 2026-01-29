@@ -104,14 +104,27 @@ public class UserService {
         // Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(user.getUserId()), refreshToken);
 
+        // 프로필 완성도 체크
+        boolean needsOnboarding = isProfileIncomplete(user);
+
         // 응답 DTO 반환
         return LoginResponse.builder()
                 .accessToken(accessToken)
-                .refreshToken(refreshToken)
                 .userId(user.getUserId())
                 .email(user.getEmail())
                 .nickname(user.getNickname())
+                .needsOnboarding(needsOnboarding)
                 .build();
+    }
+
+    /**
+     * 프로필 완성도 체크 (성별, 키, 몸무게, 체형)
+     */
+    private boolean isProfileIncomplete(User user) {
+        return user.getGender() == null
+                || user.getHeight() == null
+                || user.getWeight() == null
+                || user.getBodyType() == null;
     }
 
     /**
@@ -403,17 +416,9 @@ public class UserService {
         }
 
         // 프로필 정보 검증 (아바타 생성에 필요한 필수 정보)
-        if (user.getGender() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 성별 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getHeight() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 키 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getWeight() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 몸무게 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
-        }
-        if (user.getBodyType() == null) {
-            throw new IllegalArgumentException("아바타 생성을 위해 체형 정보가 필요합니다. 프로필을 먼저 설정해주세요.");
+        if (user.getGender() == null || user.getHeight() == null 
+                || user.getWeight() == null || user.getBodyType() == null) {
+            throw new IllegalArgumentException("아바타 생성을 위해 프로필 정보(성별, 키, 몸무게, 체형)가 필요합니다.");
         }
 
         // 아바타 생성 요청 - 비동기
