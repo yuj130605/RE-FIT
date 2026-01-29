@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.clothes.controller;
 
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.clothes.dto.*;
 import com.ssafy.refit.domain.clothes.service.ClothesImageService;
 import com.ssafy.refit.domain.clothes.service.ClothesService;
@@ -80,14 +81,14 @@ public class ClothesController {
     }
 
     /**
-     * 내 옷 목록을 페이지네이션하여 조회합니다.
+     * 내 옷 목록을 조회합니다.
      *
      * @param userId   인증된 사용자 ID
      * @param pageable 페이지 정보 (기본값: size=10)
      * @return 내 옷 목록 응답
      */
     @GetMapping
-    public ResponseEntity<MyClothesFindAllResponse> findAllMyClothes(
+    public ResponseEntity<PageResponse<MyClothesFindAllResponse.ClothesItemResponse>> findAllMyClothes(
             @AuthenticationPrincipal String userId,
             @PageableDefault(size = 10) Pageable pageable) {
         return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), pageable));
@@ -130,29 +131,30 @@ public class ClothesController {
      * @param styleIds      스타일 ID 목록
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
-     * @param myPost        내 게시물 여부
+     * @param isOwner        내 게시물 여부
      * @param page          페이지 번호
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)
      * @return 검색된 의류 목록
      */
     @GetMapping("/search")
-    public ResponseEntity<ClothesFindAllResponse> findAllPublicClothes(
+    public ResponseEntity<PageResponse<ClothesFindAllResponse.ClothesItemResponse>> findAllPublicClothes(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer majorCategory,
             @RequestParam(required = false) Integer subCategory,
             @RequestParam(required = false) List<Integer> styleIds,
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
-            @RequestParam(defaultValue = "false") boolean myPost,
+            @RequestParam(defaultValue = "false") boolean isOwner,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
         Pageable pageable = PageRequest.of(page, limit, Sort.by("createdAt").descending());
 
-        ClothesFindAllResponse response = clothesService.findAllClothes(
-                keyword, majorCategory, subCategory, styleIds,
-                minPrice, maxPrice, myPost, pageable, getUserIdOptional(userId));
+        PageResponse<ClothesFindAllResponse.ClothesItemResponse> response = clothesService
+                .findAllClothes(
+                        keyword, majorCategory, subCategory, styleIds,
+                        minPrice, maxPrice, isOwner, pageable, getUserIdOptional(userId));
 
         return ResponseEntity.ok(response);
     }
