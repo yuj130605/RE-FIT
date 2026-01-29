@@ -3,6 +3,8 @@ package com.ssafy.refit.domain.clothes.controller;
 import com.ssafy.refit.domain.clothes.dto.*;
 import com.ssafy.refit.domain.clothes.service.ClothesImageService;
 import com.ssafy.refit.domain.clothes.service.ClothesService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -35,8 +37,10 @@ public class ClothesController {
      * @param userId  인증된 사용자 ID
      * @return 성공 시 200 OK
      */
+    @Operation(summary = "옷 등록", description = "Swagger에서 테스트 시: 'request[0].image'에 파일 선택, 'request[0].categoryId' 등 입력")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Void> registClothes(@Valid @ModelAttribute ClothesRegistListRequest wrapper,
+    public ResponseEntity<Void> registClothes(
+            @Parameter(description = "의류 등록 정보 (배열 형태, 파일 포함)") @Valid @ModelAttribute ClothesRegistListRequest wrapper,
             @AuthenticationPrincipal String userId) {
         clothesService.registClothes(wrapper.getRequest(), getUserId(userId));
         return ResponseEntity.ok().build();

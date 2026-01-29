@@ -213,7 +213,17 @@ class FashionPipeline:
         matched_musinsa_items = []
         
         for rank, item in enumerate(similar_items, start=1):
+            # 디버그: item 내용 출력
+            logger.info(f"[DEBUG] rank={rank}, item keys={item.keys()}, item={item}")
+            
+            # 메타데이터의 goods_no 우선 사용, 없으면 id에서 추출
             goods_no = str(item.get('goods_no', ''))
+            logger.info(f"[DEBUG] goods_no from metadata: '{goods_no}'")
+            
+            if not goods_no:
+                item_id = str(item.get('id', ''))
+                goods_no = item_id.replace('m_', '') if item_id.startswith('m_') else ''
+                logger.info(f"[DEBUG] goods_no from id: '{goods_no}'")
             
             matched_musinsa_items.append({
                 "musinsaProductId": int(goods_no) if goods_no.isdigit() else 0,
@@ -245,12 +255,13 @@ class FashionPipeline:
                     logger.warning(f"Embedding not found for goods_no: {goods_no}")
                     continue
                 
-                # 2. 카테고리 필터링하여 market_items 검색
+                # 2. 카테고리 필터링하여 market_items 검색 (자기 자신 제외)
                 market_results = self.db.search_market(
                     embedding=embedding,
                     k=limit,
                     major_category=major_cat,
-                    sub_category=sub_cat
+                    sub_category=sub_cat,
+                    exclude_goods_no=musinsa_item.musinsa_product_id
                 )
                 
                 # 3. ReplaceItem 리스트 생성

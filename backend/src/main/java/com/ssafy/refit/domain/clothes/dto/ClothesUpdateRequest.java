@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.clothes.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -15,6 +16,7 @@ public class ClothesUpdateRequest {
 
     private Short categoryId;
 
+    @Schema(type = "string", format = "binary", description = "의류 이미지 파일")
     private MultipartFile image;
 
     private String productName;

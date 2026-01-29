@@ -20,7 +20,9 @@ import com.ssafy.refit.domain.metadata.repository.StyleRepository;
 import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
+import com.ssafy.refit.domain.clothes.event.ClothesCreatedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -53,6 +55,7 @@ public class ClothesServiceImpl implements ClothesService {
         private final StyleRepository styleRepository;
         private final SalesInfoRepository salesInfoRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
+        private final ApplicationEventPublisher eventPublisher;
 
         @Override
         @Transactional
@@ -77,6 +80,7 @@ public class ClothesServiceImpl implements ClothesService {
                                         .purchasedAt(request.getPurchasedAt())
                                         .imageUrl("TEMP")
                                         .createdAt(LocalDateTime.now())
+                                        .isPrivate(request.getIsPrivate() != null && request.getIsPrivate() == 1)
                                         .build();
 
                         clothesRepository.saveAndFlush(clothes);
@@ -85,18 +89,20 @@ public class ClothesServiceImpl implements ClothesService {
 
                         try {
                                 byte[] original = image.getBytes();
-                                // 압축
-                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
+                                // 원본 이미지 압축 (긴축 1200px, 퀄리티 0.7)
+                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.7f);
+                                // 썸네일 이미지 생성 (긴축 300px, 퀄리티 0.7)
+                                byte[] thumbnail = ImageCompressUtil.compressToWebp(original, 300, 0.7f);
 
                                 // 크기가 더 커지면 압축본 버리고 원본 사용
                                 byte[] toStore = compressed.length < original.length ? compressed : original;
 
-                                // 실제 파일 저장
-                                String url = imageStorageService.upload(toStore, "clothes/" + clothesId + "/main",
-                                                "webp");
+                                // 원본과 썸네일 함께 업로드
+                                String[] urls = imageStorageService.uploadWithThumbnail(
+                                                toStore, thumbnail, "clothes/" + clothesId + "/main", "webp");
 
-                                // url 업데이트
-                                clothes.updateImageUrl(url);
+                                // url 업데이트 (원본 URL만 저장)
+                                clothes.updateImageUrl(urls[0]);
 
                         } catch (IOException e) {
                                 throw new IllegalArgumentException("이미지 처리 중 오류가 발생했습니다.");
@@ -116,6 +122,21 @@ public class ClothesServiceImpl implements ClothesService {
 
                                 clothesStyleRepository.saveAll(mappings);
                         }
+
+                        // AI 분석 이벤트 발행 (트랜잭션 커밋 후 비동기 실행)
+                        String majorCategory = category.getParent() != null
+                                        ? category.getParent().getCategory()
+                                        : category.getCategory();
+                        String subCategory = category.getParent() != null
+                                        ? category.getCategory()
+                                        : null;
+
+                        eventPublisher.publishEvent(new ClothesCreatedEvent(
+                                        clothes.getClothesId(),
+                                        clothes.getImageUrl(),
+                                        majorCategory,
+                                        subCategory,
+                                        Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0));
                 }
         }
 
@@ -149,24 +170,39 @@ public class ClothesServiceImpl implements ClothesService {
 
                         try {
                                 byte[] original = image.getBytes();
-                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
+                                // 원본 이미지 압축 (긴축 1200px, 퀄리티 0.7)
+                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.7f);
+                                // 썸네일 이미지 생성 (긴축 300px, 퀄리티 0.7)
+                                byte[] thumbnail = ImageCompressUtil.compressToWebp(original, 300, 0.7f);
 
                                 String oldUrl = clothes.getImageUrl();
-                                String newUrl = imageStorageService.upload(compressed, "clothes/" + clothesId + "/main",
-                                                "webp");
+                                // 기존 썸네일 URL 계산
+                                String oldThumbnailUrl = oldUrl != null && !oldUrl.equals("TEMP")
+                                                ? oldUrl.replace(".webp", "_thumbnail.webp")
+                                                : null;
 
-                                // DB 업데이트
-                                clothes.updateImageUrl(newUrl);
+                                // 원본과 썸네일 함께 업로드
+                                String[] urls = imageStorageService.uploadWithThumbnail(
+                                                compressed, thumbnail, "clothes/" + clothesId + "/main", "webp");
 
-                                // 커밋 성공 후에만 기존 파일 삭제
+                                // DB 업데이트 (원본 URL만 저장)
+                                clothes.updateImageUrl(urls[0]);
+
+                                // 커밋 성공 후에만 기존 파일 삭제 (원본 + 썸네일)
                                 if (oldUrl != null && !oldUrl.equals("TEMP")) {
+                                        final String urlToDelete = oldUrl;
+                                        final String thumbnailToDelete = oldThumbnailUrl;
                                         org.springframework.transaction.support.TransactionSynchronizationManager
                                                         .registerSynchronization(
                                                                         new org.springframework.transaction.support.TransactionSynchronization() {
                                                                                 @Override
                                                                                 public void afterCommit() {
                                                                                         imageStorageService.deleteByUrl(
-                                                                                                        oldUrl);
+                                                                                                        urlToDelete);
+                                                                                        if (thumbnailToDelete != null) {
+                                                                                                imageStorageService
+                                                                                                                .deleteByUrl(thumbnailToDelete);
+                                                                                        }
                                                                                 }
                                                                         });
                                 }
@@ -480,21 +516,25 @@ public class ClothesServiceImpl implements ClothesService {
                                         try {
                                                 byte[] original = file.getBytes();
 
-                                                // 압축
-                                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200, 0.8f);
+                                                // 원본 이미지 압축 (긴축 1200px, 퀄리티 0.7)
+                                                byte[] compressed = ImageCompressUtil.compressToWebp(original, 1200,
+                                                                0.7f);
+                                                // 썸네일 이미지 생성 (긴축 300px, 퀄리티 0.7)
+                                                byte[] thumbnail = ImageCompressUtil.compressToWebp(original, 300,
+                                                                0.7f);
 
                                                 // 크기가 더 커지면 압축본 버리고 원본 사용
                                                 byte[] toStore = compressed.length < original.length ? compressed
                                                                 : original;
 
-                                                // 실제 파일 저장
-                                                String url = imageStorageService.upload(toStore,
-                                                                "clothes/" + clothesId + "/added", "webp");
+                                                // 원본과 썸네일 함께 업로드
+                                                String[] urls = imageStorageService.uploadWithThumbnail(toStore,
+                                                                thumbnail, "clothes/" + clothesId + "/added", "webp");
 
-                                                // DB에 저장할 엔티티 생성
+                                                // DB에 저장할 엔티티 생성 (원본 URL만 저장)
                                                 return AddedClothesImage.builder()
                                                                 .clothes(clothes)
-                                                                .imageUrl(url)
+                                                                .imageUrl(urls[0])
                                                                 .build();
 
                                         } catch (IOException e) {

@@ -107,9 +107,10 @@ def health_check(
 @app.post("/api/v1/closet/analyze", response_model=ClosetAnalyzeResponse, tags=["Closet"])
 def analyze_closet_item(
     request: ClosetAnalyzeRequest,
-    pipeline: FashionPipeline = Depends(get_pipeline)
+    pipeline: FashionPipeline = Depends(get_pipeline),
+    vector_store: VectorStore = Depends(get_vector_store)
 ):
-    """옷장 아이템 분석 + 유사 무신사 상품 검색"""
+    """옷장 아이템 분석 + 유사 무신사 상품 검색 + ChromaDB 저장"""
     try:
 
         # Step 1: 이미지 처리 (배경 제거 + 임베딩)
@@ -124,10 +125,38 @@ def analyze_closet_item(
             embedding=embedding,
             major_category=request.major_category,
             sub_category=request.sub_category,
-            top_k=5
+            top_k=3
         )
-        # 응답에 clothesId 포함
+        
+        # Step 3: ChromaDB market_items 컬렉션에 저장 (최대 3회 재시도)
+        # 주의: goods_no 필드에 clothes_id 값을 넣음 (검색 API와 일관성 유지)
+        metadata = {
+            "goods_no": request.clothes_id,
+            "category": request.major_category or "",
+            "subCategory": request.sub_category or "",
+            "is_private": request.is_private
+        }
+        
+        upsert_success = False
+        for attempt in range(3):
+            upsert_success = vector_store.upsert_market_item(
+                clothes_id=request.clothes_id,
+                embedding=embedding,
+                metadata=metadata
+            )
+            if upsert_success:
+                logger.info(f"ChromaDB 저장 성공 - clothesId: {request.clothes_id}, 시도: {attempt + 1}")
+                break
+            logger.warning(f"ChromaDB 저장 재시도 {attempt + 1}/3 - clothesId: {request.clothes_id}")
+            import time
+            time.sleep(0.5)  # 0.5초 대기 후 재시도
+        
+        if not upsert_success:
+            logger.error(f"ChromaDB 저장 최종 실패 - clothesId: {request.clothes_id}")
+        
+        # 응답에 clothesId 및 chromadb_saved 포함
         search_result["clothesId"] = request.clothes_id
+        search_result["chromadbSaved"] = upsert_success
 
         return search_result
     except HTTPException:

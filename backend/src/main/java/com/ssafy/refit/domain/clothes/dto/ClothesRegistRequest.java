@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.clothes.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 import jakarta.validation.constraints.NotNull;
@@ -20,6 +21,7 @@ public class ClothesRegistRequest {
     private Short categoryId;
 
     @NotNull(message = "이미지는 필수입니다.")
+    @Schema(type = "string", format = "binary", description = "의류 이미지 파일")
     private MultipartFile image;
 
     // 선택 정보 (Clothes)
@@ -30,7 +32,7 @@ public class ClothesRegistRequest {
     private String size;
 
     @JsonProperty("is_private")
-    private Integer isPrivate;      // 공개 : 0, 비공개 : 1
+    private Integer isPrivate; // 공개 : 0, 비공개 : 1
 
     @Builder
     public ClothesRegistRequest(Short categoryId, String productName, Integer purchasedPrice,
@@ -41,6 +43,10 @@ public class ClothesRegistRequest {
         this.styleId = styleId;
         this.purchasedAt = purchasedAt;
         this.size = size;
+        this.isPrivate = isPrivate;
+    }
+
+    public void setIs_private(Integer isPrivate) {
         this.isPrivate = isPrivate;
     }
 }

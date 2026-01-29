@@ -32,6 +32,6 @@ public class ClothesMusinsaMatch {
     @Column(name = "similarity_score")
     private Float similarityScore;
 
-    @Column(name = "rank")
+    @Column(name = "`rank`")
     private Byte rank;
 }

@@ -1,18 +1,18 @@
-package com.ssafy.refit.domain.fitting.dto.request;
+package com.ssafy.refit.domain.client.dto;
 
-import com.ssafy.refit.domain.fitting.dto.clothingItem;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+/**
+ * AI 서버 /api/v1/fitting/simulate 요청 DTO
+ */
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
-public class AiFittingRequest {
-
+public class AiFittingRequestDto {
     private String avatarImgUrl;
-    private List<clothingItem> clothingItems;
-
+    private List<ClothingItem> clothingItems;
 }

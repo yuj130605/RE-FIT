@@ -61,6 +61,11 @@ public class Clothes {
     @Column(name = "embedding", columnDefinition = "json")
     private String embedding;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "analysis_status", length = 20)
+    @Builder.Default
+    private AnalysisStatus analysisStatus = AnalysisStatus.PENDING;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -123,6 +128,24 @@ public class Clothes {
      */
     public void changeVisibility(boolean isPrivate) {
         this.isPrivate = isPrivate;
+    }
+
+    /**
+     * AI 분석 상태를 업데이트합니다.
+     *
+     * @param status 새 분석 상태
+     */
+    public void updateAnalysisStatus(AnalysisStatus status) {
+        this.analysisStatus = status;
+    }
+
+    /**
+     * 임베딩 벡터를 업데이트합니다.
+     *
+     * @param embedding JSON 형식의 임베딩 벡터
+     */
+    public void updateEmbedding(String embedding) {
+        this.embedding = embedding;
     }
 
     /**
