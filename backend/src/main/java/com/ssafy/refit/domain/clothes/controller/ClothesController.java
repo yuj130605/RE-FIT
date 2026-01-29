@@ -53,7 +53,7 @@ public class ClothesController {
      * @return 의류 상세 정보
      */
     @GetMapping("/{clothesId}")
-    public ResponseEntity<ClothesDetailResponse> findClothesDetail(
+    public ResponseEntity<ClothesAndSalesInfoDetailResponse> findClothesDetail(
             @PathVariable("clothesId") Integer clothesId,
             @AuthenticationPrincipal String userIdOrNull) {
         Integer userId = null;
