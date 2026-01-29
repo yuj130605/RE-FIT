@@ -11,6 +11,21 @@ spring:
   config:
     activate:
       on-profile: local
+  
+  devtools:
+    restart:
+      enabled: true
+      # 빌드 출력물 및 정적 리소스 제외
+      exclude: "**/build/**,**/gradle/**,**/.gradle/**,**/out/**"
+        # 오직 소스 코드 수정만 재시작 트리거가 되도록 설정
+      additional-paths: "src/main/java"
+    livereload:
+      enabled: true
+
+  web:
+    resources:
+      cache:
+        period: 0 # 정적 리소스 캐싱 방지
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver

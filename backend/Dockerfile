@@ -9,46 +9,27 @@ FROM gradle:8.14.3-jdk21 AS development
 
 WORKDIR /app
 
-# Gradle Wrapper 및 빌드 파일만 복사 (의존성 캐싱)
-COPY gradlew .
-COPY gradle gradle
-COPY settings.gradle .
-COPY build.gradle .
+COPY build.gradle settings.gradle gradlew gradlew.bat ./
+COPY gradle ./gradle
 
-# 의존성 다운로드 (캐싱 최적화)
-RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew --no-daemon dependencies || true
+# 의존성만 미리 다운 (캐시 최적화)
+RUN ./gradlew dependencies --no-daemon || return 0
 
-# 소스 코드는 Volume Mount로 연결될 예정
-# COPY src src (주석 처리 - docker-compose에서 volume으로 마운트)
+# 소스 복사
+COPY src ./src
 
-# 개발 모드 실행 (bootRun)
-CMD ["./gradlew", "bootRun", "--no-daemon"]
+# 실행 포트 오픈
+EXPOSE 8080
 
-# ============================================================
-# Stage 2: Build (프로덕션 빌드)
-# ============================================================
-FROM gradle:8.14.3-jdk21 AS build
+# gradlew 실행권한 부여
+RUN chmod +x ./gradlew
 
-WORKDIR /app
+# 환경변수 설정 (optional, devtools)
+ENV SPRING_DEVTOOLS_RESTART_ENABLED=true
+ENV SPRING_DEVTOOLS_LIVERELOAD_ENABLED=true
 
-# Gradle Wrapper 파일 복사
-COPY gradlew .
-COPY gradle gradle
-COPY settings.gradle .
-COPY build.gradle .
-
-# 의존성 다운로드 (캐싱 최적화)
-RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew --no-daemon dependencies || true
-
-# 소스 코드 복사
-COPY src src
-
-# 빌드 실행 (테스트 제외)
-RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew --no-daemon bootJar -x test
-
+# 어플리케이션 실행
+CMD ["./gradlew", "bootRun", "--continuous", "--no-daemon"]
 # ============================================================
 # Stage 3: Production (프로덕션 런타임)
 # ============================================================
