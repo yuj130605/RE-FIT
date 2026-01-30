@@ -51,6 +51,9 @@ public class Trade {
     @Column(name = "trade_confirmed_at")
     private LocalDateTime tradeConfirmedAt;
 
+    @Column(name = "clothes_id")
+    private Integer clothesId;  // 거래 대상 의류 ID
+
     @Column(name = "image_url", length = 2048)
     private String imageUrl;
 
@@ -76,5 +79,23 @@ public class Trade {
 
     public void cancelTrade() {
         this.status = TradeStatus.CANCELED;
+    }
+
+    /**
+     * 양쪽 모두 확인했는지 체크
+     */
+    public boolean isCompleted() {
+        return this.sellerConfirm && this.buyerConfirm;
+    }
+
+    /**
+     * 거래 완료 처리 (양쪽 확인 완료 시 호출)
+     */
+    public void complete() {
+        if (!this.isCompleted()) {
+            throw new IllegalStateException("양쪽 모두 확인해야 거래가 완료됩니다.");
+        }
+        this.status = TradeStatus.CONFIRMED;
+        this.tradeConfirmedAt = LocalDateTime.now();
     }
 }

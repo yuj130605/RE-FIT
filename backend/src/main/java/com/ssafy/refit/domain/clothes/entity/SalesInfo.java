@@ -86,4 +86,15 @@ public class SalesInfo {
         this.currentBid = newBidPrice;
         this.bidCount = (this.bidCount != null ? this.bidCount : 0) + 1;
     }
+
+    /**
+     * 경매를 종료하고 입찰 정보를 초기화 (스케줄러용)
+     */
+    public void closeAuction() {
+        this.isBidding = false;
+        this.currentBid = null;
+        this.bidCount = 0;
+        this.minimumBid = null;
+        this.auctionEndAt = null;
+    }
 }
