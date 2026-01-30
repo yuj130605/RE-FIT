@@ -80,12 +80,12 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser \
 
 USER appuser
 
-# 포트 노출
-EXPOSE 8082
+# 포트 노출 (환경변수로 설정 가능)
+EXPOSE ${AI_SERVER_PORT:-8082}
 
 # 헬스체크 (FastAPI /health 엔드포인트)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')" || exit 1
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:${AI_SERVER_PORT:-8082}/health')" || exit 1
 
-# 실행 명령
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8082", "--reload"]
+# 실행 명령 (환경변수로 포트 설정)
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${AI_SERVER_PORT:-8082} --reload
