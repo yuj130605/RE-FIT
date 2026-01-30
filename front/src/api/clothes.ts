@@ -24,6 +24,8 @@ export const registClothesApi = async (
 
   payload.request.forEach((item, index) => {
     formData.append(`request[${index}].categoryId`, String(item.categoryId));
+    if (item.productName)
+      formData.append(`request[${index}].productName`, item.productName);
     if (item.price)
       formData.append(`request[${index}].price`, String(item.price));
     if (item.description)
@@ -34,7 +36,7 @@ export const registClothesApi = async (
     formData.append(`request[${index}].image`, item.image);
   });
 
-  await api.post("/api/clothes", formData, {
+  await api.post("/clothes", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 };
@@ -47,7 +49,7 @@ export const getClothesDetailApi = async (
   clothesId: number,
 ): Promise<ClothesDetailResponse> => {
   const { data } = await api.get<ClothesDetailResponse>(
-    `/api/clothes/${clothesId}`,
+    `/clothes/${clothesId}`,
   );
   return data;
 };
@@ -64,13 +66,19 @@ export const updateClothesApi = async (
 
   if (payload.categoryId)
     formData.append("categoryId", String(payload.categoryId));
+  if (payload.productName)
+    formData.append("productName", payload.productName);
+  if (payload.purchasePrice)
+    formData.append("purchasePrice", String(payload.purchasePrice));
+  if (payload.purchasedAt)
+    formData.append("purchasedAt", payload.purchasedAt);
   if (payload.price)
     formData.append("price", String(payload.price));
   if (payload.description)
     formData.append("description", payload.description);
   if (payload.image) formData.append("image", payload.image);
 
-  await api.put(`/api/clothes/${clothesId}`, formData, {
+  await api.put(`/clothes/${clothesId}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 };
@@ -87,7 +95,7 @@ export const getMyClothesApi = async (
   },
 ): Promise<PageResponse<MyClothes.Item>> => {
   const { data } = await api.get<PageResponse<MyClothes.Item>>(
-    "/api/clothes",
+    "/clothes",
     {
       params: {
         category: params?.category,
@@ -114,15 +122,21 @@ export const searchPublicClothesApi = async (
     isOwner?: boolean;
     page?: number;
     limit?: number;
+    sort?: string;
+    direction?: "ASC" | "DESC";
+    saleType?: string; // "AUCTION" | "FIXED" | "ALL"
   },
 ): Promise<PageResponse<PublicClothes.Item>> => {
   const { data } = await api.get<
     PageResponse<PublicClothes.Item>
-  >("/api/clothes/search", {
+  >("/clothes/search", {
     params: {
       ...params,
       page: params?.page ?? 1,
       limit: params?.limit ?? 20,
+      sort: params?.sort,
+      direction: params?.direction,
+      saleType: params?.saleType,
     },
   });
   return data;
@@ -135,7 +149,7 @@ export const searchPublicClothesApi = async (
 export const toggleClothesVisibilityApi = async (
   clothesId: number,
 ): Promise<void> => {
-  await api.patch(`/api/clothes/${clothesId}/toggle-visibility`);
+  await api.patch(`/clothes/${clothesId}/toggle-visibility`);
 };
 
 /**
@@ -145,7 +159,7 @@ export const toggleClothesVisibilityApi = async (
 export const deleteClothesApi = async (
   clothesId: number,
 ): Promise<void> => {
-  await api.delete(`/api/clothes/${clothesId}`);
+  await api.delete(`/clothes/${clothesId}`);
 };
 
 /**
@@ -160,7 +174,7 @@ export const addClothesImagesApi = async (
   formData.append("clothesId", String(clothesId));
   images.forEach((img) => formData.append("images", img));
 
-  await api.post("/api/clothes/add-image", formData, {
+  await api.post("/clothes/add-image", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 };
@@ -174,7 +188,7 @@ export const deleteAddedImageApi = async (
   imageId: number,
 ): Promise<void> => {
   await api.delete(
-    `/api/clothes/${clothesId}/images/${imageId}`,
+    `/clothes/${clothesId}/images/${imageId}`,
   );
 };
 
@@ -187,7 +201,7 @@ export const makeMainImageApi = async (
   imageId: number,
 ): Promise<void> => {
   await api.patch(
-    `/api/clothes/${clothesId}/images/${imageId}/make-main`,
+    `/clothes/${clothesId}/images/${imageId}/make-main`,
   );
 };
 
@@ -199,7 +213,7 @@ export const createSalesInfoApi = async (
   clothesId: number,
   payload: SalesInfoCreateRequest,
 ): Promise<void> => {
-  await api.post("/api/clothes/sales-info", payload, {
+  await api.post("/clothes/sales-info", payload, {
     params: { clothesId },
   });
 };
@@ -212,7 +226,7 @@ export const updateSalesInfoApi = async (
   salesInfoId: number,
   payload: SalesInfoUpdateRequest,
 ): Promise<void> => {
-  await api.put(`/api/clothes/sale-info/${salesInfoId}`, payload);
+  await api.put(`/clothes/sale-info/${salesInfoId}`, payload);
 };
 
 /**
@@ -223,7 +237,7 @@ export const getUsedSnapItemsApi = async (
   snapId: number,
 ): Promise<UsedSnapResponse> => {
   const { data } = await api.get<UsedSnapResponse>(
-    `/api/used/${snapId}`,
+    `/used/${snapId}`,
   );
   return data;
 };

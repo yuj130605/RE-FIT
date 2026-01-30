@@ -21,7 +21,7 @@ export const signupApi = async (
   payload: SignupRequest,
 ): Promise<SignupResponse> => {
   const { data } = await api.post<SignupResponse>(
-    "/api/auth/signup",
+    "/auth/signup",
     payload,
   );
   return data;
@@ -36,7 +36,7 @@ export const loginApi = async (
   payload: LoginRequest,
 ): Promise<LoginResponse> => {
   const { data } = await api.post<LoginResponse>(
-    "/api/auth/login",
+    "/auth/login",
     payload,
   );
   return data;
@@ -48,7 +48,7 @@ export const loginApi = async (
  */
 export const logoutApi = async (): Promise<string> => {
   const { data } = await api.post<string>(
-    "/api/auth/logout",
+    "/auth/logout",
   );
   return data;
 };
@@ -62,7 +62,7 @@ export const refreshTokenApi = async (): Promise<
 > => {
   const { data } =
     await api.post<TokenRefreshResponse>(
-      "/api/auth/token/refresh",
+      "/auth/token/refresh",
     );
   return data;
 };
@@ -76,7 +76,7 @@ export const checkEmailApi = async (
 ): Promise<CheckEmailResponse> => {
   const { data } =
     await api.get<CheckEmailResponse>(
-      "/api/auth/check-email",
+      "/auth/check-email",
       { params: { email } },
     );
   return data;
@@ -91,7 +91,7 @@ export const checkNicknameApi = async (
 ): Promise<CheckNicknameResponse> => {
   const { data } =
     await api.get<CheckNicknameResponse>(
-      "/api/auth/check-nickname",
+      "/auth/check-nickname",
       { params: { nickname } },
     );
   return data;
@@ -105,7 +105,7 @@ export const sendVerificationCodeApi = async (
   payload: SendVerificationRequest,
 ): Promise<string> => {
   const { data } = await api.post<string>(
-    "/api/auth/verification-code/send",
+    "/auth/verification-code/send",
     payload,
   );
   return data;
@@ -120,7 +120,7 @@ export const verifyCodeApi = async (
 ): Promise<VerifyCodeResponse> => {
   const { data } =
     await api.post<VerifyCodeResponse>(
-      "/api/auth/verification-code/verify",
+      "/auth/verification-code/verify",
       payload,
     );
   return data;
@@ -134,7 +134,7 @@ export const sendPasswordResetCodeApi = async (
   payload: SendVerificationRequest,
 ): Promise<string> => {
   const { data } = await api.post<string>(
-    "/api/auth/password/send-code",
+    "/auth/password/send-code",
     payload,
   );
   return data;
@@ -148,7 +148,7 @@ export const resetPasswordApi = async (
   payload: ResetPasswordRequest,
 ): Promise<string> => {
   const { data } = await api.post<string>(
-    "/api/auth/password/reset",
+    "/auth/password/reset",
     payload,
   );
   return data;

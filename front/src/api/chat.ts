@@ -14,7 +14,7 @@ export const createChatRoomApi = async (
   payload: ChatRoomCreateRequest,
 ): Promise<ChatRoomCreateResponse> => {
   const { data } = await api.post<ChatRoomCreateResponse>(
-    "/api/chats",
+    "/chats",
     payload,
   );
   return data;
@@ -28,7 +28,7 @@ export const getChatRoomsApi = async (): Promise<
   ChatRoomSummaryDto[]
 > => {
   const { data } = await api.get<ChatRoomSummaryDto[]>(
-    "/api/chats",
+    "/chats",
   );
   return data;
 };
@@ -41,7 +41,7 @@ export const enterChatRoomApi = async (
   roomId: number,
 ): Promise<ChatRoomResponse> => {
   const { data } = await api.get<ChatRoomResponse>(
-    `/api/chats/${roomId}`,
+    `/chats/${roomId}`,
   );
   return data;
 };
@@ -53,5 +53,5 @@ export const enterChatRoomApi = async (
 export const leaveChatRoomApi = async (
   roomId: number,
 ): Promise<void> => {
-  await api.delete(`/api/chats/${roomId}`);
+  await api.delete(`/chats/${roomId}`);
 };

@@ -15,7 +15,7 @@ export const createPurchaseRequestApi = async (
   payload: PurchaseRequestCreateDto,
 ): Promise<void> => {
   await api.post(
-    `/api/purchase-requests/${clothesId}`,
+    `/purchase-requests/${clothesId}`,
     payload,
   );
 };
@@ -33,7 +33,7 @@ export const getReceivedPurchaseRequestsApi = async (
 ): Promise<PageResponse<PurchaseRequestDto>> => {
   const { data } =
     await api.get<PageResponse<PurchaseRequestDto>>(
-      `/api/purchase-requests/${clothesId}`,
+      `/purchase-requests/${clothesId}`,
       { params },
     );
   return data;
@@ -48,7 +48,7 @@ export const acceptPurchaseRequestAsAuctionApi = async (
   payload: PurchaseRequestAcceptDto,
 ): Promise<void> => {
   await api.post(
-    `/api/purchase-requests/${requestId}/accept/auction`,
+    `/purchase-requests/${requestId}/accept/auction`,
     payload,
   );
 };
@@ -61,7 +61,7 @@ export const acceptPurchaseRequestAsFixedApi = async (
   requestId: number,
 ): Promise<void> => {
   await api.post(
-    `/api/purchase-requests/${requestId}/accept/fixed`,
+    `/purchase-requests/${requestId}/accept/fixed`,
   );
 };
 
@@ -73,6 +73,6 @@ export const deletePurchaseRequestApi = async (
   requestId: number,
 ): Promise<void> => {
   await api.delete(
-    `/api/purchase-requests/${requestId}`,
+    `/purchase-requests/${requestId}`,
   );
 };

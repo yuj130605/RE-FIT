@@ -13,7 +13,7 @@ export const addWishlistApi = async (
   clothesId: number,
 ): Promise<WishlistResponse> => {
   const { data } = await api.post<WishlistResponse>(
-    `/api/wishlists/${clothesId}`,
+    `/wishlists/${clothesId}`,
   );
   return data;
 };
@@ -26,7 +26,7 @@ export const removeWishlistApi = async (
   clothesId: number,
 ): Promise<WishlistResponse> => {
   const { data } = await api.delete<WishlistResponse>(
-    `/api/wishlists/${clothesId}`,
+    `/wishlists/${clothesId}`,
   );
   return data;
 };
@@ -42,7 +42,7 @@ export const getWishlistApi = async (params: {
 }): Promise<PageResponse<WishlistItemResponse>> => {
   const { data } =
     await api.get<PageResponse<WishlistItemResponse>>(
-      "/api/wishlists",
+      "/wishlists",
       { params },
     );
   return data;

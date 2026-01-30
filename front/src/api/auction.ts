@@ -9,7 +9,7 @@ export const placeBidApi = async (
   clothesId: number,
   payload: BidRequestDto,
 ): Promise<void> => {
-  await api.post(`/api/auctions/${clothesId}/bid`, payload);
+  await api.post(`/auctions/${clothesId}/bid`, payload);
 };
 
 /**
@@ -26,7 +26,7 @@ export const getBidHistoryApi = async (
   },
 ): Promise<PageResponse<BidDto>> => {
   const { data } = await api.get<PageResponse<BidDto>>(
-    `/api/auctions/${clothesId}/bid`,
+    `/auctions/${clothesId}/bid`,
     {
       params: {
         page: params?.page ?? 1,

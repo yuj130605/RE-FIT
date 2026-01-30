@@ -12,7 +12,7 @@ export const simulateFittingApi = async (
   payload: FittingRequest,
 ): Promise<FittingResponse> => {
   const { data } = await api.post<FittingResponse>(
-    "/api/fittings/simulate",
+    "/fittings/simulate",
     payload,
   );
   return data;

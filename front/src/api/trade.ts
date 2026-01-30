@@ -8,7 +8,7 @@ export const confirmTradeBySellerApi = async (
   tradeId: number,
 ): Promise<void> => {
   await api.post(
-    `/api/trades/${tradeId}/seller/confirm`,
+    `/trades/${tradeId}/seller/confirm`,
   );
 };
 
@@ -20,7 +20,7 @@ export const confirmTradeByBuyerApi = async (
   tradeId: number,
 ): Promise<void> => {
   await api.post(
-    `/api/trades/${tradeId}/buyer/confirm`,
+    `/trades/${tradeId}/buyer/confirm`,
   );
 };
 
@@ -32,6 +32,6 @@ export const cancelTradeApi = async (
   tradeId: number,
 ): Promise<void> => {
   await api.post(
-    `/api/trades/${tradeId}/cancel`,
+    `/trades/${tradeId}/cancel`,
   );
 };

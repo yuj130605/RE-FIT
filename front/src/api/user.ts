@@ -19,7 +19,7 @@ export const getUserProfileApi = async (
   userId: number,
 ): Promise<UserProfileResponse> => {
   const { data } = await api.get<UserProfileResponse>(
-    `/api/users/${userId}`,
+    `/users/${userId}`,
   );
   return data;
 };
@@ -33,7 +33,7 @@ export const updateUserProfileApi = async (
   payload: UpdateProfileRequest,
 ): Promise<UserProfileResponse> => {
   const { data } = await api.patch<UserProfileResponse>(
-    `/api/users/${userId}`,
+    `/users/${userId}`,
     payload,
   );
   return data;
@@ -48,7 +48,7 @@ export const changePasswordApi = async (
   payload: ChangePasswordRequest,
 ): Promise<string> => {
   const { data } = await api.post<string>(
-    `/api/users/${userId}/password`,
+    `/users/${userId}/password`,
     payload,
   );
   return data;
@@ -63,7 +63,7 @@ export const deleteAccountApi = async (
   payload: DeleteAccountRequest,
 ): Promise<string> => {
   const { data } = await api.delete<string>(
-    `/api/users/${userId}`,
+    `/users/${userId}`,
     { data: payload },
   );
   return data;
@@ -77,7 +77,7 @@ export const getUserAvatarApi = async (
   userId: number,
 ): Promise<AvatarResponse> => {
   const { data } = await api.get<AvatarResponse>(
-    `/api/users/${userId}/avatar`,
+    `/users/${userId}/avatar`,
   );
   return data;
 };
@@ -98,7 +98,7 @@ export const updateUserAvatarApi = async (
   }
 
   const { data } = await api.patch<string>(
-    `/api/users/${userId}/avatar`,
+    `/users/${userId}/avatar`,
     formData,
     {
       headers: {
@@ -117,7 +117,7 @@ export const deleteUserAvatarApi = async (
   userId: number,
 ): Promise<string> => {
   const { data } = await api.delete<string>(
-    `/api/users/${userId}/avatar`,
+    `/users/${userId}/avatar`,
   );
   return data;
 };
@@ -131,7 +131,7 @@ export const getUserPreferenceStylesApi = async (
 ): Promise<UserPreferenceStylesResponse> => {
   const { data } =
     await api.get<UserPreferenceStylesResponse>(
-      `/api/users/${userId}/preference-styles`,
+      `/users/${userId}/preference-styles`,
     );
   return data;
 };
@@ -145,7 +145,7 @@ export const saveUserPreferenceStylesApi = async (
   payload: SaveUserPreferenceStylesRequest,
 ): Promise<void> => {
   await api.post(
-    `/api/users/${userId}/preference-styles`,
+    `/users/${userId}/preference-styles`,
     payload,
   );
 };
@@ -159,7 +159,7 @@ export const deleteUserPreferenceStylesApi = async (
   styleIds: number[],
 ): Promise<void> => {
   await api.delete(
-    `/api/users/${userId}/preference-styles`,
+    `/users/${userId}/preference-styles`,
     {
       params: { styleIds },
     },
@@ -179,7 +179,7 @@ export const getUserPurchaseHistoryApi = async (
 ): Promise<PageResponse<TradeHistoryResponse>> => {
   const { data } =
     await api.get<PageResponse<TradeHistoryResponse>>(
-      `/api/users/${userId}/history/purchase`,
+      `/users/${userId}/history/purchase`,
       { params },
     );
   return data;
@@ -198,7 +198,7 @@ export const getUserSalesHistoryApi = async (
 ): Promise<PageResponse<TradeHistoryResponse>> => {
   const { data } =
     await api.get<PageResponse<TradeHistoryResponse>>(
-      `/api/users/${userId}/history/sales`,
+      `/users/${userId}/history/sales`,
       { params },
     );
   return data;
