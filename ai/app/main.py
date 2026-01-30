@@ -125,7 +125,7 @@ def analyze_closet_item(
             embedding=embedding,
             major_category=request.major_category,
             sub_category=request.sub_category,
-            top_k=3
+            top_k=5
         )
         
         # Step 3: ChromaDB market_items 컬렉션에 저장 (최대 3회 재시도)

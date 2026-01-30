@@ -26,7 +26,9 @@ services:
   # Frontend: React 앱 (내부에서만 접근)
   # ============================================================
   frontend:
-    build: ../front
+    build:
+      context: ../front
+      target: production
     env_file:
       - ../front/env/.env.prod
     environment:
@@ -37,7 +39,9 @@ services:
   # Backend: Spring Boot (내부에서만 접근)
   # ============================================================
   backend:
-    build: ../backend
+    build:
+      context: ../backend
+      target: production
     env_file:
       - ../backend/env/.env.prod
     environment:
@@ -51,11 +55,15 @@ services:
   # AI Service: FastAPI (내부에서만 접근)
   # ============================================================
   ai:
-    build: ../ai
+    build:
+      context: ../ai
+      target: production
     env_file:
       - ../ai/.env
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
+    volumes:
+      - chroma_data:/app/.chroma
     restart: always
 
   # ============================================================
@@ -80,6 +88,8 @@ services:
     container_name: refit-redis
     restart: always
 
-
 volumes:
   mysql_data:
+  chroma_data:
+
+

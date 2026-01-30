@@ -13,10 +13,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 의류(Clothes) 관련 API 요청을 처리하는 컨트롤러 클래스입니다.
@@ -41,7 +44,20 @@ public class ClothesController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> registClothes(
             @Parameter(description = "의류 등록 정보 (배열 형태, 파일 포함)") @Valid @ModelAttribute ClothesRegistListRequest wrapper,
+            BindingResult bindingResult,
             @AuthenticationPrincipal String userId) {
+
+        if (bindingResult.hasErrors()) {
+            String errorMessage = bindingResult.getAllErrors().stream()
+                    .map(error -> {
+                        String fieldName = ((FieldError) error).getField();
+                        String message = error.getDefaultMessage();
+                        return fieldName + ": " + message;
+                    })
+                    .collect(Collectors.joining(", "));
+            throw new IllegalArgumentException(errorMessage);
+        }
+
         clothesService.registClothes(wrapper.getRequest(), getUserId(userId));
         return ResponseEntity.ok().build();
     }
@@ -74,7 +90,20 @@ public class ClothesController {
     @PutMapping(value = "/{clothesId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateClothes(@PathVariable Integer clothesId,
             @ModelAttribute ClothesUpdateRequest request,
+            BindingResult bindingResult,
             @AuthenticationPrincipal String userId) {
+
+        if (bindingResult.hasErrors()) {
+            String errorMessage = bindingResult.getAllErrors().stream()
+                    .map(error -> {
+                        String fieldName = ((FieldError) error).getField();
+                        String message = error.getDefaultMessage();
+                        return fieldName + ": " + message;
+                    })
+                    .collect(Collectors.joining(", "));
+            throw new IllegalArgumentException(errorMessage);
+        }
+
         clothesService.updateClothes(clothesId, request, getUserId(userId));
         return ResponseEntity.ok().build();
     }
@@ -241,7 +270,13 @@ public class ClothesController {
     public ResponseEntity<Void> createSalesInfo(
             @RequestParam Integer clothesId,
             @AuthenticationPrincipal String userId,
-            @RequestBody SalesInfoCreateRequest request) {
+            @Valid @RequestBody SalesInfoCreateRequest request,
+            BindingResult bindingResult) {
+
+        if (bindingResult.hasErrors()) {
+            throw new IllegalArgumentException(bindingResult.getAllErrors().get(0).getDefaultMessage());
+        }
+
         clothesService.createSalesInfo(clothesId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }

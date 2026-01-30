@@ -429,35 +429,39 @@ public class UserService {
     }
 
     /**
-     * 사용자 아바타 업데이트
-     * - 비동기로 AI 서버에 아바타 생성 요청
+     * 사용자 아바타 업데이트 (비동기)
      * @param userId 업데이트할 사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
      * @param image 아바타 이미지 파일
+     * @param realismLevel 사실성 레벨 (1: 낮음, 2: 중간, 3: 높음)
      */
-    public void updateAvatar(Integer userId, String tokenUserId, org.springframework.web.multipart.MultipartFile image) {
-        // 본인 확인
-        if (!userId.equals(Integer.parseInt(tokenUserId))) {
-            throw new IllegalArgumentException("본인의 아바타만 업데이트할 수 있습니다.");
+    @Transactional
+    public void updateAvatar(Integer userId, String tokenUserId, org.springframework.web.multipart.MultipartFile image, Integer realismLevel) {
+        // 권한 검증
+        if (!userId.toString().equals(tokenUserId)) {
+            throw new IllegalArgumentException("본인의 아바타만 수정할 수 있습니다.");
         }
 
-        // 사용자 정보 조회
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+        // realismLevel 유효성 검사
+        if (realismLevel != null && (realismLevel < 1 || realismLevel > 3)) {
+            throw new IllegalArgumentException("realismLevel은 1, 2, 3 중 하나여야 합니다.");
+        }
 
         // 이미지 파일 검증
         if (image == null || image.isEmpty()) {
-            throw new IllegalArgumentException("이미지 파일은 필수입니다.");
+            throw new IllegalArgumentException("이미지를 업로드해야 합니다.");
         }
 
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다.")); // Changed to IllegalArgumentException for consistency
+
         // 프로필 정보 검증 (아바타 생성에 필요한 필수 정보)
-        if (user.getGender() == null || user.getHeight() == null 
+        if (user.getGender() == null || user.getHeight() == null
                 || user.getWeight() == null || user.getBodyType() == null) {
             throw new IllegalArgumentException("아바타 생성을 위해 프로필 정보(성별, 키, 몸무게, 체형)가 필요합니다.");
         }
 
-        // 아바타 생성 요청 - 비동기
-        avatarService.updateAvatarAsync(user, image);
+        avatarService.updateAvatarAsync(user, image, realismLevel);
     }
 
     /**

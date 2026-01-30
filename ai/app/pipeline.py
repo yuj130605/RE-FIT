@@ -216,6 +216,13 @@ class FashionPipeline:
             # 디버그: item 내용 출력
             logger.info(f"[DEBUG] rank={rank}, item keys={item.keys()}, item={item}")
             
+            similarity_score = item.get('similarity', 0.0)
+            
+            # 첫 번째 아이템(Top 1)은 항상 유지, 나머지는 유사도 > 0.5인 경우만 포함
+            if rank > 1 and similarity_score <= 0.5:
+                logger.info(f"[DEBUG] rank={rank}, similarity={similarity_score} <= 0.5, 제외됨")
+                continue
+            
             # 메타데이터의 goods_no 우선 사용, 없으면 id에서 추출
             goods_no = str(item.get('goods_no', ''))
             logger.info(f"[DEBUG] goods_no from metadata: '{goods_no}'")
@@ -227,8 +234,8 @@ class FashionPipeline:
             
             matched_musinsa_items.append({
                 "musinsaProductId": int(goods_no) if goods_no.isdigit() else 0,
-                "similarityScore": round(item.get('similarity', 0.0), 4),
-                "rank": rank
+                "similarityScore": round(similarity_score, 4),
+                "rank": len(matched_musinsa_items) + 1  # 필터링 후 순위 재할당
             })
             
         return {

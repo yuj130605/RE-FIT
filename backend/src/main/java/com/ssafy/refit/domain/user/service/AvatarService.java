@@ -27,8 +27,8 @@ public class AvatarService {
 
     @Async("avatarTaskExecutor")
     @Transactional
-    public void updateAvatarAsync(User user, MultipartFile image) {
-        log.info("아바타 생성 비동기 처리 시작 - userId: {}", user.getUserId());
+    public void updateAvatarAsync(User user, MultipartFile image, Integer realismLevel) {
+        log.info("아바타 생성 비동기 처리 시작 - userId: {}, realismLevel: {}", user.getUserId(), realismLevel);
 
         try {
 
@@ -36,12 +36,13 @@ public class AvatarService {
             String imgBase64 = resizeAndEncodeImage(image);
 
             // AI 서버로 요청 준비
-            AiAvatarRequest aiRequest = AiAvatarRequest.of(user, imgBase64);
+            AiAvatarRequest aiRequest = AiAvatarRequest.of(user, imgBase64, realismLevel);
 
             // 디버깅: 요청 데이터 로깅
-            log.debug("AI 서버 요청 - userId: {}, gender: {}, height: {}, weight: {}, imageLength: {}", 
+            log.debug("AI 서버 요청 - userId: {}, gender: {}, height: {}, weight: {}, realismLevel: {}, imageLength: {}", 
                     aiRequest.getUserId(), aiRequest.getGender(), aiRequest.getHeight(), 
-                    aiRequest.getWeight(), aiRequest.getImgBase64() != null ? aiRequest.getImgBase64().length() : 0);
+                    aiRequest.getWeight(), aiRequest.getRealismLevel(),
+                    aiRequest.getImgBase64() != null ? aiRequest.getImgBase64().length() : 0);
 
             // AI 서버 호출
             AiAvatarResponse aiResponse = aiWebClient.post()

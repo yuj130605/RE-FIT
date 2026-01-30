@@ -61,5 +61,5 @@ RUN mkdir -p /etc/nginx/templates && \
 # 시작 시 envsubst로 처리해주는 메커니즘이 있는 버전들이 많습니다.
 # (없다면 아래 방법 B로 가세요)
 
-EXPOSE 8083
+EXPOSE ${FRONTEND_SERVER_PORT:-8083}
 
