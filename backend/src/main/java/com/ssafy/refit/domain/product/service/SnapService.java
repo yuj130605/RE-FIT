@@ -1,5 +1,8 @@
 package com.ssafy.refit.domain.product.service;
 
+import com.ssafy.refit.domain.product.dto.OutfitDiscoverResponseDto;
+import com.ssafy.refit.domain.product.dto.OutfitDiscoverResponseDto.MatchedItemDto;
+import com.ssafy.refit.domain.product.dto.OutfitDiscoverResponseDto.OutfitDto;
 import com.ssafy.refit.domain.product.dto.SnapListResponseDto;
 import com.ssafy.refit.domain.product.dto.SnapListResponseDto.MusinsaProductDto;
 import com.ssafy.refit.domain.product.dto.SnapListResponseDto.SnapDto;
@@ -14,9 +17,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -27,6 +32,11 @@ public class SnapService {
 
         private final ClothesMusinsaMatchRepository clothesMusinsaMatchRepository;
         private final SnapItemsMapRepository snapItemsMapRepository;
+
+        // 상의 카테고리 (parent_id)
+        private static final Set<Integer> TOP_CATEGORIES = Set.of(3, 6); // 상의, 아우터
+        // 하의 카테고리 (parent_id)
+        private static final Set<Integer> BOTTOM_CATEGORIES = Set.of(2, 7); // 바지, 원피스/스커트
 
         public SnapListResponseDto getSnapsByClothesId(Integer clothesId) {
                 log.info("[SnapService] getSnapsByClothesId 호출 - clothesId: {}", clothesId);
@@ -88,5 +98,75 @@ public class SnapService {
                                 .toList();
 
                 return SnapListResponseDto.of(clothesId, snapDtos);
+        }
+
+        /**
+         * 공개 유저 상품으로 완성 가능한 스냅 코디 발견
+         * - 상의 + 하의 모두 매칭 가능한 스냅만 반환
+         */
+        public OutfitDiscoverResponseDto discoverOutfits(int limit) {
+                log.info("[SnapService] discoverOutfits 호출 - limit: {}", limit);
+
+                // 1. 공개 상품의 모든 무신사 매칭 조회
+                List<ClothesMusinsaMatch> allMatches = clothesMusinsaMatchRepository.findAllPublicMatches();
+                log.info("[SnapService] Step 1 - 공개 매칭 조회: {} 건", allMatches.size());
+
+                if (allMatches.isEmpty()) {
+                        log.warn("[SnapService] 공개 매칭이 없음");
+                        return OutfitDiscoverResponseDto.of(Collections.emptyList());
+                }
+
+                // 2. 무신사 상품 ID → 유저 상품 HashMap (중복 시 rank 낮은 것 우선)
+                Map<Integer, ClothesMusinsaMatch> musinsaToClothes = allMatches.stream()
+                                .collect(Collectors.toMap(
+                                                m -> m.getProduct().getId(),
+                                                m -> m,
+                                                (existing, replacement) -> existing.getRank() < replacement.getRank()
+                                                                ? existing
+                                                                : replacement));
+                log.info("[SnapService] Step 2 - 매핑 생성: {} 개 무신사 상품", musinsaToClothes.size());
+
+                // 3. 매핑된 무신사 상품이 포함된 스냅 조회
+                List<SnapItemsMap> snapMaps = snapItemsMapRepository.findByProduct_IdIn(
+                                new ArrayList<>(musinsaToClothes.keySet()));
+                log.info("[SnapService] Step 3 - 스냅 아이템 조회: {} 건", snapMaps.size());
+
+                // 4. 스냅별로 그룹화
+                Map<MusinsaSnap, List<SnapItemsMap>> snapGrouped = snapMaps.stream()
+                                .collect(Collectors.groupingBy(SnapItemsMap::getSnap));
+
+                // 5. 상의 + 하의 필터링 후 DTO 변환
+                List<OutfitDto> outfits = snapGrouped.entrySet().stream()
+                                .map(entry -> buildOutfitDto(entry.getKey(), entry.getValue(), musinsaToClothes))
+                                .filter(this::hasTopAndBottom)
+                                .sorted((a, b) -> Float.compare(b.getTotalSimilarityScore(),
+                                                a.getTotalSimilarityScore()))
+                                .limit(limit)
+                                .toList();
+
+                log.info("[SnapService] Step 5 - 최종 코디: {} 건", outfits.size());
+                return OutfitDiscoverResponseDto.of(outfits);
+        }
+
+        private OutfitDto buildOutfitDto(MusinsaSnap snap, List<SnapItemsMap> itemMaps,
+                        Map<Integer, ClothesMusinsaMatch> musinsaToClothes) {
+                // 스냅의 전체 상품 중 유저 상품과 매칭되는 것만 필터링
+                List<MatchedItemDto> matchedItems = itemMaps.stream()
+                                .map(SnapItemsMap::getProduct)
+                                .filter(p -> musinsaToClothes.containsKey(p.getId()))
+                                .map(p -> MatchedItemDto.of(p, musinsaToClothes.get(p.getId())))
+                                .toList();
+
+                return OutfitDto.of(snap, matchedItems, itemMaps.size());
+        }
+
+        private boolean hasTopAndBottom(OutfitDto outfit) {
+                boolean hasTop = outfit.getItems().stream()
+                                .anyMatch(i -> i.getParentCategoryId() != null
+                                                && TOP_CATEGORIES.contains(i.getParentCategoryId()));
+                boolean hasBottom = outfit.getItems().stream()
+                                .anyMatch(i -> i.getParentCategoryId() != null
+                                                && BOTTOM_CATEGORIES.contains(i.getParentCategoryId()));
+                return hasTop && hasBottom;
         }
 }
