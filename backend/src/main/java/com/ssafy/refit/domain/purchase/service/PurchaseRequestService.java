@@ -142,7 +142,12 @@ public class PurchaseRequestService {
                         salesInfo = salesInfoRepository.save(salesInfo);
                 }
 
-                salesInfo.startAuction(request.getOfferPrice(), dto.getAuctionEndAt());
+                // 분 단위 절삭 (초 = 0, 나노초 = 0)
+                java.time.LocalDateTime finalAuctionEndAt = dto.getAuctionEndAt() != null
+                                ? dto.getAuctionEndAt().withSecond(0).withNano(0)
+                                : null;
+
+                salesInfo.startAuction(request.getOfferPrice(), finalAuctionEndAt);
 
                 // 첫 번째 입찰 생성
                 Bid firstBid = Bid.builder()
@@ -156,7 +161,7 @@ public class PurchaseRequestService {
                 auctionCacheService.initializeAuctionCache(
                                 clothes.getClothesId(),
                                 request.getOfferPrice(),
-                                dto.getAuctionEndAt());
+                                finalAuctionEndAt);
 
                 // Redis Sorted Set: 첫 입찰자 순위 등록
                 auctionCacheService.addBidToRanking(
@@ -165,7 +170,7 @@ public class PurchaseRequestService {
                                 request.getOfferPrice());
 
                 log.info("구매 요청 수락 (경매 시작): requestId={}, clothesId={}, auctionEndAt={}",
-                                requestId, clothes.getClothesId(), dto.getAuctionEndAt());
+                                requestId, clothes.getClothesId(), finalAuctionEndAt);
 
                 // 모든 구매 요청 삭제
                 List<PurchaseRequest> allRequests = purchaseRequestRepository

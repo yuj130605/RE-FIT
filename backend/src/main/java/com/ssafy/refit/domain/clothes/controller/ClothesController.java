@@ -270,7 +270,13 @@ public class ClothesController {
     public ResponseEntity<Void> createSalesInfo(
             @RequestParam Integer clothesId,
             @AuthenticationPrincipal String userId,
-            @RequestBody SalesInfoCreateRequest request) {
+            @Valid @RequestBody SalesInfoCreateRequest request,
+            BindingResult bindingResult) {
+
+        if (bindingResult.hasErrors()) {
+            throw new IllegalArgumentException(bindingResult.getAllErrors().get(0).getDefaultMessage());
+        }
+
         clothesService.createSalesInfo(clothesId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }
