@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -84,14 +83,18 @@ public class ClothesController {
      * 내 옷 목록을 조회합니다.
      *
      * @param userId   인증된 사용자 ID
-     * @param pageable 페이지 정보 (기본값: size=10)
+     * @param category 카테고리 ID 리스트
+     * @param page     페이지 번호 (1부터 시작)
+     * @param size     페이지 크기
      * @return 내 옷 목록 응답
      */
     @GetMapping
     public ResponseEntity<PageResponse<MyClothesFindAllResponse.ClothesItemResponse>> findAllMyClothes(
             @AuthenticationPrincipal String userId,
             @RequestParam(required = false) List<Integer> category,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
         return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), category, pageable));
     }
 
@@ -133,7 +136,7 @@ public class ClothesController {
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
      * @param isOwner       내 게시물 여부
-     * @param page          페이지 번호
+     * @param page          페이지 번호 (1부터 시작)
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)
      * @return 검색된 의류 목록
@@ -147,10 +150,10 @@ public class ClothesController {
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(defaultValue = "false") boolean isOwner,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
-        Pageable pageable = PageRequest.of(page, limit, Sort.by("createdAt").descending());
+        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by("createdAt").descending());
 
         PageResponse<ClothesFindAllResponse.ClothesItemResponse> response = clothesService
                 .findAllClothes(

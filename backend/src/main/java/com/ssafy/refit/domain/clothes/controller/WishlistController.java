@@ -55,7 +55,7 @@ public class WishlistController {
      * 관심 매물 목록 조회
      *
      * @param type   필터 타입 (HAT, TOP, BOTTOM, SHOES)
-     * @param page   페이지 번호 (0부터 시작)
+     * @param page   페이지 번호 (1부터 시작)
      * @param limit  페이지 크기
      * @param userId 인증된 사용자 ID
      * @return 관심 매물 목록 응답 (PageResponse)
@@ -63,10 +63,10 @@ public class WishlistController {
     @GetMapping
     public ResponseEntity<PageResponse<WishlistItemResponse>> getWishlist(
             @RequestParam(required = false) String type,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal String userId) {
-        Pageable pageable = PageRequest.of(page, limit);
+        Pageable pageable = PageRequest.of(page - 1, limit);
         return ResponseEntity.ok(wishlistService.getWishlist(getUserId(userId), type, pageable));
     }
 
