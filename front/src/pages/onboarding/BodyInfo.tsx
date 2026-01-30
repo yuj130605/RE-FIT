@@ -1,0 +1,286 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { Ruler, Weight, User as UserIcon } from "lucide-react";
+import { updateUserProfileApi } from "@/api/userApi";
+import type { Gender } from "@/types/userTypes";
+
+export default function BodyInfo() {
+  const navigate = useNavigate();
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [gender, setGender] = useState<Gender | "">("");
+  const [bodyType, setBodyType] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [heightError, setHeightError] = useState("");
+  const [weightError, setWeightError] = useState("");
+
+  const bodyTypes = [
+    { value: "1", label: "슬림", bodyTypeId: 1 },
+    { value: "2", label: "보통", bodyTypeId: 2 },
+    { value: "3", label: "탄탄함", bodyTypeId: 3 },
+    { value: "4", label: "근육질", bodyTypeId: 4 },
+    { value: "5", label: "통통함", bodyTypeId: 5 },
+  ];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!gender || !bodyType || !height || !weight) {
+      alert("모든 필수 항목을 입력해주세요.");
+      return;
+    }
+
+    // 추가 유효성 검사
+    if (heightError || weightError) {
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const userId = 1; // Mock userId
+      const selectedBodyType = bodyTypes.find(t => t.value === bodyType);
+
+      try {
+        await updateUserProfileApi(userId, {
+          gender: gender as Gender,
+          height: parseFloat(height),
+          weight: parseFloat(weight),
+          bodyTypeId: selectedBodyType?.bodyTypeId || 1,
+        });
+      } catch (apiError) {
+        // API 미연결 시 조용히 진행
+      }
+
+      navigate("/onboarding/style-preference");
+    } catch (error) {
+      alert("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 다음 버튼 활성화 조건
+  const isFormValid = () => {
+    // 모든 필수 필드가 입력되어야 함
+    if (!height || !weight || !gender || !bodyType) {
+      return false;
+    }
+
+    // 에러가 없어야 함
+    if (heightError || weightError) {
+      return false;
+    }
+
+    // 값이 유효한지 확인
+    const heightNum = parseFloat(height);
+    const weightNum = parseFloat(weight);
+
+    if (isNaN(heightNum) || isNaN(weightNum)) {
+      return false;
+    }
+
+    if (heightNum <= 0 || heightNum >= 300) {
+      return false;
+    }
+
+    if (weightNum <= 0 || weightNum >= 300) {
+      return false;
+    }
+
+    return true;
+  };
+
+  return (
+    <div className="min-h-screen bg-white max-w-md mx-auto flex flex-col">
+      <div className="flex-1 px-6 py-8">
+        {/* Progress */}
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1/3 h-2 bg-[#54738C] rounded-full"></div>
+            <div className="w-1/3 h-2 bg-gray-200 rounded-full"></div>
+            <div className="w-1/3 h-2 bg-gray-200 rounded-full"></div>
+          </div>
+          <p className="text-sm text-gray-500">1/3 단계</p>
+        </div>
+
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            체형 정보 입력
+          </h1>
+          <p className="text-gray-500">
+            정확한 추천을 위해 체형 정보를 입력해주세요
+          </p>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Height */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              키 (cm) <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Ruler className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                value={height}
+                onChange={(e) => {
+                  let value = e.target.value;
+
+                  // 맨 앞 0 제거
+                  value = value.replace(/^0+/, '');
+
+                  // 숫자와 소수점만 허용
+                  value = value.replace(/[^0-9.]/g, '');
+
+                  // 소수점 한 자리까지만
+                  const parts = value.split('.');
+                  if (parts.length > 2) {
+                    value = parts[0] + '.' + parts.slice(1).join('');
+                  }
+                  if (parts[1] && parts[1].length > 1) {
+                    value = parts[0] + '.' + parts[1].substring(0, 1);
+                  }
+
+                  setHeight(value);
+
+                  // 검증
+                  if (value) {
+                    const numValue = parseFloat(value);
+                    if (isNaN(numValue) || numValue <= 0) {
+                      setHeightError("올바른 키를 입력해주세요");
+                    } else if (numValue >= 300) {
+                      setHeightError("300cm 미만의 키를 입력해주세요");
+                    } else {
+                      setHeightError("");
+                    }
+                  } else {
+                    setHeightError("키를 입력해주세요");
+                  }
+                }}
+                placeholder="예: 170"
+                className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] ${heightError ? "border-red-500" : "border-gray-300"
+                  }`}
+                required
+              />
+            </div>
+            {heightError && <p className="text-red-500 text-sm mt-1">{heightError}</p>}
+          </div>
+
+          {/* Weight */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              몸무게 (kg) <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Weight className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <input
+                type="text"
+                value={weight}
+                onChange={(e) => {
+                  let value = e.target.value;
+
+                  // 맨 앞 0 제거
+                  value = value.replace(/^0+/, '');
+
+                  // 숫자와 소수점만 허용
+                  value = value.replace(/[^0-9.]/g, '');
+
+                  // 소수점 한 자리까지만
+                  const parts = value.split('.');
+                  if (parts.length > 2) {
+                    value = parts[0] + '.' + parts.slice(1).join('');
+                  }
+                  if (parts[1] && parts[1].length > 1) {
+                    value = parts[0] + '.' + parts[1].substring(0, 1);
+                  }
+
+                  setWeight(value);
+
+                  // 검증
+                  if (value) {
+                    const numValue = parseFloat(value);
+                    if (isNaN(numValue) || numValue <= 0) {
+                      setWeightError("올바른 몸무게를 입력해주세요");
+                    } else if (numValue >= 300) {
+                      setWeightError("300kg 미만의 몸무게를 입력해주세요");
+                    } else {
+                      setWeightError("");
+                    }
+                  } else {
+                    setWeightError("몸무게를 입력해주세요");
+                  }
+                }}
+                placeholder="예: 65"
+                className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] ${weightError ? "border-red-500" : "border-gray-300"
+                  }`}
+                required
+              />
+            </div>
+            {weightError && <p className="text-red-500 text-sm mt-1">{weightError}</p>}
+          </div>
+
+          {/* Gender */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              성별 <span className="text-red-500">*</span>
+            </label>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setGender("M")}
+                className={`flex-1 py-3 rounded-xl border-2 font-medium transition-colors ${gender === "M"
+                    ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                    : "border-gray-300 text-gray-700"
+                  }`}
+              >
+                남성
+              </button>
+              <button
+                type="button"
+                onClick={() => setGender("F")}
+                className={`flex-1 py-3 rounded-xl border-2 font-medium transition-colors ${gender === "F"
+                    ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                    : "border-gray-300 text-gray-700"
+                  }`}
+              >
+                여성
+              </button>
+            </div>
+          </div>
+
+          {/* Body Type */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              체형 <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {bodyTypes.map((type) => (
+                <button
+                  key={type.value}
+                  type="button"
+                  onClick={() => setBodyType(type.value)}
+                  className={`py-3 rounded-xl border-2 font-medium transition-colors ${bodyType === type.value
+                      ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                      : "border-gray-300 text-gray-700"
+                    }`}
+                >
+                  {type.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={isLoading || !isFormValid()}
+            className="w-full bg-[#54738C] text-white py-3 rounded-xl font-medium hover:bg-[#2281B9] transition-colors mt-8 disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            {isLoading ? "저장 중..." : "다음"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

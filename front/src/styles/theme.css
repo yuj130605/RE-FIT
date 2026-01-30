@@ -1,0 +1,317 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    /* ===== RE:FIT Color System ===== */
+    /* BlueGray Scale - Primary Brand Colors */
+    --bluegray-50: #F4F7F8;
+    /* 아주 연한 배경, 카드 배경 */
+    --bluegray-100: #E2E9ED;
+    /* 비활성화 버튼 배경, 연한 구분선 */
+    --bluegray-200: #C5D1D9;
+    /* 입력창 보더, 약한 강조 */
+    --bluegray-300: #9FB3C0;
+    /* 일러스트 요소, 보조 그래픽 */
+    --bluegray-400: #7691A3;
+    /* 밝은 포인트, 호버 상태 */
+    --bluegray-500: #54738C;
+    /* Primary 메인 브랜드 컬러 */
+    --bluegray-600: #435C70;
+    /* 버튼 클릭 시, 진한 텍스트 */
+    --bluegray-700: #324554;
+    /* 헤더 텍스트, 깊이감 있는 요소 */
+    --bluegray-800: #212E38;
+    /* 다크 모드 메인 텍스트 */
+    --bluegray-900: #11181C;
+    /* 가장 어두운 배경, 딥 블루블랙 */
+
+    /* Accent Colors - Point Colors */
+    --accent-coral: #F57F7A;
+    /* 포인트 컬러 (코랄/핑크) */
+    --accent-blue: #2281B9;
+    /* 포인트 컬러 (블루) */
+
+    /* Typography - Font Families */
+    --font-title: 'Playfair Display', serif;
+    /* RE:FIT 로고 및 제목용 */
+    --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    /* 본문 및 시스템용 */
+
+    /* Font Sizes - 4px 배수 */
+    --text-xs: 12px;
+    /* 3 × 4px */
+    --text-sm: 14px;
+    /* 3.5 × 4px */
+    --text-base: 16px;
+    /* 4 × 4px */
+    --text-lg: 18px;
+    /* 4.5 × 4px */
+    --text-xl: 20px;
+    /* 5 × 4px */
+    --text-2xl: 24px;
+    /* 6 × 4px */
+    --text-3xl: 28px;
+    /* 7 × 4px */
+    --text-4xl: 32px;
+    /* 8 × 4px */
+    --text-5xl: 40px;
+    /* 10 × 4px */
+
+    /* Spacing - 4px 배수 */
+    --spacing-1: 4px;
+    --spacing-2: 8px;
+    --spacing-3: 12px;
+    --spacing-4: 16px;
+    --spacing-5: 20px;
+    --spacing-6: 24px;
+    --spacing-8: 32px;
+    --spacing-10: 40px;
+    --spacing-12: 48px;
+    --spacing-16: 64px;
+
+    /* Border Radius - 4px 배수 */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-3xl: 24px;
+
+    /* Font Weights */
+    --font-weight-light: 300;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --font-weight-extrabold: 800;
+
+    /* ===== Legacy System Mapping (for compatibility) ===== */
+    --font-size: 16px;
+    --background: #ffffff;
+    --foreground: var(--bluegray-900);
+    --card: var(--bluegray-50);
+    --card-foreground: var(--bluegray-900);
+    --popover: #ffffff;
+    --popover-foreground: var(--bluegray-900);
+    --primary: var(--bluegray-500);
+    --primary-foreground: #ffffff;
+    --secondary: var(--bluegray-100);
+    --secondary-foreground: var(--bluegray-900);
+    --muted: var(--bluegray-100);
+    --muted-foreground: var(--bluegray-600);
+    --accent: var(--accent-coral);
+    --accent-foreground: #ffffff;
+    --destructive: #d4183d;
+    --destructive-foreground: #ffffff;
+    --border: var(--bluegray-200);
+    --input: transparent;
+    --input-background: var(--bluegray-50);
+    --switch-background: var(--bluegray-300);
+    --ring: var(--bluegray-400);
+    --chart-1: var(--accent-coral);
+    --chart-2: var(--accent-blue);
+    --chart-3: var(--bluegray-400);
+    --chart-4: var(--bluegray-600);
+    --chart-5: var(--bluegray-300);
+    --radius: var(--radius-lg);
+    --sidebar: var(--bluegray-50);
+    --sidebar-foreground: var(--bluegray-900);
+    --sidebar-primary: var(--bluegray-500);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--bluegray-100);
+    --sidebar-accent-foreground: var(--bluegray-900);
+    --sidebar-border: var(--bluegray-200);
+    --sidebar-ring: var(--bluegray-400);
+}
+
+.dark {
+    --background: var(--bluegray-900);
+    --foreground: var(--bluegray-50);
+    --card: var(--bluegray-800);
+    --card-foreground: var(--bluegray-50);
+    --popover: var(--bluegray-800);
+    --popover-foreground: var(--bluegray-50);
+    --primary: var(--bluegray-400);
+    --primary-foreground: var(--bluegray-900);
+    --secondary: var(--bluegray-700);
+    --secondary-foreground: var(--bluegray-50);
+    --muted: var(--bluegray-800);
+    --muted-foreground: var(--bluegray-400);
+    --accent: var(--accent-coral);
+    --accent-foreground: #ffffff;
+    --destructive: var(--accent-coral);
+    --destructive-foreground: #ffffff;
+    --border: var(--bluegray-700);
+    --input: var(--bluegray-700);
+    --ring: var(--bluegray-500);
+    --chart-1: var(--accent-coral);
+    --chart-2: var(--accent-blue);
+    --chart-3: var(--bluegray-400);
+    --chart-4: var(--bluegray-300);
+    --chart-5: var(--bluegray-500);
+    --sidebar: var(--bluegray-800);
+    --sidebar-foreground: var(--bluegray-50);
+    --sidebar-primary: var(--bluegray-400);
+    --sidebar-primary-foreground: var(--bluegray-900);
+    --sidebar-accent: var(--bluegray-700);
+    --sidebar-accent-foreground: var(--bluegray-50);
+    --sidebar-border: var(--bluegray-700);
+    --sidebar-ring: var(--bluegray-500);
+}
+
+@theme inline {
+    /* RE:FIT Color System */
+    --color-bluegray-50: var(--bluegray-50);
+    --color-bluegray-100: var(--bluegray-100);
+    --color-bluegray-200: var(--bluegray-200);
+    --color-bluegray-300: var(--bluegray-300);
+    --color-bluegray-400: var(--bluegray-400);
+    --color-bluegray-500: var(--bluegray-500);
+    --color-bluegray-600: var(--bluegray-600);
+    --color-bluegray-700: var(--bluegray-700);
+    --color-bluegray-800: var(--bluegray-800);
+    --color-bluegray-900: var(--bluegray-900);
+    --color-accent-coral: var(--accent-coral);
+    --color-accent-blue: var(--accent-blue);
+
+    /* Legacy mappings */
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-input-background: var(--input-background);
+    --color-switch-background: var(--switch-background);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --radius-sm: var(--radius-sm);
+    --radius-md: var(--radius-md);
+    --radius-lg: var(--radius-lg);
+    --radius-xl: var(--radius-xl);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+        font-family: var(--font-body);
+    }
+
+    /* Hide scrollbar for all browsers */
+    * {
+        scrollbar-width: none;
+        /* Firefox */
+        -ms-overflow-style: none;
+        /* IE and Edge */
+    }
+
+    *::-webkit-scrollbar {
+        display: none;
+        /* Chrome, Safari, Opera */
+    }
+
+    /**
+  * Default typography styles for HTML elements (h1-h6, p, label, button, input).
+  * RE:FIT uses Playfair Display for titles and Noto Sans KR for body text.
+  * All sizes are in 4px increments.
+  */
+
+    html {
+        font-size: var(--font-size);
+    }
+
+    h1 {
+        font-size: var(--text-4xl);
+        /* 32px */
+        font-weight: var(--font-weight-bold);
+        line-height: 1.5;
+    }
+
+    h2 {
+        font-size: var(--text-3xl);
+        /* 28px */
+        font-weight: var(--font-weight-bold);
+        line-height: 1.5;
+    }
+
+    h3 {
+        font-size: var(--text-2xl);
+        /* 24px */
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.5;
+    }
+
+    h4 {
+        font-size: var(--text-xl);
+        /* 20px */
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.5;
+    }
+
+    h5 {
+        font-size: var(--text-lg);
+        /* 18px */
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.5;
+    }
+
+    h6 {
+        font-size: var(--text-base);
+        /* 16px */
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.5;
+    }
+
+    p {
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-normal);
+        line-height: 1.6;
+    }
+
+    label {
+        font-size: var(--text-sm);
+        /* 14px */
+        font-weight: var(--font-weight-medium);
+        line-height: 1.5;
+    }
+
+    button {
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-medium);
+        line-height: 1.5;
+    }
+
+    input,
+    textarea {
+        font-size: var(--text-base);
+        font-weight: var(--font-weight-normal);
+        line-height: 1.5;
+    }
+}
