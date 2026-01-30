@@ -108,24 +108,6 @@ public class ClothesController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * 내 옷 목록을 조회합니다.
-     *
-     * @param userId   인증된 사용자 ID
-     * @param category 카테고리 ID 리스트
-     * @param page     페이지 번호 (1부터 시작)
-     * @param size     페이지 크기
-     * @return 내 옷 목록 응답
-     */
-    @GetMapping
-    public ResponseEntity<PageResponse<MyClothesFindAllResponse.ClothesItemResponse>> findAllMyClothes(
-            @AuthenticationPrincipal String userId,
-            @RequestParam(required = false) List<Integer> category,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        Pageable pageable = PageRequest.of(page - 1, size);
-        return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), category, pageable));
-    }
 
     /**
      * 의류의 공개 여부(Public/Private)를 전환합니다.
@@ -153,6 +135,31 @@ public class ClothesController {
     public ResponseEntity<Void> deleteClothes(@PathVariable Integer clothesId, @AuthenticationPrincipal String userId) {
         clothesService.deleteClothes(clothesId, getUserId(userId));
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * 특정 사용자의 옷 목록을 조회합니다.
+     * - 본인: 공개 + 비공개 옷 모두 조회
+     * - 타인: 공개 옷만 조회
+     *
+     * @param userId   조회할 사용자 ID
+     * @param tokenUserId 인증된 사용자 ID (선택)
+     * @param category 카테고리 ID 리스트
+     * @param page     페이지 번호 (1부터 시작)
+     * @param size     페이지 크기
+     * @return 사용자의 옷 목록 응답
+     */
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<PageResponse<MyClothesFindAllResponse.ClothesItemResponse>> getUserClothes(
+            @PathVariable Integer userId,
+            @AuthenticationPrincipal(errorOnInvalidType = false) String tokenUserId,
+            @RequestParam(required = false) List<Integer> category,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        PageResponse<MyClothesFindAllResponse.ClothesItemResponse> response = 
+            clothesService.findUserClothes(userId, tokenUserId, category, pageable);
+        return ResponseEntity.ok(response);
     }
 
     /**

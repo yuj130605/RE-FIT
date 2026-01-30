@@ -41,7 +41,7 @@ public class MyClothesFindAllResponse {
         private Integer purchasePrice;
         private LocalDateTime purchasedAt;
 
-        @JsonProperty("is_private")
+        @JsonProperty("isPrivate")
         private Integer isPrivate;
 
         @Builder

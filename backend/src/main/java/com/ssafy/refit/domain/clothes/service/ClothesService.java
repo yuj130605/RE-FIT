@@ -291,14 +291,54 @@ public class ClothesService {
                                 .build();
         }
 
-        public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findAllMyClothes(
-                        Integer userId, List<Integer> categoryIds, Pageable pageable) {
-                Specification<Clothes> spec = ClothesSpecification.findMyClothes(userId, categoryIds);
-                Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
+
+        /**
+         * 특정 사용자의 옷 목록 조회 (본인/타인 구분)
+         * - 본인: 공개 + 비공개 모두
+         * - 타인: 공개만
+         * 
+         * @param targetUserId 조회할 사용자 ID
+         * @param tokenUserId 인증된 사용자 ID (null 가능)
+         * @param categoryIds 카테고리 필터
+         * @param pageable 페이지네이션 정보
+         * @return 옷 목록
+         */
+        public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findUserClothes(
+                        Integer targetUserId,
+                        String tokenUserId,
+                        List<Integer> categoryIds,
+                        Pageable pageable) {
+                // 사용자 존재 확인
+                User user = userRepository.findById(targetUserId)
+                        .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                
+                // 본인 여부 확인
+                boolean isOwner = tokenUserId != null && 
+                                  tokenUserId.equals(targetUserId.toString());
+                
+                // 빈 리스트는 null로 변환
+                List<Integer> categories = (categoryIds != null && !categoryIds.isEmpty()) ? categoryIds : null;
+                
+                Page<Clothes> clothesPage;
+                
+                if (isOwner) {
+                        // 내 옷장: 공개+비공개 모두
+                        if (categories == null) {
+                                clothesPage = clothesRepository.findAllByOwner_UserId(
+                                        targetUserId, pageable);
+                        } else {
+                                clothesPage = clothesRepository.findAllByOwner_UserIdAndCategory_CategoryIdIn(
+                                        targetUserId, categories, pageable);
+                        }
+                } else {
+                        // 타인 옷장: 공개만
+                        clothesPage = clothesRepository.findPublicClothesByUser(
+                                targetUserId, categories, pageable);
+                }
 
                 Page<MyClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage
                                 .map(this::toMyClothesItem);
-
+                
                 return PageResponse.of(itemPage);
         }
 
@@ -427,8 +467,7 @@ public class ClothesService {
                                 .purchasePrice(clothes.getPurchasePrice())
                                 .style(styles)
                                 .purchasedAt(clothes.getPurchasedAt())
-                                // .isPrivate(clothes.getIsPrivate())
-                                .isPrivate(0) // TODO: is_private 컬럼 생성 후 위 주석 해제 및 이 라인 삭제
+                                .isPrivate(Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0)
                                 .build();
         }
 
