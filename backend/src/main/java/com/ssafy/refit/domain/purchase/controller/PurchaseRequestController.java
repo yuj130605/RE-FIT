@@ -1,12 +1,15 @@
 package com.ssafy.refit.domain.purchase.controller;
 
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.purchase.dto.PurchaseRequestAcceptDto;
 import com.ssafy.refit.domain.purchase.dto.PurchaseRequestCreateDto;
-import com.ssafy.refit.domain.purchase.dto.ReceivedPurchaseRequestsDto;
+import com.ssafy.refit.domain.purchase.dto.PurchaseRequestDto;
 import com.ssafy.refit.domain.purchase.service.PurchaseRequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -45,18 +48,22 @@ public class PurchaseRequestController {
      *
      * @param clothesId 의류 ID
      * @param userId    인증된 사용자 ID (의류 소유자)
-     * @return 구매 요청 목록
+     * @param page      페이지 번호 (1부터 시작)
+     * @param size      페이지 크기
+     * @return 구매 요청 목록 (페이징)
      */
     @GetMapping("/{clothesId}")
-    public ResponseEntity<ReceivedPurchaseRequestsDto> getReceivedRequests(
+    public ResponseEntity<PageResponse<PurchaseRequestDto>> getReceivedRequests(
             @PathVariable Integer clothesId,
-            @AuthenticationPrincipal String userId) {
+            @AuthenticationPrincipal String userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
 
-        log.info("구매 요청 목록 조회: clothesId={}, userId={}", clothesId, userId);
-        ReceivedPurchaseRequestsDto response = purchaseRequestService
-                .getReceivedRequests(clothesId, getUserId(userId));
+        log.info("구매 요청 목록 조회: clothesId={}, userId={}, page={}, size={}", clothesId, userId, page, size);
+        Pageable pageable = PageRequest.of(page - 1,
+                size);
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(purchaseRequestService.getReceivedRequests(clothesId, getUserId(userId), pageable));
     }
 
     /**

@@ -1,6 +1,9 @@
 package com.ssafy.refit.domain.purchase.repository;
 
 import com.ssafy.refit.domain.purchase.entity.PurchaseRequest;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -25,4 +28,13 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
      * @return 구매 요청 리스트
      */
     List<PurchaseRequest> findByClothes_ClothesId(Integer clothesId);
+
+    /**
+     * 특정 의류에 대한 모든 구매 요청을 페이지네이션하여 조회합니다.
+     *
+     * @param clothesId 의류 ID
+     * @param pageable  페이징 정보
+     * @return 구매 요청 페이지
+     */
+    Page<PurchaseRequest> findByClothes_ClothesId(Integer clothesId, Pageable pageable);
 }

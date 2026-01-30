@@ -20,8 +20,7 @@ public class ClothesSpecification {
             Integer minPrice,
             Integer maxPrice,
             boolean myClothes,
-            Integer userId
-    ) {
+            Integer userId) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             query.distinct(true);
@@ -39,8 +38,7 @@ public class ClothesSpecification {
 
                 predicates.add(cb.or(
                         cb.like(root.get("productName"), pattern),
-                        cb.like(salesJoin.get("description"), pattern)
-                ));
+                        cb.like(salesJoin.get("description"), pattern)));
             }
 
             // 카테고리 필터
@@ -48,13 +46,11 @@ public class ClothesSpecification {
             if (subCategory != null) {
                 predicates.add(cb.equal(
                         root.get("category").get("categoryId"),
-                        subCategory.shortValue()
-                ));
+                        subCategory.shortValue()));
             } else if (majorCategory != null) {
                 predicates.add(cb.equal(
                         root.get("category").get("parent").get("categoryId"),
-                        majorCategory.shortValue()
-                ));
+                        majorCategory.shortValue()));
             }
 
             // 스타일 필터
@@ -73,8 +69,7 @@ public class ClothesSpecification {
                     sq.select(cb.literal(1));
                     sq.where(
                             cb.equal(cs.get("clothes").get("clothesId"), root.get("clothesId")),
-                            cb.equal(cs.get("style").get("styleId"), sid)
-                    );
+                            cb.equal(cs.get("style").get("styleId"), sid));
 
                     predicates.add(cb.exists(sq));
                 }
@@ -83,8 +78,7 @@ public class ClothesSpecification {
             // 가격 필터: current_bid가 있으면 current_bid , 없으면 price 기준
             if (minPrice != null || maxPrice != null) {
                 // COALESCE(currentBid, price)
-                Expression<Integer> effectivePrice =
-                        cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+                Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
 
                 // 가격 비교하려면 판매정보가 있어야 의미가 있으니 NULL 제거
                 predicates.add(cb.isNotNull(effectivePrice));
@@ -106,6 +100,28 @@ public class ClothesSpecification {
                 } else {
                     predicates.add(cb.equal(root.get("owner").get("userId"), userId));
                 }
+            }
+
+            // 정렬
+            query.orderBy(cb.desc(root.get("createdAt")));
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    public static Specification<Clothes> findMyClothes(Integer userId, List<Integer> categoryIds) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            query.distinct(true);
+
+            // 내 옷 (owner = userId)
+            predicates.add(cb.equal(root.get("owner").get("userId"), userId));
+
+            // 카테고리 필터 (대분류 기준)
+            if (categoryIds != null && !categoryIds.isEmpty()) {
+                // category.parent.categoryId IN (ids) OR category.categoryId IN (ids)
+                predicates.add(cb.or(
+                        root.get("category").get("parent").get("categoryId").in(categoryIds),
+                        root.get("category").get("categoryId").in(categoryIds)));
             }
 
             // 정렬
