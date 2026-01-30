@@ -35,7 +35,7 @@ public class AiClient {
      * 지수 백오프로 최대 3회 재시도
      */
     public ClosetAnalyzeResponseDto analyzeCloset(Integer clothesId, String imageUrl,
-            String majorCategory, String subCategory, Integer isPrivate) {
+            String majorCategory, String subCategory, Boolean isPrivate) {
 
         ClosetAnalyzeRequestDto request = ClosetAnalyzeRequestDto.builder()
                 .clothesId(clothesId)

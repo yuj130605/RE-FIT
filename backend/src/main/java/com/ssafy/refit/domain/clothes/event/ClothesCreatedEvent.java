@@ -14,5 +14,5 @@ public class ClothesCreatedEvent {
     private final String imageUrl;
     private final String majorCategory;
     private final String subCategory;
-    private final Integer isPrivate;
+    private final Boolean isPrivate;
 }

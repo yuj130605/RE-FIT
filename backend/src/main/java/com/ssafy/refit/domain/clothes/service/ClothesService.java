@@ -89,7 +89,7 @@ public class ClothesService {
                                                         : null)
                                         .imageUrl("TEMP")
                                         .createdAt(LocalDateTime.now())
-                                        .isPrivate(request.getIsPrivate() != null && request.getIsPrivate() == 1)
+                                        .isPrivate(Boolean.TRUE.equals(request.getIsPrivate()))
                                         .build();
 
                         clothesRepository.saveAndFlush(clothes);
@@ -145,7 +145,7 @@ public class ClothesService {
                                         clothes.getImageUrl(),
                                         majorCategory,
                                         subCategory,
-                                        Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0));
+                                        Boolean.TRUE.equals(clothes.getIsPrivate())));
                 }
         }
 
@@ -325,7 +325,7 @@ public class ClothesService {
 
                 String thumbnail = clothes.getImageUrl();
                 Integer wishlistCount = clothes.getWishlistCount();
-                Integer isPrivate = Boolean.TRUE.equals(clothes.getIsPrivate()) ? 1 : 0;
+                Boolean isPrivate = clothes.getIsPrivate();
                 LocalDateTime createdAt = clothes.getCreatedAt();
 
                 List<String> images = addedClothesImageRepository
@@ -411,24 +411,18 @@ public class ClothesService {
                                 .clothesId(clothes.getClothesId())
                                 .imageUrl(clothes.getImageUrl())
                                 .category(
-                                                MyClothesFindAllResponse.CategoryResponse.builder()
-                                                                .majorCategory(
-                                                                                clothes.getCategory()
-                                                                                                .getParent() != null
-                                                                                                                ? clothes.getCategory()
-                                                                                                                                .getParent()
-                                                                                                                                .getCategory()
-                                                                                                                : null)
-                                                                .subCategory(
-                                                                                clothes.getCategory().getCategory())
+                                        MyClothesFindAllResponse.CategoryResponse.builder()
+                                                .majorCategory(
+                                                        clothes.getCategory()
+                                                                .getParent() != null ? clothes.getCategory().getParent().getCategory() : null)
+                                                                .subCategory(clothes.getCategory().getCategory())
                                                                 .build())
                                 .size(clothes.getSize())
                                 .productName(clothes.getProductName())
                                 .purchasePrice(clothes.getPurchasePrice())
                                 .style(styles)
                                 .purchasedAt(clothes.getPurchasedAt())
-                                // .isPrivate(clothes.getIsPrivate())
-                                .isPrivate(0) // TODO: is_private 컬럼 생성 후 위 주석 해제 및 이 라인 삭제
+                                .isPrivate(clothes.getIsPrivate())
                                 .build();
         }
 

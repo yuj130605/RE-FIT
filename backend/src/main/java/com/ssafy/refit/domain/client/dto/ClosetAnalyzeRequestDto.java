@@ -19,6 +19,5 @@ public class ClosetAnalyzeRequestDto {
     private String majorCategory;
     private String subCategory;
 
-    @JsonProperty("is_private")
-    private Integer isPrivate;
+    private Boolean isPrivate;
 }
