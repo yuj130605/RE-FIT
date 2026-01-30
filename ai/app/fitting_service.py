@@ -31,12 +31,12 @@ You are a virtual fashion stylist AI. Given an avatar image and multiple clothin
 
 Instructions:
 1. The FIRST image is the base avatar - maintain this person's face, body shape, and pose
-2. Each clothing item is preceded by a category label in [BRACKETS] (e.g., [TOP], [BOTTOM], [OUTER])
-3. Layer the clothing appropriately based on their labeled category
-4. Ensure the clothes fit naturally on the avatar's body proportions
-5. Keep the avatar's face and hairstyle unchanged
-6. Maintain consistent lighting and 3D game character art style
-7. Remove the original white outfit and replace with the provided clothing
+2. Each clothing item is preceded by a category label in [BRACKETS] (e.g., [TOP], [BOTTOM], [OUTER], [SHOES])
+3. Layer the provided clothing appropriately based on their labeled category
+4. **IMPORTANT**: If a clothing category is NOT provided (e.g., no [TOP] or [BOTTOM]), KEEP the avatar's ORIGINAL clothing for that part. Do NOT leave any body part nude.
+5. Ensure the clothes fit naturally on the avatar's body proportions
+6. Keep the avatar's face and hairstyle unchanged
+7. Maintain consistent lighting and 3D game character art style
 8. Output a single full-body image showing the dressed avatar
 
 Technical: Clean 3D render, no noise, studio lighting, smooth textures.
@@ -72,26 +72,37 @@ class FittingService:
         
         logger.info(f"FittingService initialized with model: {self.model_id}")
     
-    def load_image_from_url(self, url: str) -> dict:
-        """URL에서 이미지 로드 후 inline_data 형식으로 반환"""
+    def load_image_from_url(self, url: str) -> Image.Image:
+        """URL에서 이미지를 로드하여 PIL Image 객체로 반환
+        
+        - 지원되는 형식(JPEG, PNG, WEBP, HEIC, HEIF)은 그대로 반환
+        - 지원되지 않는 형식은 JPEG로 자동 변환
+        """
         response = httpx.get(url, timeout=30)
         response.raise_for_status()
         
-        # MIME type 추출
-        content_type = response.headers.get('content-type', 'image/jpeg')
-        if ';' in content_type:
-            content_type = content_type.split(';')[0].strip()
+        image_data = response.content
+        img = Image.open(BytesIO(image_data))
         
-        # base64 인코딩
-        import base64
-        image_b64 = base64.b64encode(response.content).decode('utf-8')
+        # 이미지 데이터 로드 (파일이 닫혀도 데이터 유지)
+        img.load()
         
-        return {
-            "inline_data": {
-                "mime_type": content_type,
-                "data": image_b64
-            }
-        }
+        # 지원되는 형식인지 확인
+        supported_formats = {'JPEG', 'PNG', 'WEBP', 'HEIC', 'HEIF'}
+        fmt = img.format.upper() if img.format else 'JPEG'
+        
+        if fmt not in supported_formats:
+            logger.info(f"Converting unsupported format {fmt} to JPEG")
+            if img.mode in ('RGBA', 'LA'):
+                background = Image.new('RGB', img.size, (255, 255, 255))
+                background.paste(img, mask=img.split()[-1])
+                img = background
+            else:
+                img = img.convert('RGB')
+            # 포맷 정보를 JPEG로 설정 (메타데이터상)
+            img.format = 'JPEG'
+            
+        return img
     
     def upload_to_s3(self, image_bytes: BytesIO, s3_key: str) -> str:
         """S3에 이미지 업로드 후 URL 반환 (메모리에서 직접 업로드)"""
@@ -152,9 +163,9 @@ class FittingService:
         # 3. Build contents array: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
         contents = [avatar_image]
         for category, img in clothing_images:
-            contents.append({"text": f"[{category}]"})
+            contents.append(f"[{category}]")
             contents.append(img)
-        contents.append({"text": FITTING_PROMPT})
+        contents.append(FITTING_PROMPT)
         
         # 4. Call Gemini API
         try:
