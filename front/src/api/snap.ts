@@ -12,7 +12,7 @@ export const getSnapsByClothesApi = async (
   clothesId: number,
 ): Promise<SnapListResponseDto> => {
   const { data } = await api.get<SnapListResponseDto>(
-    `/api/snaps/${clothesId}`,
+    `/snaps/${clothesId}`,
   );
   return data;
 };
@@ -26,7 +26,7 @@ export const discoverOutfitsApi = async (
 ): Promise<OutfitDiscoverResponseDto> => {
   const { data } =
     await api.get<OutfitDiscoverResponseDto>(
-      "/api/snaps/outfits/discover",
+      "/snaps/outfits/discover",
       {
         params: { limit },
       },
