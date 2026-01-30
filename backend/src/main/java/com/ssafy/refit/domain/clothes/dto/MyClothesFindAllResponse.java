@@ -41,13 +41,12 @@ public class MyClothesFindAllResponse {
         private Integer purchasePrice;
         private LocalDateTime purchasedAt;
 
-        @JsonProperty("isPrivate")
-        private Integer isPrivate;
+        private Boolean isPrivate;
 
         @Builder
         public ClothesItemResponse(Integer clothesId, String imageUrl, CategoryResponse category, String size,
                 String productName, List<String> style, Integer purchasePrice, LocalDateTime purchasedAt,
-                Integer isPrivate) {
+                Boolean isPrivate) {
             this.clothesId = clothesId;
             this.imageUrl = imageUrl;
             this.category = category;

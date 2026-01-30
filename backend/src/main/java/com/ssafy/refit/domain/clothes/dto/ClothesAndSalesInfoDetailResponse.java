@@ -39,8 +39,7 @@ public class ClothesAndSalesInfoDetailResponse {
     private Integer wishlistCount;
 
     /** 비공개 여부 (0: 공개, 1: 비공개) */
-    @JsonProperty("is_private")
-    private Integer isPrivate;
+    private Boolean isPrivate;
 
     /** 등록 일시 */
     private LocalDateTime createdAt;
@@ -79,7 +78,7 @@ public class ClothesAndSalesInfoDetailResponse {
             Integer purchasePrice,
             LocalDateTime purchasedAt,
             Integer wishlistCount,
-            Integer isPrivate,
+            Boolean isPrivate,
             LocalDateTime createdAt,
             List<String> styles,
             Integer price,

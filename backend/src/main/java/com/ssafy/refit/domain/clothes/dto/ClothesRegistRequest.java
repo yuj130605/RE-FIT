@@ -38,22 +38,17 @@ public class ClothesRegistRequest {
 
     private String size;
 
-    @JsonProperty("is_private")
-    private Integer isPrivate; // 공개 : 0, 비공개 : 1
+    private Boolean isPrivate; // 공개 : false, 비공개 : true
 
     @Builder
     public ClothesRegistRequest(Short categoryId, String productName, Integer purchasedPrice,
-            List<Integer> styleId, LocalDate purchasedAt, String size, Integer isPrivate) {
+            List<Integer> styleId, LocalDate purchasedAt, String size, Boolean isPrivate) {
         this.categoryId = categoryId;
         this.productName = productName;
         this.purchasedPrice = purchasedPrice;
         this.styleId = styleId;
         this.purchasedAt = purchasedAt;
         this.size = size;
-        this.isPrivate = isPrivate;
-    }
-
-    public void setIs_private(Integer isPrivate) {
         this.isPrivate = isPrivate;
     }
 }
