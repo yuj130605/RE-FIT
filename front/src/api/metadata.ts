@@ -13,7 +13,7 @@ export const getBodyTypesApi = async (): Promise<
 > => {
   const { data } =
     await api.get<StyleOrBodyTypeResponse[]>(
-      "/api/metadata/body-types",
+      "/metadata/body-types",
     );
   return data;
 };
@@ -27,7 +27,7 @@ export const getStylesApi = async (): Promise<
 > => {
   const { data } =
     await api.get<StyleOrBodyTypeResponse[]>(
-      "/api/metadata/styles",
+      "/metadata/styles",
     );
   return data;
 };
@@ -41,7 +41,7 @@ export const getCategoriesApi = async (): Promise<
 > => {
   const { data } =
     await api.get<CategoryResponse[]>(
-      "/api/metadata/categories",
+      "/metadata/categories",
     );
   return data;
 };
