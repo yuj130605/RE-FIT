@@ -5,7 +5,6 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // front/env 폴더에서 환경변수 로드
   const env = loadEnv(mode, path.resolve(__dirname, 'env'), '')
   const port = parseInt(env.FRONTEND_SERVER_PORT || '8083')
 
