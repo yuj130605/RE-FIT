@@ -80,5 +80,5 @@ jwt:
 
 ai:
   server:
-    url: http://localhost
+    url: ${AI_SERVICE:http://localhost}
     port: ${AI_SERVER_PORT}
