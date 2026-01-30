@@ -33,10 +33,10 @@ public class ChatMessageService {
                                          , String message
     ) {
         ChatRoom room = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
+                .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다."));
 
         if (!room.isMember(loginUserId)) {
-            throw new SecurityException("채팅방 접근 권한 없음");
+            throw new SecurityException("채팅방에 접근할 권한이 없습니다.");
         }
 
         User sender = userRepository.getReferenceById(loginUserId);
@@ -65,10 +65,10 @@ public class ChatMessageService {
     ) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
+                .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다."));
 
         if (!room.isMember(loginUserId)) {
-            throw new SecurityException("채팅방 접근 권한 없음");
+            throw new SecurityException("채팅방에 접근할 권한이 없습니다.");
         }
 
         Pageable pageable = PageRequest.of(0, limit);
@@ -91,10 +91,10 @@ public class ChatMessageService {
     public void markAsRead(Integer loginUserId, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
+                .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다."));
 
         if (!room.isMember(loginUserId)) {
-            throw new SecurityException("채팅방 접근 권한 없음");
+            throw new SecurityException("채팅방에 접근할 권한이 없습니다.");
         }
 
         chatMessageRepository.markAsRead(roomId, loginUserId);
