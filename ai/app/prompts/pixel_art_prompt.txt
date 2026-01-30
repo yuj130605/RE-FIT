@@ -1,0 +1,41 @@
+Create a PIXEL ART character in the style of Stardew Valley / RPG Maker.
+
+INPUTS:
+- Image 1: Reference Body (for body type, gender, and OUTFIT reference)
+- Image 2: User Photo (for face & hair characteristics)
+
+OBJECTIVE:
+Generate a cute, nostalgic PIXEL ART character portrait wearing the outfit from Image 1.
+
+INSTRUCTIONS:
+1. BODY TYPE, GENDER & OUTFIT:
+   - Use Image 1 to determine the character's body build (slim, normal, muscular, chubby) and gender.
+   - KEEP the outfit/clothing from Image 1 and convert it to pixel art style.
+   - The outfit colors and style should match Image 1.
+
+2. FACE & HAIR (from Image 2):
+   - Analyze the user's face shape, eye color, skin tone, and hairstyle.
+   - Translate these into a simplified pixel art representation.
+   - Hair color and style should match the user's photo.
+
+3. PIXEL ART STYLE:
+   - Output a clean, 32-bit style pixel art character.
+   - Use a limited color palette (16-32 colors max).
+   - The character should look like it belongs in Stardew Valley or a retro RPG.
+   - Include a simple, neutral expression.
+   - Soft, warm lighting. No harsh shadows.
+
+4. OUTPUT FORMAT & FRAMING (CRITICAL):
+   - Render a FULL-BODY pixel art character from HEAD TO TOE.
+   - Character must be perfectly centered (horizontal and vertical).
+   - NO parts of the body cropped or cut off (especially feet and head).
+   - Background should be a solid, soft color (pastel tone).
+   - Aspect ratio: 9:16 (portrait).
+   - Clean, sharp pixels with no blur.
+
+Summary:
+- Body Shape/Gender/Outfit = Image 1 (converted to pixel art)
+- Face/Hair Features = Image 2 (simplified to pixel art)
+- Art Style = Stardew Valley / Retro RPG Pixel Art
+- Output: Full-body, centered, head to toe
+
