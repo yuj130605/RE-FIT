@@ -42,6 +42,13 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => { // async : 비동기하겠다
     e.preventDefault(); // 폼 제출 시 페이지 새로고침, URL 변경을 막음
 
+    // 이메일 유효성 검증
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      alert("올바른 이메일 주소를 입력해주세요.");
+      return;
+    }
+
     try {
       // 1. 백엔드에 로그인 요청
       const response = await loginApi({email, password,}); // await : 응답 올 때까지 기다리겠다
@@ -82,7 +89,7 @@ export default function Login() {
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 mb-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 mb-6">
           {/* Email */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -134,6 +141,7 @@ export default function Login() {
           <div className="text-right">
             <button
               type="button"
+              onClick={() => navigate("/forgot-password")}
               className="text-sm text-[#54738C] hover:text-[#54738C]/80"
             >
               비밀번호를 잊으셨나요?
