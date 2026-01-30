@@ -93,7 +93,7 @@ COPY ./prototype /app/prototype
 
 # 권한 및 디렉토리 설정
 RUN groupadd -r appuser && useradd -r -g appuser appuser \
-    && mkdir -p /app/.cache/huggingface /app/.chroma \
+    && mkdir -p /app/.cache/huggingface /app/chromadb_bgrm \
     && chown -R appuser:appuser /app
 USER appuser
 

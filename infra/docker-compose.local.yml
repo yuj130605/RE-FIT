@@ -81,6 +81,7 @@ services:
       - ./env/.env.local
     volumes:
       - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
+      - chroma_data:/app/chromadb_bgrm
     ports:
       - "${AI_HOST_PORT:-8082}:${AI_SERVER_PORT:-8082}"
     restart: always
@@ -121,3 +122,4 @@ volumes:
   mysql_data:
   gradle-cache:
   backend-build:
+  chroma_data:
