@@ -32,7 +32,7 @@ docker logs -f refit-backend-1
 docker logs -f refit-ai-1
 ```
 
-####  frontend 로그 확인 (디버그용)
+####  frontend 로그 확인 (디버그용) 
 ```bash
 docker logs -f refit-frontend-1
 ```
