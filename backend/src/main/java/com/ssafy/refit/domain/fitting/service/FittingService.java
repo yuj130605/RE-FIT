@@ -27,12 +27,12 @@ public class FittingService {
         public FittingResponse simulate(int userId, List<Integer> clothesIds) {
 
                 User user = userRepository.findById(userId)
-                                .orElseThrow(() -> new IllegalArgumentException("유저 없음"));
+                                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
                 // Clothes 엔티티 조회
                 List<Clothes> clothesList = clothesIds.stream()
                                 .map(id -> clothesRepository.findById(id)
-                                                .orElseThrow(() -> new IllegalArgumentException("옷 없음: " + id)))
+                                                .orElseThrow(() -> new IllegalArgumentException("의류를 찾을 수 없습니다. (ID: " + id + ")")))
                                 .toList();
 
                 // AI용 DTO로 변환

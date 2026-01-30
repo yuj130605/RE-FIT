@@ -40,7 +40,7 @@ public class ChatRoomService {
         Integer otherId = request.getOtherUserId();
 
         if (Objects.equals(loginUserId, otherId)) {
-            throw new IllegalArgumentException("자기 자신과 채팅 불가");
+            throw new IllegalArgumentException("자기 자신과 채팅할 수 없습니다.");
         }
 
         // 항상 동일한 순서로 정렬 (중복 방지)
@@ -117,13 +117,13 @@ public class ChatRoomService {
     public ChatRoomResponse enterChatRoom(Integer loginUserId, Integer roomId) {
 
         ChatRoom room = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException("채팅방 없음"));
+                .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다."));
 
         boolean isUser1 = Objects.equals(room.getUser1().getUserId(), loginUserId);
         boolean isUser2 = Objects.equals(room.getUser2().getUserId(), loginUserId);
 
         if (!isUser1 && !isUser2)
-            throw new SecurityException("채팅방 접근 권한 없음");
+            throw new SecurityException("채팅방에 접근할 권한이 없습니다.");
 
         if (room.isLeftBy(loginUserId)) {
             room.rejoin(loginUserId);
@@ -159,7 +159,7 @@ public class ChatRoomService {
 
         if (!Objects.equals(room.getUser1().getUserId(), loginUserId)
                 && !Objects.equals(room.getUser2().getUserId(), loginUserId))
-            throw new IllegalArgumentException("채팅방 접근 권한 없음");
+            throw new IllegalArgumentException("채팅방에 접근할 권한이 없습니다.");
 
         room.leave(loginUserId);
         chatRoomRepository.save(room);
