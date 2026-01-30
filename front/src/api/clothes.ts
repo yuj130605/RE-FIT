@@ -1,0 +1,229 @@
+import { api } from "@/api/axios";
+import type {
+  ClothesRegistListRequest,
+  ClothesUpdateRequest,
+  ClothesDetailResponse,
+  SalesInfoCreateRequest,
+  SalesInfoUpdateRequest,
+  MyClothes,
+  PublicClothes,
+  UsedSnapResponse,
+} from "@/types/clothes";
+
+import type { PageResponse } from "@/types/common";
+
+
+/**
+ * 옷 등록
+ * POST /api/clothes
+ */
+export const registClothesApi = async (
+  payload: ClothesRegistListRequest,
+): Promise<void> => {
+  const formData = new FormData();
+
+  payload.request.forEach((item, index) => {
+    formData.append(`request[${index}].categoryId`, String(item.categoryId));
+    if (item.price)
+      formData.append(`request[${index}].price`, String(item.price));
+    if (item.description)
+      formData.append(
+        `request[${index}].description`,
+        item.description,
+      );
+    formData.append(`request[${index}].image`, item.image);
+  });
+
+  await api.post("/api/clothes", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
+
+/**
+ * 옷 상세 조회
+ * GET /api/clothes/{clothesId}
+ */
+export const getClothesDetailApi = async (
+  clothesId: number,
+): Promise<ClothesDetailResponse> => {
+  const { data } = await api.get<ClothesDetailResponse>(
+    `/api/clothes/${clothesId}`,
+  );
+  return data;
+};
+
+/**
+ * 옷 정보 수정
+ * PUT /api/clothes/{clothesId}
+ */
+export const updateClothesApi = async (
+  clothesId: number,
+  payload: ClothesUpdateRequest,
+): Promise<void> => {
+  const formData = new FormData();
+
+  if (payload.categoryId)
+    formData.append("categoryId", String(payload.categoryId));
+  if (payload.price)
+    formData.append("price", String(payload.price));
+  if (payload.description)
+    formData.append("description", payload.description);
+  if (payload.image) formData.append("image", payload.image);
+
+  await api.put(`/api/clothes/${clothesId}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
+
+/**
+ * 내 옷 목록 조회
+ * GET /api/clothes
+ */
+export const getMyClothesApi = async (
+  params?: {
+    category?: number[];
+    page?: number;
+    size?: number;
+  },
+): Promise<PageResponse<MyClothes.Item>> => {
+  const { data } = await api.get<PageResponse<MyClothes.Item>>(
+    "/api/clothes",
+    {
+      params: {
+        category: params?.category,
+        page: params?.page ?? 1,
+        size: params?.size ?? 10,
+      },
+    },
+  );
+  return data;
+};
+
+/**
+ * 공개 옷 목록 조회
+ * GET /api/clothes/search
+ */
+export const searchPublicClothesApi = async (
+  params?: {
+    keyword?: string;
+    majorCategory?: number;
+    subCategory?: number;
+    styleIds?: number[];
+    minPrice?: number;
+    maxPrice?: number;
+    isOwner?: boolean;
+    page?: number;
+    limit?: number;
+  },
+): Promise<PageResponse<PublicClothes.Item>> => {
+  const { data } = await api.get<
+    PageResponse<PublicClothes.Item>
+  >("/api/clothes/search", {
+    params: {
+      ...params,
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 20,
+    },
+  });
+  return data;
+};
+
+/**
+ * 공개 여부 토글
+ * PATCH /api/clothes/{clothesId}/toggle-visibility
+ */
+export const toggleClothesVisibilityApi = async (
+  clothesId: number,
+): Promise<void> => {
+  await api.patch(`/api/clothes/${clothesId}/toggle-visibility`);
+};
+
+/**
+ * 옷 삭제
+ * DELETE /api/clothes/{clothesId}
+ */
+export const deleteClothesApi = async (
+  clothesId: number,
+): Promise<void> => {
+  await api.delete(`/api/clothes/${clothesId}`);
+};
+
+/**
+ * 옷 이미지 추가
+ * POST /api/clothes/add-image
+ */
+export const addClothesImagesApi = async (
+  clothesId: number,
+  images: File[],
+): Promise<void> => {
+  const formData = new FormData();
+  formData.append("clothesId", String(clothesId));
+  images.forEach((img) => formData.append("images", img));
+
+  await api.post("/api/clothes/add-image", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
+
+/**
+ * 추가된 이미지 삭제
+ * DELETE /api/clothes/{clothesId}/images/{imageId}
+ */
+export const deleteAddedImageApi = async (
+  clothesId: number,
+  imageId: number,
+): Promise<void> => {
+  await api.delete(
+    `/api/clothes/${clothesId}/images/${imageId}`,
+  );
+};
+
+/**
+ * 메인 이미지로 지정
+ * PATCH /api/clothes/{clothesId}/images/{imageId}/make-main
+ */
+export const makeMainImageApi = async (
+  clothesId: number,
+  imageId: number,
+): Promise<void> => {
+  await api.patch(
+    `/api/clothes/${clothesId}/images/${imageId}/make-main`,
+  );
+};
+
+/**
+ * 판매 정보 생성
+ * POST /api/clothes/sales-info
+ */
+export const createSalesInfoApi = async (
+  clothesId: number,
+  payload: SalesInfoCreateRequest,
+): Promise<void> => {
+  await api.post("/api/clothes/sales-info", payload, {
+    params: { clothesId },
+  });
+};
+
+/**
+ * 판매 정보 수정
+ * PUT /api/clothes/sale-info/{salesInfoId}
+ */
+export const updateSalesInfoApi = async (
+  salesInfoId: number,
+  payload: SalesInfoUpdateRequest,
+): Promise<void> => {
+  await api.put(`/api/clothes/sale-info/${salesInfoId}`, payload);
+};
+
+/**
+ * 스냅 기반 중고 의류 추천 조회
+ * GET /api/used/{snapId}
+ */
+export const getUsedSnapItemsApi = async (
+  snapId: number,
+): Promise<UsedSnapResponse> => {
+  const { data } = await api.get<UsedSnapResponse>(
+    `/api/used/${snapId}`,
+  );
+  return data;
+};
