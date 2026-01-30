@@ -30,9 +30,6 @@ public class WishlistSpecification {
                         .otherwise(categoryJoin.get("category")).as(String.class);
 
                 switch (type) {
-                    case "HAT":
-                        predicates.add(criteriaBuilder.equal(majorCategory, "소품"));
-                        break;
                     case "TOP":
                         predicates.add(majorCategory.in("상의", "아우터"));
                         break;
@@ -41,6 +38,9 @@ public class WishlistSpecification {
                         break;
                     case "SHOES":
                         predicates.add(criteriaBuilder.equal(majorCategory, "신발"));
+                        break;
+                    case "ETC":
+                        predicates.add(majorCategory.in("가방", "소품"));
                         break;
                     default:
                         // 알 수 없는 타입이면 필터링하지 않음 (전체 조회)
