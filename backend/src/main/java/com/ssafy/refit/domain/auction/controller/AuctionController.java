@@ -7,9 +7,10 @@ import com.ssafy.refit.domain.auction.service.AuctionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -47,14 +48,21 @@ public class AuctionController {
      *
      * @param clothesId 의류 ID
      * @param userId    인증된 사용자 ID
-     * @param pageable  페이징 정보 (기본: created_at 내림차순, size 10)
+     * @param page      페이지 번호 (1부터 시작)
+     * @param size      페이지 크기
+     * @param sort      정렬 기준 (기본: createdAt)
+     * @param direction 정렬 방향 (기본: DESC)
      * @return 입찰 내역 페이지
      */
     @GetMapping("/{clothesId}/bid")
     public ResponseEntity<PageResponse<BidDto>> getBidHistory(
             @PathVariable Integer clothesId,
             @AuthenticationPrincipal String userId,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @RequestParam(defaultValue = "DESC") String direction) {
+        Pageable pageable = PageRequest.of(page - 1, size, Sort.by(Direction.fromString(direction), sort));
         return ResponseEntity.ok(auctionService.getBidHistory(clothesId, getUserId(userId), pageable));
     }
 

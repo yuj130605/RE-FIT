@@ -2,19 +2,25 @@ package com.ssafy.refit.domain.trade.service;
 
 import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
+import com.ssafy.refit.domain.clothes.entity.Clothes;
+import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.trade.entity.Trade;
 import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.trade.repository.TradeRepository;
+import com.ssafy.refit.domain.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class TradeService {
 
     private final TradeRepository tradeRepository;
+    private final ClothesRepository clothesRepository;
 
     // 판매자 거래 확정
     @Transactional
@@ -35,6 +41,11 @@ public class TradeService {
         }
 
         trade.confirmSeller();
+        
+        // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
+        if (trade.isCompleted()) {
+            completeTrade(trade);
+        }
     }
 
     // 구매자 거래 확정
@@ -56,6 +67,11 @@ public class TradeService {
         }
 
         trade.confirmBuyer();
+        
+        // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
+        if (trade.isCompleted()) {
+            completeTrade(trade);
+        }
     }
 
     // 거래 취소
@@ -86,5 +102,43 @@ public class TradeService {
         }
 
         trade.cancelTrade();
+    }
+
+    /**
+     * 거래 완료 처리 및 소유권 이전
+     * 양쪽 모두 확인했을 때 자동 호출
+     */
+    private void completeTrade(Trade trade) {
+        // 거래 완료 상태로 변경
+        trade.complete();
+        
+        // 의류 조회
+        if (trade.getClothesId() == null) {
+            log.warn("거래에 clothesId가 없음 - tradeId: {}", trade.getTradeId());
+            return;
+        }
+        
+        Clothes clothes = clothesRepository.findById(trade.getClothesId())
+                .orElse(null);
+        
+        if (clothes != null) {
+            User oldOwner = clothes.getOwner();
+            User newOwner = trade.getBuyer();
+            
+            // 소유권 이전
+            clothes.changeOwner(newOwner);
+            clothesRepository.save(clothes);
+            
+            // 로깅
+            log.info("거래 완료 및 소유권 이전 - tradeId: {}, clothesId: {}, 이전 소유자: {} → 새 소유자: {}",
+                    trade.getTradeId(),
+                    clothes.getClothesId(),
+                    oldOwner.getUserId(),
+                    newOwner.getUserId());
+        } else {
+            log.warn("거래 완료되었으나 의류를 찾을 수 없음 - tradeId: {}, clothesId: {}",
+                    trade.getTradeId(),
+                    trade.getClothesId());
+        }
     }
 }

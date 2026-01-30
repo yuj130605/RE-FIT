@@ -254,7 +254,8 @@ def generate_avatar(request: AvatarGenerateRequest):
             user_image_base64=request.img_base64,
             gender=request.gender,
             body_type_id=request.body_type,
-            user_id=request.user_id
+            user_id=request.user_id,
+            realism_level=request.realism_level.value
         )
         
         return AvatarGenerateResponse(

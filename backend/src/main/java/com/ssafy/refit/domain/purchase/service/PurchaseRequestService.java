@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.purchase.service;
 
+import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.auction.entity.Bid;
@@ -12,7 +13,6 @@ import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
 import com.ssafy.refit.domain.purchase.dto.PurchaseRequestAcceptDto;
 import com.ssafy.refit.domain.purchase.dto.PurchaseRequestCreateDto;
 import com.ssafy.refit.domain.purchase.dto.PurchaseRequestDto;
-import com.ssafy.refit.domain.purchase.dto.ReceivedPurchaseRequestsDto;
 import com.ssafy.refit.domain.purchase.entity.PurchaseRequest;
 import com.ssafy.refit.domain.purchase.repository.PurchaseRequestRepository;
 import com.ssafy.refit.domain.trade.entity.Trade;
@@ -21,11 +21,13 @@ import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 구매 요청 서비스 클래스
@@ -92,7 +94,8 @@ public class PurchaseRequestService {
         /**
          * 의류 소유자가 받은 구매 요청 목록 조회
          */
-        public ReceivedPurchaseRequestsDto getReceivedRequests(Integer clothesId, Integer userId) {
+        public PageResponse<PurchaseRequestDto> getReceivedRequests(Integer clothesId,
+                        Integer userId, Pageable pageable) {
                 // 의류 존재 여부 확인
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("해당 의류를 찾을 수 없습니다."));
@@ -102,23 +105,15 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 의류의 소유자만 구매 요청을 조회할 수 있습니다.");
                 }
 
-                // 모든 구매 요청 목록 조회
-                List<PurchaseRequest> requests = purchaseRequestRepository
-                                .findByClothes_ClothesId(clothesId);
+                // 구매 요청 목록 조회 (페이징)
+                Page<PurchaseRequest> requestPage = purchaseRequestRepository
+                                .findByClothes_ClothesId(clothesId, pageable);
 
-                // DTO 변환
-                List<PurchaseRequestDto> requestDtos = requests.stream()
-                                .map(PurchaseRequestDto::from)
-                                .collect(Collectors.toList());
+                // DTO 변환 및 PageResponse 생성
+                Page<PurchaseRequestDto> dtoPage = requestPage
+                                .map(PurchaseRequestDto::from);
 
-                // 응답 생성
-                return ReceivedPurchaseRequestsDto.builder()
-                                .clothesId(clothesId)
-                                .productName(clothes.getProductName())
-                                .imageUrl(clothes.getImageUrl())
-                                .requests(requestDtos)
-                                .totalCount(requestDtos.size())
-                                .build();
+                return PageResponse.of(dtoPage);
         }
 
         /**

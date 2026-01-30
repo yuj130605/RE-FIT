@@ -2,8 +2,11 @@ package com.ssafy.refit.domain.clothes.repository;
 
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,4 +31,21 @@ public interface SalesInfoRepository extends JpaRepository<SalesInfo, Integer> {
      * @return 판매 정보 리스트
      */
     List<SalesInfo> findByClothes_ClothesIdIn(List<Integer> clothesIds);
+
+    /**
+     * 종료 시각이 지난 진행 중인 경매 조회 (스케줄러용)
+     * @param endTime   종료 시각 기준
+     * @param isBidding 경매 진행 여부
+     * @return 종료된 경매 목록
+     */
+    @Query("""
+        SELECT si FROM SalesInfo si
+        JOIN FETCH si.clothes c
+        JOIN FETCH c.owner
+        WHERE si.auctionEndAt < :endTime
+          AND si.isBidding = :isBidding
+        """)
+    List<SalesInfo> findByAuctionEndAtBeforeAndIsBidding(
+            @Param("endTime") LocalDateTime endTime,
+            @Param("isBidding") Boolean isBidding);
 }

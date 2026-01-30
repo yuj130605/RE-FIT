@@ -111,6 +111,12 @@ class BodyType(int, Enum):
     OBESE = 5      # 비만 체형
 
 
+class RealismLevel(int, Enum):
+    PIXEL_ART = 1     # 픽셀아트
+    STYLIZED = 2      # 3D 스타일화
+    REALISTIC = 3     # 실사 (기본값)
+
+
 class AvatarGenerateRequest(CamelModel):
     user_id: int
     img_base64: str                                    # Base64 인코딩된 이미지
@@ -118,6 +124,7 @@ class AvatarGenerateRequest(CamelModel):
     height: float                                      # DB float 타입과 통일
     weight: float                                      # DB float 타입과 통일
     body_type: BodyType = Field(alias="bodyTypeId")   # Backend 호환
+    realism_level: RealismLevel = RealismLevel.REALISTIC  # 실사도 레벨 (1=픽셀, 2=스타일, 3=실사)
 
 
 class AvatarGenerateResponse(CamelModel):

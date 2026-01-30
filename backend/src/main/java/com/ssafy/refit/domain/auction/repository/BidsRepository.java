@@ -6,9 +6,12 @@ import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BidsRepository extends JpaRepository<Bid, Long> {
@@ -32,4 +35,36 @@ public interface BidsRepository extends JpaRepository<Bid, Long> {
     Page<Bid> findAllBySalesInfo(
             SalesInfo salesInfo,
             Pageable pageable);
+
+    /**
+     * 최고 입찰 조회 (가격 높은 순, 같은 가격이면 먼저 입찰한 순)
+     * 경매 낙찰자 결정에 사용
+     *
+     * @param salesInfo 판매 정보
+     * @return 최고 입찰 (Optional)
+     */
+    Optional<Bid> findTopBySalesInfoOrderByBidPriceDescBidIdAsc(SalesInfo salesInfo);
+
+    /**
+     * 여러 경매의 최고 입찰자를 한 번에 조회 (Batch Query - 성능 최적화)
+     *
+     * @param salesInfoIds 판매 정보 ID 목록
+     * @return 최고 입찰 목록
+     */
+    @Query("""
+        SELECT b FROM Bid b
+        WHERE b.salesInfo.salesInfoId IN :salesInfoIds
+          AND b.bidPrice = (
+              SELECT MAX(b2.bidPrice)
+              FROM Bid b2
+              WHERE b2.salesInfo.salesInfoId = b.salesInfo.salesInfoId
+          )
+          AND b.bidId = (
+              SELECT MIN(b3.bidId)
+              FROM Bid b3
+              WHERE b3.salesInfo.salesInfoId = b.salesInfo.salesInfoId
+                AND b3.bidPrice = b.bidPrice
+          )
+        """)
+    List<Bid> findHighestBidsBySalesInfoIds(@Param("salesInfoIds") List<Integer> salesInfoIds);
 }

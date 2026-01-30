@@ -164,4 +164,16 @@ public class Clothes {
             this.wishlistCount--;
         }
     }
+
+    /**
+     * 소유자를 변경 (거래 완료 시 사용)
+     *
+     * @param newOwner 새로운 소유자
+     */
+    public void changeOwner(User newOwner) {
+        if (newOwner == null) {
+            throw new IllegalArgumentException("새 소유자는 null일 수 없습니다.");
+        }
+        this.owner = newOwner;
+    }
 }
