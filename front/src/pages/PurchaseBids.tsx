@@ -1,147 +1,98 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { ChevronLeft, Clock, CheckCircle, Eye, X, AlertTriangle } from "lucide-react";
+import { useSelector } from "react-redux";
+import { ChevronLeft, Clock, CheckCircle, Eye, X } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
-
-// 거래 상태 타입
-type TransactionStatus = "ongoing" | "completed" | "cancelled";
-
-interface PurchaseTransaction {
-  id: string;
-  productName: string;
-  price: number;
-  image: string;
-  date: string;
-  status: TransactionStatus;
-  sellerName: string;
-  sellerConfirmed: boolean; // 판매자가 판매 확정했는지
-  buyerConfirmed: boolean; // 구매자가 구매 확정했는지
-}
-
-// Mock 구매 내역 데이터
-const mockPurchases: PurchaseTransaction[] = [
-  {
-    id: "p1",
-    productName: "캔버스 스니커즈",
-    price: 92000,
-    image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=200&h=200&fit=crop",
-    date: "2024.01.15",
-    status: "ongoing",
-    sellerName: "스니커헤드",
-    sellerConfirmed: false,
-    buyerConfirmed: false,
-  },
-  {
-    id: "p2",
-    productName: "레더 재킷",
-    price: 185000,
-    image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=200&h=200&fit=crop",
-    date: "2024.01.10",
-    status: "completed",
-    sellerName: "레더마스터",
-    sellerConfirmed: true,
-    buyerConfirmed: true,
-  },
-  {
-    id: "p3",
-    productName: "와이드 데님",
-    price: 78000,
-    image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=200&h=200&fit=crop",
-    date: "2024.01.20",
-    status: "ongoing",
-    sellerName: "데님러버",
-    sellerConfirmed: true,
-    buyerConfirmed: false,
-  },
-  {
-    id: "p4",
-    productName: "오버핏 후드",
-    price: 125000,
-    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=200&h=200&fit=crop",
-    date: "2024.01.22",
-    status: "ongoing",
-    sellerName: "후디마니아",
-    sellerConfirmed: false,
-    buyerConfirmed: false,
-  },
-  {
-    id: "p5",
-    productName: "니트 가디건",
-    price: 50000,
-    image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=200&h=200&fit=crop",
-    date: "2024.01.05",
-    status: "completed",
-    sellerName: "니트러버",
-    sellerConfirmed: true,
-    buyerConfirmed: true,
-  },
-];
+import { getUserPurchaseHistoryApi } from "@/api/user";
+import { confirmTradeByBuyerApi, cancelTradeApi } from "@/api/trade";
+import type { TradeHistoryResponse } from "@/types/trade";
+import type { RootState } from "@/store";
+import { formatFullDate } from "@/utils/dateUtils";
 
 export default function PurchaseBids() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"ongoing" | "completed">("ongoing");
-  const [purchases, setPurchases] = useState<PurchaseTransaction[]>(mockPurchases);
+  const userId = useSelector((state: RootState) => state.auth.userId);
+  const [activeTab, setActiveTab] = useState<"TRADING" | "COMPLETED">("TRADING");
+  const [purchases, setPurchases] = useState<TradeHistoryResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // 모달 상태
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedPurchase, setSelectedPurchase] = useState<PurchaseTransaction | null>(null);
+  const [selectedPurchase, setSelectedPurchase] = useState<TradeHistoryResponse | null>(null);
 
-  // 현재 탭에 맞는 거래만 필터링
-  const filteredPurchases = purchases.filter(p =>
-    activeTab === "ongoing" ? p.status === "ongoing" : p.status === "completed"
-  );
+  useEffect(() => {
+    if (userId) {
+      loadPurchases();
+    }
+  }, [userId, activeTab]);
+
+  const loadPurchases = async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    try {
+      const response = await getUserPurchaseHistoryApi(userId, {
+        status: activeTab,
+        page: 1,
+      });
+      setPurchases(response?.content || []);
+    } catch (error) {
+      console.error("Failed to load purchase history:", error);
+      setPurchases([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 상세보기
-  const handleViewDetail = (purchase: PurchaseTransaction) => {
-    navigate(`/product/${purchase.id}`);
+  const handleViewDetail = (purchase: TradeHistoryResponse) => {
+    navigate(`/product/${purchase.clothesId}`);
   };
 
   // 거래 취소
-  const handleCancelTransaction = (purchase: PurchaseTransaction) => {
+  const handleCancelTransaction = (purchase: TradeHistoryResponse) => {
     setSelectedPurchase(purchase);
     setShowCancelModal(true);
   };
 
-  const confirmCancel = () => {
+  const confirmCancel = async () => {
     if (!selectedPurchase) return;
-
-    // 판매자가 판매 확정한 경우 구매자는 취소 불가
+    
     if (selectedPurchase.sellerConfirmed) {
-      return;
+        alert("판매자가 이미 확정하여 취소할 수 없습니다.");
+        return;
     }
 
-    setPurchases(prev =>
-      prev.map(p =>
-        p.id === selectedPurchase.id
-          ? { ...p, status: "cancelled" as TransactionStatus }
-          : p
-      )
-    );
-    setShowCancelModal(false);
-    setSelectedPurchase(null);
+    try {
+        await cancelTradeApi(selectedPurchase.tradeId);
+        loadPurchases();
+        setShowCancelModal(false);
+        setSelectedPurchase(null);
+    } catch (error) {
+        console.error("Failed to cancel trade:", error);
+        alert("거래 취소에 실패했습니다.");
+    }
   };
 
   // 구매 확정
-  const handleConfirmPurchase = (purchase: PurchaseTransaction) => {
+  const handleConfirmPurchase = (purchase: TradeHistoryResponse) => {
     setSelectedPurchase(purchase);
     setShowConfirmModal(true);
   };
 
-  const confirmPurchase = () => {
+  const confirmPurchase = async () => {
     if (!selectedPurchase) return;
-
-    setPurchases(prev =>
-      prev.map(p =>
-        p.id === selectedPurchase.id
-          ? { ...p, buyerConfirmed: true, status: "completed" as TransactionStatus }
-          : p
-      )
-    );
-    setShowConfirmModal(false);
-    setSelectedPurchase(null);
+    try {
+        await confirmTradeByBuyerApi(selectedPurchase.tradeId);
+        loadPurchases();
+        setShowConfirmModal(false);
+        setSelectedPurchase(null);
+    } catch (error) {
+        console.error("Failed to confirm trade:", error);
+        alert("구매 확정에 실패했습니다.");
+    }
   };
 
   return (
@@ -159,26 +110,26 @@ export default function PurchaseBids() {
       {/* Tabs */}
       <div className="flex border-b border-gray-200">
         <button
-          onClick={() => setActiveTab("ongoing")}
-          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "ongoing"
+          onClick={() => setActiveTab("TRADING")}
+          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "TRADING"
               ? "text-[#54738C]"
               : "text-gray-500"
             }`}
         >
           거래중
-          {activeTab === "ongoing" && (
+          {activeTab === "TRADING" && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#54738C]" />
           )}
         </button>
         <button
-          onClick={() => setActiveTab("completed")}
-          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "completed"
+          onClick={() => setActiveTab("COMPLETED")}
+          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "COMPLETED"
               ? "text-[#54738C]"
               : "text-gray-500"
             }`}
         >
           구매완료
-          {activeTab === "completed" && (
+          {activeTab === "COMPLETED" && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#54738C]" />
           )}
         </button>
@@ -186,16 +137,18 @@ export default function PurchaseBids() {
 
       {/* Transaction List */}
       <div className="p-4 space-y-3">
-        {filteredPurchases.length > 0 ? (
-          filteredPurchases.map((purchase) => (
+        {isLoading ? (
+            <div className="text-center py-10 text-gray-500">로딩 중...</div>
+        ) : purchases && purchases.length > 0 ? (
+          purchases.map((purchase) => (
             <div
-              key={purchase.id}
+              key={purchase.tradeId}
               className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"
             >
               {/* Product Info */}
               <div className="flex gap-3 mb-3">
                 <img
-                  src={purchase.image}
+                  src={purchase.imageUrl}
                   alt={purchase.productName}
                   className="w-20 h-20 object-cover rounded-lg"
                 />
@@ -204,31 +157,37 @@ export default function PurchaseBids() {
                     <h3 className="font-semibold text-gray-900">
                       {purchase.productName}
                     </h3>
-                    {purchase.status === "ongoing" && (
+                    {purchase.status === "TRADING" && (
                       <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         거래중
                       </span>
                     )}
-                    {purchase.status === "completed" && (
+                    {purchase.status === "COMPLETED" && (
                       <span className="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600 flex items-center gap-1">
                         <CheckCircle className="w-3 h-3" />
                         완료
                       </span>
                     )}
+                     {purchase.status === "CANCELLED" && (
+                        <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
+                            <X className="w-3 h-3" />
+                            취소됨
+                        </span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-500 mb-1">
-                    판매자: {purchase.sellerName}
+                    판매자: {purchase.counterpartName}
                   </p>
                   <p className="text-base font-bold text-gray-900">
                     ₩{purchase.price.toLocaleString()}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">{purchase.date}</p>
+                  <p className="text-xs text-gray-400 mt-1">{formatFullDate(purchase.createdAt)}</p>
                 </div>
               </div>
 
               {/* Action Buttons - 거래중일 때만 표시 */}
-              {purchase.status === "ongoing" && (
+              {purchase.status === "TRADING" && (
                 <div className="flex gap-2">
                   {/* 상세보기 */}
                   <button
@@ -272,7 +231,7 @@ export default function PurchaseBids() {
               <CheckCircle className="w-8 h-8 text-gray-400" />
             </div>
             <p className="text-gray-500 text-center">
-              {activeTab === "ongoing" ? "거래중인 구매 내역이 없습니다" : "구매 완료 내역이 없습니다"}
+              {activeTab === "TRADING" ? "거래중인 구매 내역이 없습니다" : "구매 완료 내역이 없습니다"}
             </p>
           </div>
         )}
@@ -288,7 +247,7 @@ export default function PurchaseBids() {
           <div className="bg-white p-6 rounded-lg shadow-lg w-80">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">거래 취소</h3>
-              <button onClick={() => setShowCancelModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+              <button onClick={() => setShowCancelModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
@@ -298,13 +257,13 @@ export default function PurchaseBids() {
             <div className="flex gap-2">
               <button
                 onClick={() => setShowCancelModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50"
+                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
               >
                 취소
               </button>
               <button
                 onClick={confirmCancel}
-                className="flex-1 py-2 bg-red-500 text-white rounded-xl text-sm font-medium hover:bg-red-600"
+                className="flex-1 py-2 bg-red-500 text-white rounded-xl text-sm font-medium hover:bg-red-600 transition-colors"
               >
                 확인
               </button>
@@ -318,7 +277,7 @@ export default function PurchaseBids() {
           <div className="bg-white p-6 rounded-lg shadow-lg w-80">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">구매 확정</h3>
-              <button onClick={() => setShowConfirmModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+              <button onClick={() => setShowConfirmModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
@@ -328,13 +287,13 @@ export default function PurchaseBids() {
             <div className="flex gap-2">
               <button
                 onClick={() => setShowConfirmModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50"
+                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
               >
                 취소
               </button>
               <button
                 onClick={confirmPurchase}
-                className="flex-1 py-2 bg-[#54738C] text-white rounded-xl text-sm font-medium hover:bg-[#435c70]"
+                className="flex-1 py-2 bg-[#54738C] text-white rounded-xl text-sm font-medium hover:bg-[#435c70] transition-colors"
               >
                 확인
               </button>
@@ -348,13 +307,13 @@ export default function PurchaseBids() {
           <div className="bg-white p-6 rounded-lg shadow-lg w-80">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">상세 정보</h3>
-              <button onClick={() => setShowDetailModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+              <button onClick={() => setShowDetailModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
             <div className="flex gap-3 mb-3">
               <img
-                src={selectedPurchase.image}
+                src={selectedPurchase.imageUrl}
                 alt={selectedPurchase.productName}
                 className="w-20 h-20 object-cover rounded-lg"
               />
@@ -363,26 +322,32 @@ export default function PurchaseBids() {
                   <h3 className="font-semibold text-gray-900">
                     {selectedPurchase.productName}
                   </h3>
-                  {selectedPurchase.status === "ongoing" && (
+                  {selectedPurchase.status === "TRADING" && (
                     <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       거래중
                     </span>
                   )}
-                  {selectedPurchase.status === "completed" && (
+                  {selectedPurchase.status === "COMPLETED" && (
                     <span className="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600 flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" />
                       완료
                     </span>
                   )}
+                   {selectedPurchase.status === "CANCELLED" && (
+                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
+                      <X className="w-3 h-3" />
+                      취소됨
+                    </span>
+                  )}
                 </div>
                 <p className="text-sm text-gray-500 mb-1">
-                  판매자: {selectedPurchase.sellerName}
+                  판매자: {selectedPurchase.counterpartName}
                 </p>
                 <p className="text-base font-bold text-gray-900">
                   ₩{selectedPurchase.price.toLocaleString()}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">{selectedPurchase.date}</p>
+                <p className="text-xs text-gray-400 mt-1">{formatFullDate(selectedPurchase.createdAt)}</p>
               </div>
             </div>
           </div>

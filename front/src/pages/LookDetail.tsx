@@ -1,6 +1,5 @@
 import { ChevronLeft, Share2, Heart, MessageCircle } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
-import Header from "@/components/Header";
 
 interface LookItem {
   id: string;

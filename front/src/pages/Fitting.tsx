@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { X, MessageCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
-import { products } from '@/data/mockProducts';
+import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
+import { getWishlistApi } from '@/api/wishlist';
 
 // Mock avatar image
 const AVATAR_IMAGE = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=600&fit=crop';
@@ -20,6 +21,35 @@ export default function Fitting() {
   const [currentPosition, setCurrentPosition] = useState<'top' | 'bottom' | 'outer' | 'shoes' | 'accessories' | null>(null);
   const [selectedTab, setSelectedTab] = useState<'all' | 'wishlist' | 'closet'>('all');
   const [fittedItems, setFittedItems] = useState<FittedItem[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
+
+  // fetch products for current tab
+  useEffect(() => {
+    let mounted = true;
+    const fetchProducts = async () => {
+      try {
+        if (selectedTab === 'all') {
+          const res = await searchPublicClothesApi({ page: 1, limit: 100 });
+          if (!mounted) return;
+          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+        } else if (selectedTab === 'closet') {
+          const res = await getMyClothesApi({ page: 1, size: 100 });
+          if (!mounted) return;
+          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+        } else if (selectedTab === 'wishlist') {
+          const res = await getWishlistApi({ page: 1, size: 100 });
+          if (!mounted) return;
+          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+        }
+      } catch (err) {
+        console.error('Failed to load products', err);
+        if (mounted) setProducts([]);
+      }
+    };
+
+    fetchProducts();
+    return () => { mounted = false; };
+  }, [selectedTab]);
 
   // 아이템 카테고리별로 매핑
   const categoryToPosition = (category: string): 'top' | 'bottom' | 'outer' | 'shoes' | 'accessories' => {
@@ -37,7 +67,7 @@ export default function Fitting() {
   };
 
   // 아이템 선택
-  const handleSelectItem = (product: typeof products[0]) => {
+  const handleSelectItem = (product: any) => {
     if (!currentPosition) return;
 
     // 같은 위치의 기존 아이템 제거하고 새 아이템 추가
@@ -55,19 +85,7 @@ export default function Fitting() {
   };
 
   // 탭별 필터링된 상품 목록
-  const getFilteredProducts = () => {
-    let filtered = products;
-
-    if (selectedTab === 'wishlist') {
-      // Mock: 찜한 상품 (실제로는 wishlist 상태에 따라)
-      filtered = products.slice(0, 5);
-    } else if (selectedTab === 'closet') {
-      // Mock: 내 옷장 (userId === 1)
-      filtered = products.filter(p => p.userId === 1);
-    }
-
-    return filtered;
-  };
+  const getFilteredProducts = () => products;
 
   // 특정 위치에 피팅된 아이템 찾기
   const getFittedItem = (position: 'top' | 'bottom' | 'outer' | 'shoes' | 'accessories') => {

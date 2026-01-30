@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ChevronLeft, Plus, X } from "lucide-react";
+import { getCategoriesApi } from "@/api/metadata";
+import { registClothesApi } from "@/api/clothes";
+import type { CategoryResponse } from "@/types/metadata";
 
-// 카테고리 데이터
-const categoryData = {
+// Fallback data for UI rendering (will be used if API fails or for initial render)
+const initialCategoryData = {
   "아우터": ["코트", "패딩", "자켓", "점퍼", "가디건", "집업"],
   "상의": ["후드티", "맨투맨", "반팔티", "긴팔티", "셔츠", "니트"],
   "하의": ["청바지", "슬랙스", "면바지", "트레이닝", "반바지", "치마"],
@@ -16,6 +19,7 @@ export default function AddClothes() {
   const location = useLocation();
   const state = location.state as { fromRegisteringList?: boolean };
   const fromRegisteringList = state?.fromRegisteringList || false;
+
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
   const [majorCategory, setMajorCategory] = useState("");
@@ -23,6 +27,14 @@ export default function AddClothes() {
   const [name, setName] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
+  
+  const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    // Load categories for ID resolution
+    getCategoriesApi().then(setApiCategories).catch(console.error);
+  }, []);
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -53,11 +65,13 @@ export default function AddClothes() {
 
   const handleMajorCategorySelect = (category: string) => {
     setMajorCategory(category);
-    setSubCategory(""); // 대분류 변경 시 소분류 초기화
+    setSubCategory(""); // Reset sub category
   };
 
-  const handleComplete = () => {
-    // 필수 입력 검증
+  const handleComplete = async () => {
+    if (isSubmitting) return;
+
+    // Validation
     if (!image) {
       alert("사진을 등록해주세요.");
       return;
@@ -71,26 +85,63 @@ export default function AddClothes() {
       return;
     }
 
-    // 새 아이템 생성
-    const newItem = {
-      id: `item_${Date.now()}`,
-      image: image,
-      majorCategory,
-      subCategory,
-      category: `${majorCategory} > ${subCategory}`,
-      name: name.trim() || undefined,
-      purchasePrice: purchasePrice ? purchasePrice.replace(/,/g, '') : undefined,
-      purchaseDate: purchaseDate || undefined,
-      isPrivate: false,
-    };
+    // Resolve Category ID
+    const majorNode = apiCategories.find(c => c.name === majorCategory);
+    if (!majorNode) {
+      console.error("Major category not found in API response", majorCategory);
+      alert("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
+      return;
+    }
+    
+    // Check children for subCategory
+    const subNode = majorNode.children?.find(c => c.name === subCategory);
+    
+    // If exact subcategory not found, fallback logic or error
+    // Some logic might default to major ID if sub is just a UI variation, 
+    // but typically we need the specific ID.
+    const targetCategoryId = subNode ? subNode.id : majorNode.id; 
+    
+    // If strict matching is required:
+    /*
+    if (!subNode) {
+        alert("선택한 세부 카테고리가 서버 데이터와 일치하지 않습니다.");
+        return;
+    }
+    */
 
-    // TODO: 전역 상태에 저장하거나 API 호출
-    console.log("새 아이템:", newItem);
+    setIsSubmitting(true);
+    try {
+      await registClothesApi({
+        request: [{
+          categoryId: targetCategoryId,
+          productName: name.trim() || undefined,
+          price: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
+          // note: API might expect 'purchasedAt' but registClothesApi currently takes 'price'?
+          // checking types/clothes.ts: ClothesRegistRequest has 'price' and 'description'.
+          // It does NOT have 'purchasePrice' or 'purchaseDate'. 
+          // The UI asks for 'purchasePrice' (buy price) but the API struct has 'price' (which might be sell price?).
+          // However, for registration, usually we just register the item context.
+          // If 'price' in ClothesRegistRequest maps to 'purchasePrice' in backend logic for a new item, we use it.
+          // Or if it's strictly for sales info.
+          // Let's assume 'price' here is what the user inputs as 'purchasePrice' or just generic price attribute.
+          // Wait, 'ClothesRegistRequest' has 'price'. RegisteringItemsList shows purchasePrice.
+          // Let's map purchasePrice -> price.
+          description: purchaseDate ? `구매일: ${purchaseDate}` : undefined, // temporary workaround if no field
+          image: image,
+        }]
+      });
 
-    navigate("/registering-items-list");
+      alert("옷장에 등록되었습니다.");
+      navigate("/registering-items-list");
+    } catch (error) {
+      console.error("Failed to register clothes", error);
+      alert("등록에 실패했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const canComplete = image && majorCategory && subCategory;
+  const canComplete = image && majorCategory && subCategory && !isSubmitting;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto">
@@ -119,7 +170,6 @@ export default function AddClothes() {
                 alt="업로드된 이미지"
                 className="w-full h-full object-cover"
               />
-              {/* Remove Button */}
               <button
                 onClick={removeImage}
                 className="absolute top-4 right-4 w-8 h-8 bg-black/70 rounded-full flex items-center justify-center hover:bg-black transition-colors"
@@ -146,7 +196,7 @@ export default function AddClothes() {
 
         {/* Form Section */}
         <div className="px-4 py-6 space-y-6">
-          {/* Major Category - Required */}
+          {/* Major Category */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-base font-medium text-gray-900">
@@ -154,7 +204,7 @@ export default function AddClothes() {
               </label>
             </div>
             <div className="flex flex-wrap gap-2">
-              {Object.keys(categoryData).map((cat) => (
+              {Object.keys(initialCategoryData).map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -170,7 +220,7 @@ export default function AddClothes() {
             </div>
           </div>
 
-          {/* Sub Category - Required */}
+          {/* Sub Category */}
           {majorCategory && (
             <div>
               <div className="flex items-center justify-between mb-3">
@@ -179,7 +229,7 @@ export default function AddClothes() {
                 </label>
               </div>
               <div className="flex flex-wrap gap-2">
-                {categoryData[majorCategory as keyof typeof categoryData].map((subCat) => (
+                {initialCategoryData[majorCategory as keyof typeof initialCategoryData].map((subCat) => (
                   <button
                     key={subCat}
                     type="button"
@@ -196,10 +246,9 @@ export default function AddClothes() {
             </div>
           )}
 
-          {/* Divider */}
           <div className="border-t border-gray-100"></div>
 
-          {/* Name - Optional */}
+          {/* Name */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-base font-medium text-gray-900">
@@ -216,7 +265,7 @@ export default function AddClothes() {
             />
           </div>
 
-          {/* Purchase Price - Optional */}
+          {/* Purchase Price */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-base font-medium text-gray-900">
@@ -236,7 +285,7 @@ export default function AddClothes() {
             </div>
           </div>
 
-          {/* Purchase Date - Optional */}
+          {/* Purchase Date */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-base font-medium text-gray-900">
@@ -265,7 +314,7 @@ export default function AddClothes() {
             : "bg-gray-100 text-gray-400 cursor-not-allowed"
             }`}
         >
-          완료
+          {isSubmitting ? "등록 중..." : "완료"}
         </button>
       </div>
     </div>

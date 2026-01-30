@@ -1,62 +1,22 @@
+import { useState, useEffect } from "react";
 import { Heart } from "lucide-react";
 import { useNavigate } from "react-router";
 import BottomNav from "@/components/BottomNav";
 import Header from "@/components/Header";
 import FloatingChatButton from "@/components/FloatingChatButton";
-
-const wishlistItems = [
-  {
-    id: "1",
-    name: "캔버스 스니커즈",
-    price: 92000,
-    category: "신발",
-    image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=400&h=400&fit=crop",
-    isBidding: false,
-  },
-  {
-    id: "2",
-    name: "슬림 블랙 팬츠",
-    price: 78000,
-    category: "하의",
-    image: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&h=400&fit=crop",
-    isBidding: false,
-  },
-  {
-    id: "3",
-    name: "니트 가디건",
-    price: 42000,
-    category: "상의",
-    image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=400&h=400&fit=crop",
-    isBidding: false,
-  },
-  {
-    id: "4",
-    name: "체크 셔츠",
-    price: 35000,
-    category: "상의",
-    image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=400&fit=crop",
-    isBidding: false,
-  },
-  {
-    id: "5",
-    name: "오버핏 후드",
-    price: 45000,
-    category: "상의",
-    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop",
-    isBidding: true,
-  },
-  {
-    id: "6",
-    name: "레더 재킷",
-    price: 185000,
-    category: "상의",
-    image: "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop",
-    isBidding: false,
-  },
-];
+import { getWishlistApi, removeWishlistApi } from "@/api/wishlist";
+import { getCategoriesApi } from "@/api/metadata";
+import type { WishlistItemResponse } from "@/types/wishlist";
+import type { CategoryResponse } from "@/types/metadata";
 
 // 카테고리별 비율
 const categoryAspectRatios: Record<string, string> = {
+  "HAT": "aspect-[4/3]",
+  "TOP": "aspect-square",
+  "BOTTOM": "aspect-[3/4]",
+  "SHOES": "aspect-[4/3]",
+  "OUTER": "aspect-[3/4]",
+  "ONE_PIECE": "aspect-[3/4]",
   "모자": "aspect-[4/3]",
   "상의": "aspect-square",
   "하의": "aspect-[3/4]",
@@ -65,6 +25,53 @@ const categoryAspectRatios: Record<string, string> = {
 
 export default function Wishlist() {
   const navigate = useNavigate();
+  const [wishlistItems, setWishlistItems] = useState<WishlistItemResponse[]>([]);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [wishlistRes, categoriesRes] = await Promise.all([
+        getWishlistApi({ page: 1, size: 20 }),
+        getCategoriesApi(),
+      ]);
+      const wishlistContent = wishlistRes?.content ?? [];
+      setWishlistItems(Array.isArray(wishlistContent) ? wishlistContent : []);
+      setCategories(categoriesRes ?? []);
+      console.log("Fetched categories:", categoriesRes);
+    } catch (error) {
+      console.error("Failed to fetch data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemoveWishlist = async (e: React.MouseEvent, clothesId: number) => {
+    e.stopPropagation();
+    if (!window.confirm("관심상품에서 삭제하시겠습니까?")) return;
+
+    try {
+      await removeWishlistApi(clothesId);
+      // 목록에서 제거
+      setWishlistItems((prev) => prev.filter((item) => item.clothesId !== clothesId));
+    } catch (error) {
+      console.error("Failed to remove wishlist item:", error);
+      alert("삭제에 실패했습니다.");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white max-w-md mx-auto pb-20 flex justify-center items-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#54738C]" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
@@ -85,39 +92,29 @@ export default function Wishlist() {
             {/* Grid Layout - 2 columns */}
             <div className="grid grid-cols-2 gap-4">
               {wishlistItems.map((item) => {
-                const aspectRatio = categoryAspectRatios[item.category] || "aspect-square";
+                const aspectRatio = categoryAspectRatios[item.type] || "aspect-square";
 
                 return (
                   <div
-                    key={item.id}
-                    onClick={() => navigate(`/product/${item.id}`)}
+                    key={item.clothesId}
+                    onClick={() => navigate(`/product/${item.clothesId}`)}
                     className="cursor-pointer"
                   >
                     {/* Product Image with Heart */}
                     <div className={`bg-[#f4f7f8] rounded-2xl overflow-hidden ${aspectRatio} relative`}>
                       <img
-                        src={item.image}
+                        src={item.imageUrl}
                         alt={item.name}
                         className="w-full h-full object-cover"
                       />
 
                       {/* Heart Icon - Top Right */}
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // 관심상품 제거 로직
-                        }}
+                        onClick={(e) => handleRemoveWishlist(e, item.clothesId)}
                         className="absolute top-3 right-3 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm hover:bg-white transition-colors"
                       >
                         <Heart className="w-4 h-4 text-[#F57F7A] fill-[#F57F7A]" />
                       </button>
-
-                      {/* Auction Badge */}
-                      {item.isBidding && (
-                        <div className="absolute top-3 left-3 bg-[#F57F7A] text-white px-3 py-1.5 rounded-full text-xs font-bold">
-                          경매
-                        </div>
-                      )}
                     </div>
 
                     {/* Product Info */}
