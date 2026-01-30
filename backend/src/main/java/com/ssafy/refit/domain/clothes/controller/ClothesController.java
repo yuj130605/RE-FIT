@@ -90,8 +90,9 @@ public class ClothesController {
     @GetMapping
     public ResponseEntity<PageResponse<MyClothesFindAllResponse.ClothesItemResponse>> findAllMyClothes(
             @AuthenticationPrincipal String userId,
+            @RequestParam(required = false) List<Integer> category,
             @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), pageable));
+        return ResponseEntity.ok(clothesService.findAllMyClothes(getUserId(userId), category, pageable));
     }
 
     /**
@@ -131,7 +132,7 @@ public class ClothesController {
      * @param styleIds      스타일 ID 목록
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
-     * @param isOwner        내 게시물 여부
+     * @param isOwner       내 게시물 여부
      * @param page          페이지 번호
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)

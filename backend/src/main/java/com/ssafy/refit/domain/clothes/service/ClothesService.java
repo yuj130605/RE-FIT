@@ -258,26 +258,23 @@ public class ClothesService {
         }
 
         public PageResponse<ClothesFindAllResponse.ClothesItemResponse> findAllClothes(
-                String keyword,
-                Integer majorCategory,
-                Integer subCategory,
-                List<Integer> styleIds,
-                Integer minPrice,
-                Integer maxPrice,
-                boolean myClothes,
-                Pageable pageable,
-                Integer userId
-        ) {
+                        String keyword,
+                        Integer majorCategory,
+                        Integer subCategory,
+                        List<Integer> styleIds,
+                        Integer minPrice,
+                        Integer maxPrice,
+                        boolean myClothes,
+                        Pageable pageable,
+                        Integer userId) {
                 Specification<Clothes> spec = ClothesSpecification.searchPublicClothes(
-                        keyword, majorCategory, subCategory, styleIds,
-                        minPrice, maxPrice,
-                        myClothes, userId
-                );
+                                keyword, majorCategory, subCategory, styleIds,
+                                minPrice, maxPrice,
+                                myClothes, userId);
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
-                Page<ClothesFindAllResponse.ClothesItemResponse> itemPage =
-                        clothesPage.map(this::toClothesItem);
+                Page<ClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage.map(this::toClothesItem);
 
                 return PageResponse.of(itemPage);
         }
@@ -287,15 +284,15 @@ public class ClothesService {
          */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
                 return ClothesFindAllResponse.ClothesItemResponse.builder()
-                        .clothesId(clothes.getClothesId())
-                        .imageUrl(clothes.getImageUrl())
-                        .build();
+                                .clothesId(clothes.getClothesId())
+                                .imageUrl(clothes.getImageUrl())
+                                .build();
         }
 
-
         public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findAllMyClothes(
-                        Integer userId, Pageable pageable) {
-                Page<Clothes> clothesPage = clothesRepository.findAllByOwner_UserId(userId, pageable);
+                        Integer userId, List<Integer> categoryIds, Pageable pageable) {
+                Specification<Clothes> spec = ClothesSpecification.findMyClothes(userId, categoryIds);
+                Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
                 Page<MyClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage
                                 .map(this::toMyClothesItem);
