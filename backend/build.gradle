@@ -15,11 +15,14 @@ java {
 }
 
 configurations {
-	compileOnly {
-		extendsFrom annotationProcessor
-	}
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+    developmentOnly
+    runtimeClasspath {
+        extendsFrom developmentOnly
+    }
 }
-
 // 전이 의존으로 떨어지는 취약 버전(commons-lang3 3.17.0)을 모든 구성에서 강제로 상향
 configurations.configureEach {
 	resolutionStrategy {
@@ -119,6 +122,22 @@ dependencies {
 	implementation "com.sksamuel.scrimage:scrimage-webp:4.0.32"
 }
 
+// bootRun 태스크 설정
+bootRun {
+    dependsOn 'classes'
+    sourceResources sourceSets.main
+}
+
+// 소스 코드 변경 감지 태스크
+tasks.register('watch') {
+    doLast {
+        println '소스코드 변경 감지 중'
+        exec {
+            executable = 'gradle'
+            args = ['build', '--continuous']
+        }
+    }
+}
 
 // CI/CD 3단계 게이트 테스트
 

@@ -43,25 +43,33 @@ services:
     build:
       context: ../backend
       dockerfile: Dockerfile
-      target: development  # 개발 모드 사용
+      target: development  # development stage 사용
       args:
         BUILDKIT_INLINE_CACHE: 1
     env_file:
       - ./env/.env.local
-#    environment:
-#      # Docker 컨테이너 내에서만 서비스명으로 연결 (오버라이드)
-#      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?serverTimezone=UTC&useUnicode=true&characterEncoding=UTF-8
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+      SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "true"
     ports:
       - "${BACKEND_HOST_PORT:-8081}:${BACKEND_SERVER_PORT:-8081}"
+      - "35729:35729"  # LiveReload 포트
     volumes:
-      - ../backend/src:/app/src              # 소스코드 Volume Mount
-      - ../backend/build.gradle:/app/build.gradle
-      - ../backend/settings.gradle:/app/settings.gradle
-      - gradle-cache:/home/gradle/.gradle   # Gradle 캐시 유지
+      # 소스 코드 동기화 (Volume Mount)
+      - ../backend/src:/app/src
+      - ../backend/build.gradle:/app/build.gradle:ro
+      - ../backend/settings.gradle:/app/settings.gradle:ro
+      # Gradle 캐시 (빌드 속도 향상)
+      - gradle-cache:/home/gradle/.gradle
+      # 빌드 결과물 캐싱 (컨테이너 내부에만 유지)
+      - backend-build:/app/build
     depends_on:
-      - mysql
-      - redis
-    restart: always
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: "no"  # 개발 환경: 수동 재시작 제어 (DevTools 사용 시)
 
   # ============================================================
   # AI Service: FastAPI
@@ -93,6 +101,12 @@ services:
       - mysql_data:/var/lib/mysql
     ports:
       - "${MYSQL_HOST_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
     restart: always
 
   # ============================================================
@@ -109,3 +123,4 @@ services:
 volumes:
   mysql_data:
   gradle-cache:
+  backend-build:
