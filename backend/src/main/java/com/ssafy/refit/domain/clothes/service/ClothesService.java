@@ -32,6 +32,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -48,7 +50,9 @@ import java.util.List;
 public class ClothesService {
 
         private static final int MAX_IMAGES = 10;
-        private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+        @Value("${spring.servlet.multipart.max-file-size}")
+        private DataSize maxFileSize;
 
         private final ImageStorageService imageStorageService;
         private final com.ssafy.refit.domain.auction.service.AuctionCacheService auctionCacheService;
@@ -578,8 +582,8 @@ public class ClothesService {
                         throw new IllegalArgumentException("빈 파일이 포함되어 있습니다.");
                 }
 
-                if (file.getSize() > MAX_FILE_SIZE) {
-                        throw new IllegalArgumentException("이미지 파일 크기는 5MB 이하만 가능합니다.");
+                if (file.getSize() > maxFileSize.toBytes()) {
+                        throw new IllegalArgumentException("이미지 파일 크기는 " + maxFileSize.toMegabytes() + "MB 이하만 가능합니다.");
                 }
 
                 String contentType = file.getContentType();
