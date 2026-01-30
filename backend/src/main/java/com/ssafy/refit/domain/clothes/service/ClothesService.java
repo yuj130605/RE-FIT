@@ -84,7 +84,9 @@ public class ClothesService {
                                         .productName(request.getProductName())
                                         .size(request.getSize())
                                         .purchasePrice(request.getPurchasedPrice())
-                                        .purchasedAt(request.getPurchasedAt())
+                                        .purchasedAt(request.getPurchasedAt() != null
+                                                ? request.getPurchasedAt().atStartOfDay()
+                                                : null)
                                         .imageUrl("TEMP")
                                         .createdAt(LocalDateTime.now())
                                         .isPrivate(request.getIsPrivate() != null && request.getIsPrivate() == 1)
@@ -167,7 +169,7 @@ public class ClothesService {
                                 category,
                                 request.getSize(),
                                 request.getPurchasePrice(),
-                                request.getPurchasedAt());
+                                request.getPurchasedAt() != null ? request.getPurchasedAt().atStartOfDay() : null);
 
                 // 이미지 변경
                 MultipartFile image = request.getImage();
