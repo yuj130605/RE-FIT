@@ -127,11 +127,12 @@
 // Request
 {
   "userId": 123,
-  "imgUrl": "https://...",
-  "gender": "MALE",      // enum: MALE, FEMALE
-  "height": 175,
-  "weight": 70,
-  "bodyType": "NORMAL"   // enum: SLIM, NORMAL, MUSCULAR, CHUBBY
+  "imgBase64": "base64_encoded_image...",  // Base64 인코딩된 사용자 사진
+  "gender": "M",                           // enum: M, F
+  "height": 175.0,
+  "weight": 70.0,
+  "bodyTypeId": 2,                         // 1=SLIM, 2=NORMAL, 3=MUSCULAR, 4=CHUBBY, 5=OBESE
+  "realismLevel": 3                        // 1=픽셀아트, 2=스타일화(3D), 3=실사 (기본값)
 }
 
 // Response
@@ -140,6 +141,13 @@
   "userId": 123
 }
 ```
+
+**realismLevel 옵션:**
+| 값 | 스타일 | 설명 |
+|----|--------|------|
+| 1 | PIXEL_ART | 스타듀밸리 스타일 픽셀아트 |
+| 2 | STYLIZED | 3D 게임 캐릭터 스타일 |
+| 3 | REALISTIC | 실사 얼굴 + 조명 조화 (기본값) |
 
 > **저장 위치**:
 > - S3: `s3://{bucket}/{prefix}avatars/avatar_user_{userId}.webp`

@@ -23,6 +23,7 @@
 backend/wrapper/
 backend/daemon/
 re-fit-backend/
+backend/bin/
 
 
 ####################

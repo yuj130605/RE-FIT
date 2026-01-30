@@ -25,33 +25,13 @@ logger = logging.getLogger(__name__)
 AVATARS_DIR = Path(__file__).parent / "avatars"
 OUTPUT_DIR = Path(__file__).parent / "generated_avatars"
 
-# Face swap prompt template
-FACE_SWAP_PROMPT = """
-Based on the 3D model in the first image, re-sculpt the facial geometry and hair mesh to capture the likeness and features of the person in the second image. Apply the exact same stylized shaders, materials, and rendering techniques from the first image onto this new geometry.
-
-Composition & Framing Requirements:
-- The character must be perfectly centered in the frame (horizontal and vertical center alignment)
-- Render a full-body shot with the entire character visible from head to toe
-- Ensure no parts of the body are cropped, cut off, or out of frame (especially feet and head)
-- Maintain consistent margins around the character to allow full visibility
-
-Character Consistency Requirements:
-- The final image must look like the character from the first image, shown full-body
-- Use only the facial features and hairstyle from the second image
-- Maintain the exact same pose, outfit, body proportions, and scale from the first image
-- Do NOT alter limb length, body placement, or stance
-
-Style & Quality Requirements:
-- Keep the original 3D game character art style strictly consistent
-- No photorealistic elements, no realistic skin textures
-- Clean, sharp, noiseless render with no motion blur
-- Neutral, studio-style background with no distractions
-
-Rendering Constraints:
-- Camera should be positioned straight-on, eye-level, orthographic or neutral perspective
-- Avoid dynamic angles, zoom-ins, or cinematic framing
-- Prioritize clear, complete character presentation over dramatic composition
-"""
+# Prompt file paths (key = RealismLevel enum value)
+PROMPTS_DIR = Path(__file__).parent / "prompts"
+PROMPT_FILES = {
+    1: PROMPTS_DIR / "pixel_art_prompt.txt",    # PIXEL_ART
+    2: PROMPTS_DIR / "stylized_prompt.txt",     # STYLIZED (3D)
+    3: PROMPTS_DIR / "realistic_prompt.txt",    # REALISTIC
+}
 
 
 
@@ -67,7 +47,7 @@ class AvatarService:
         
         self.client = genai.Client(api_key=self.api_key)
         # 아바타 생성은 고품질 이미지가 필요하므로 Gemini 3 Pro Image 사용
-        self.model_id = "gemini-3-pro-image-preview"
+        self.model_id = self.settings.GEMINI_IMAGE_MODEL
         
         # Ensure output directory exists
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -83,8 +63,29 @@ class AvatarService:
             )
             logger.info(f"S3 client initialized for bucket: {self.settings.S3_BUCKET}")
         
+        # Load prompts from files
+        self.prompts = self._load_prompts()
         logger.info(f"AvatarService initialized with model: {self.model_id}")
+
+    def _load_prompts(self) -> dict:
+        """Load all prompts from files"""
+        prompts = {}
+        for style, path in PROMPT_FILES.items():
+            try:
+                if not path.exists():
+                    logger.warning(f"Prompt file not found: {path}")
+                    continue
+                with open(path, "r", encoding="utf-8") as f:
+                    prompts[style] = f.read().strip()
+                logger.info(f"Loaded style {style} prompt from {path}")
+            except Exception as e:
+                logger.error(f"Failed to load style {style} prompt: {e}")
+        return prompts
     
+    def _get_prompt(self, style: int) -> str:
+        """Get prompt for given realism level, fallback to REALISTIC (3)"""
+        return self.prompts.get(style, self.prompts.get(3, ""))
+
     def get_base_avatar_path(self, gender: str, body_type_id: int) -> Path:
         """성별과 체형에 맞는 기본 아바타 경로 반환
         
@@ -149,7 +150,8 @@ class AvatarService:
         user_image_base64: str,
         gender: str,
         body_type_id: int,
-        user_id: int
+        user_id: int,
+        realism_level: int = 3
     ) -> str:
         """표준 아바타에 사용자 얼굴 합성
         
@@ -158,11 +160,12 @@ class AvatarService:
             gender: 성별 ("M" / "F")
             body_type_id: 체형 ID (1-5)
             user_id: 사용자 ID (파일명 생성용)
+            realism_level: 실사도 레벨 (1=픽셀아트, 2=스타일, 3=실사)
         
         Returns:
-            생성된 아바타 이미지 경로
+            생성된 아바타 이미지 S3 URL
         """
-        logger.info(f"Starting face swap for user {user_id}: gender={gender}, body_type={body_type_id}")
+        logger.info(f"Starting face swap for user {user_id}: gender={gender}, body_type={body_type_id}, realism_level={realism_level}")
         
         # 1. Load base avatar
         base_avatar_path = self.get_base_avatar_path(gender, body_type_id)
@@ -176,14 +179,18 @@ class AvatarService:
         user_photo = self.load_image_from_base64(user_image_base64)
         logger.info(f"Loaded user photo from Base64")
         
-        # 3. Call Gemini API: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
+        # 3. Get prompt based on realism level (각 레벨별 전용 프롬프트 사용)
+        final_prompt = self._get_prompt(realism_level)
+        logger.info(f"Using prompt for realism_level: {realism_level}")
+        
+        # 4. Call Gemini API: 이미지 먼저, 프롬프트 나중 (Gemini 권장사항)
         try:
             response = self.client.models.generate_content(
                 model=self.model_id,
                 contents=[
                     base_avatar,
                     user_photo,
-                    {"text": FACE_SWAP_PROMPT}
+                    {"text": final_prompt}
                 ],
                 config=types.GenerateContentConfig(
                     response_modalities=["IMAGE"],
