@@ -1,14 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { X, Camera, Loader2, Trash2, MessageCircle } from "lucide-react";
-import { type Product, products } from "@/data/mockProducts";
-import { updateProduct, deleteProduct, getProductById, getCategories } from "@/api/productApi";
-import type { CategoryItem } from "@/api/productApi";
+import {
+  getClothesDetailApi,
+  updateClothesApi,
+  deleteClothesApi,
+} from "@/api/clothes";
+import { getCategoriesApi } from "@/api/metadata";
+import type { CategoryResponse } from "@/types/metadata";
+import type { ClothesDetailResponse } from "@/types/clothes";
 
 export default function EditProduct() {
   const navigate = useNavigate();
   const { id: productId } = useParams<{ id: string }>();
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<ClothesDetailResponse | null>(null);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [formData, setFormData] = useState({
     productName: "",
@@ -21,7 +26,7 @@ export default function EditProduct() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [categories, setCategories] = useState<Array<{ id: number; name: string; subcategories: { id: number; name: string }[] }>>([]);
 
 
   useEffect(() => {
@@ -30,48 +35,45 @@ export default function EditProduct() {
 
   const fetchData = async () => {
     try {
-      // Fetch categories
-      const categoryData = await getCategories();
-      setCategories(categoryData);
+      // Fetch categories from metadata API and normalize shape
+      const categoryData: CategoryResponse[] = await getCategoriesApi();
+      const normalized = categoryData.map((c) => ({
+        id: c.id,
+        name: c.name,
+        subcategories: (c.children ?? []).map((ch) => ({ id: ch.id, name: ch.name })),
+      }));
+      setCategories(normalized);
 
       if (!productId) return;
 
-      // Try to get product from API first
-      const data = await getProductById(productId);
-      setProduct(data);
-      setSelectedImage(data.thumnail);
+      // Try to get product from clothes API
+      const data = await getClothesDetailApi(Number(productId));
+      setProduct(data as ClothesDetailResponse);
+      setSelectedImage(data.thumbnail || (data.images && data.images[0]) || "");
 
-      // Find matching category
-      const majorCategory = categoryData.find((c: CategoryItem) => c.name === data.majorCategory);
-      const subCategory = majorCategory?.subcategories.find((s: { name: string }) => s.name === data.subCategory);
+      // Find matching category by names
+      const majorCategory = normalized.find((c) => c.name === data.majorCategory);
+      const subCategory = majorCategory?.subcategories.find((s) => s.name === data.subCategory);
 
       setFormData({
         productName: data.productName || "",
         majorCategoryId: majorCategory?.id || 0,
         subCategoryId: subCategory?.id || 0,
         size: data.size || "",
-        price: data.price?.toString() || "",
+        price: (data.purchasePrice ?? data.price ?? 0)?.toString() || "",
         description: data.description || "",
       });
     } catch (error) {
-      if (!productId) return;
-
-      // Fallback to mock data
-      const mockProduct = products.find((p: Product) => p.id === productId) || products[0];
-
-      setProduct(mockProduct);
-      setSelectedImage(mockProduct.thumnail);
-
-      const majorCategory = categories.find((c: CategoryItem) => c.name === mockProduct.majorCategory);
-      const subCategory = majorCategory?.subcategories.find((s: { name: string }) => s.name === mockProduct.subCategory);
-
+      // If fetching from API fails, show empty form (no mock fallback)
+      setProduct(null);
+      setSelectedImage("");
       setFormData({
-        productName: mockProduct.productName || "",
-        majorCategoryId: majorCategory?.id || 0,
-        subCategoryId: subCategory?.id || 0,
-        size: mockProduct.size || "",
-        price: mockProduct.price?.toString() || "",
-        description: mockProduct.description || "",
+        productName: "",
+        majorCategoryId: 0,
+        subCategoryId: 0,
+        size: "",
+        price: "",
+        description: "",
       });
     } finally {
       setIsLoading(false);
@@ -103,20 +105,18 @@ export default function EditProduct() {
     setIsSubmitting(true);
 
     try {
-      const majorCategory = categories.find(c => c.id === formData.majorCategoryId);
-      const subCategory = majorCategory?.subcategories.find(s => s.id === formData.subCategoryId);
+      const majorCategory = categories.find((c) => c.id === formData.majorCategoryId);
+      const subCategory = majorCategory?.subcategories.find((s) => s.id === formData.subCategoryId);
 
-      const updatedProduct: Partial<Product> = {
-        productName: formData.productName || "제목 없음",
-        majorCategory: majorCategory?.name || "",
-        subCategory: subCategory?.name || "",
-        size: formData.size || "",
-        price: formData.price ? Number(formData.price) : 0,
-        description: formData.description || "",
-        thumnail: selectedImage,
-      };
+      // prepare payload for updateClothesApi: use selected subcategory id if present, else major id
+      const categoryId = formData.subCategoryId || formData.majorCategoryId || undefined;
+      const payload: any = {};
+      if (categoryId) payload.categoryId = categoryId;
+      if (formData.price) payload.price = Number(formData.price);
+      if (formData.description) payload.description = formData.description;
+      // image update skipped unless File object; selectedImage here is data URL string
 
-      await updateProduct(productId, updatedProduct);
+      await updateClothesApi(Number(productId), payload);
 
       alert("상품이 수정되었습니다!");
       navigate(`/product/${productId}`);
@@ -138,7 +138,7 @@ export default function EditProduct() {
     setIsDeleting(true);
 
     try {
-      await deleteProduct(productId);
+      await deleteClothesApi(Number(productId));
       alert("상품이 삭제되었습니다!");
       navigate("/closet");
     } catch (error) {

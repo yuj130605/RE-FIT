@@ -1,11 +1,15 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles, MessageCircle } from 'lucide-react';
+import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
-import { products } from '@/data/mockProducts';
+import FloatingChatButton from '@/components/FloatingChatButton';
+// use real APIs instead of mock data
+import { getCategoriesApi } from '@/api/metadata';
+import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
+import type { CategoryResponse } from '@/types/metadata';
 
 interface CategoryFilters {
   styles: string[];
@@ -17,7 +21,7 @@ interface CategoryFilters {
 interface Category {
   id: string;
   name: string;
-  items: typeof products;
+  items: any[]; // product items from API
   filters: CategoryFilters;
   pinnedProductIds?: Set<string>;
 }
@@ -43,35 +47,20 @@ const INITIAL_CATEGORIES: Category[] = [
   {
     id: 'cat1',
     name: '아우터',
-    items: products.filter(p => p.majorCategory === '아우터').slice(0, 6),
-    filters: {
-      styles: [],
-      subCategory: '',
-      priceRange: [0, 1000000],
-      myClosetOnly: false,
-    },
+    items: [],
+    filters: { styles: [], subCategory: '', priceRange: [0, 1000000], myClosetOnly: false },
   },
   {
     id: 'cat2',
     name: '상의',
-    items: products.filter(p => p.majorCategory === '상의').slice(0, 6),
-    filters: {
-      styles: [],
-      subCategory: '',
-      priceRange: [0, 1000000],
-      myClosetOnly: false,
-    },
+    items: [],
+    filters: { styles: [], subCategory: '', priceRange: [0, 1000000], myClosetOnly: false },
   },
   {
     id: 'cat3',
     name: '하의',
-    items: products.filter(p => p.majorCategory === '하의').slice(0, 6),
-    filters: {
-      styles: [],
-      subCategory: '',
-      priceRange: [0, 1000000],
-      myClosetOnly: false,
-    },
+    items: [],
+    filters: { styles: [], subCategory: '', priceRange: [0, 1000000], myClosetOnly: false },
   },
 ];
 
@@ -230,7 +219,7 @@ function DraggableCategory({
               >
                 전체
               </button>
-              {SUB_CATEGORIES[category.name]?.map(sub => (
+              {((category as any).__subCategories ?? SUB_CATEGORIES[category.name] ?? []).map((sub: string) => (
                 <button
                   key={sub}
                   onClick={() => updateSubCategory(sub)}
@@ -337,13 +326,13 @@ function DraggableCategory({
 }
 
 function MarketplaceListingContent() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialStyleFilter = searchParams.get('style') || undefined;
 
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
+  const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
 
   const moveCategory = useCallback((dragIndex: number, hoverIndex: number) => {
     setCategories((prevCategories) => {
@@ -359,43 +348,74 @@ function MarketplaceListingContent() {
     setCategories(categories.filter((cat) => cat.id !== id));
   };
 
+  // fetch category metadata (major -> children)
+  React.useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await getCategoriesApi();
+        if (!mounted) return;
+        setApiCategories(res);
+        // initialize visible categories from API (map first few major categories)
+        const initialFromApi = (res ?? []).slice(0, 3).map((c) => ({
+          id: `cat_api_${c.id}`,
+          name: c.name,
+          items: [],
+          filters: { styles: [], subCategory: '', priceRange: [0, 1000000], myClosetOnly: false },
+        } as Category));
+        if (initialFromApi.length) setCategories(initialFromApi);
+      } catch (err) {
+        setApiCategories(null);
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
   const updateCategoryFilters = (id: string, filters: CategoryFilters) => {
-    setCategories(prevCategories =>
-      prevCategories.map(cat => {
-        if (cat.id !== id) return cat;
+    // For the selected category, fetch products from API according to filters
+    setCategories(prevCategories => prevCategories.map(cat => cat.id !== id ? cat : ({ ...cat, filters })));
 
-        // Apply filters to items
-        let filteredProducts = products.filter(p => p.majorCategory === cat.name);
+    (async () => {
+      try {
+        const target = categories.find(c => c.id === id) ?? categories[0];
+        if (!target) return;
 
+        // find api category id if available
+        const apiCat = apiCategories?.find(c => c.name === target.name);
+        const majorCategoryId = apiCat?.id;
+
+        let fetched: any[] = [];
         if (filters.myClosetOnly) {
-          filteredProducts = filteredProducts.filter(p => p.userId === 1);
+          // user's closet
+          const myRes = await getMyClothesApi({ category: majorCategoryId ? [majorCategoryId] : undefined, page: 1, size: 6 });
+          fetched = myRes.content.map((it: any) => ({ id: String(it.clothesId), thumnail: it.imageUrl, productName: it.productName ?? '', price: it.purchasePrice ?? undefined }));
+        } else {
+          const pubRes = await searchPublicClothesApi({ majorCategory: majorCategoryId, page: 1, limit: 6 });
+          fetched = pubRes.content.map((it: any) => ({ id: String(it.clothesId), thumnail: it.imageUrl, productName: it.productName ?? '', price: it.price ?? undefined }));
         }
-        if (filters.styles.length > 0) {
-          filteredProducts = filteredProducts.filter(p =>
-            p.styles.some(s => filters.styles.includes(s))
-          );
-        }
-        if (filters.subCategory) {
-          filteredProducts = filteredProducts.filter(p => p.subCategory === filters.subCategory);
-        }
-        filteredProducts = filteredProducts.filter(p =>
-          p.price >= filters.priceRange[0] && p.price <= filters.priceRange[1]
-        );
 
-        return {
-          ...cat,
-          filters,
-          items: filteredProducts,
-        };
-      })
-    );
+        // apply client-side filters for styles/subCategory/priceRange where backend filtering not used
+        const afterFilter = fetched.filter(p => {
+          if (filters.subCategory && (p.subCategory ?? '') !== filters.subCategory) return false;
+          if (filters.styles.length > 0 && !(p.styles ?? []).some((s: string) => filters.styles.includes(s))) return false;
+          if (p.price !== undefined) {
+            if (p.price < filters.priceRange[0] || p.price > filters.priceRange[1]) return false;
+          }
+          return true;
+        });
+
+        setCategories(prev => prev.map(cat => cat.id === id ? { ...cat, items: afterFilter } : cat));
+      } catch (err) {
+        console.error('Failed to fetch products for category', err);
+      }
+    })();
   };
 
   const addCategoryWithSelection = (majorCategory: string) => {
     const newCat: Category = {
       id: `cat${Date.now()}`,
       name: majorCategory,
-      items: products.filter(p => p.majorCategory === majorCategory).slice(0, 6),
+      items: [],
       filters: {
         styles: [],
         subCategory: '',
@@ -403,8 +423,22 @@ function MarketplaceListingContent() {
         myClosetOnly: false,
       },
     };
+    // attach subcategories from API if available
+    const apiCat = apiCategories?.find(c => c.name === majorCategory);
+    const withSub = apiCat?.children?.map(c => c.name) ?? SUB_CATEGORIES[majorCategory] ?? [];
+    (newCat as any).__subCategories = withSub;
     setCategories([...categories, newCat]);
     setShowAddCategoryModal(false);
+    // fetch initial items for the new category
+    (async () => {
+      try {
+        const pubRes = await searchPublicClothesApi({ majorCategory: apiCat?.id, page: 1, limit: 6 });
+        const fetched = pubRes.content.map((it: any) => ({ id: String(it.clothesId), thumnail: it.imageUrl, productName: it.productName ?? '', price: it.price ?? undefined }));
+        setCategories(prev => prev.map(cat => cat.id === newCat.id ? { ...cat, items: fetched } : cat));
+      } catch (err) {
+        // ignore
+      }
+    })();
   };
 
   const togglePin = (id: string) => {
@@ -439,63 +473,47 @@ function MarketplaceListingContent() {
     );
   };
 
-  const handleAIRecommendation = () => {
-    setCategories(prevCategories =>
-      prevCategories.map(cat => {
-        // 각 카테고리에서 핀된 상품과 핀 안 된 상품을 분리
-        const pinnedProducts = cat.items.filter(item =>
-          cat.pinnedProductIds?.has(item.id)
-        );
+  const handleAIRecommendation = async () => {
+    try {
+      const newCats = await Promise.all(categories.map(async (cat) => {
+        // 분리
+        const pinnedProducts = cat.items.filter(item => cat.pinnedProductIds?.has(item.id));
         const unpinnedCount = cat.items.length - pinnedProducts.length;
+        if (unpinnedCount === 0) return cat;
 
-        if (unpinnedCount === 0) {
-          // 모든 상품이 핀되어 있으면 그대로 유지
-          return cat;
-        }
+        // find api category id
+        const apiCat = apiCategories?.find(c => c.name === cat.name);
+        const majorCategoryId = apiCat?.id;
 
-        // 핀 안 된 자리에 들어갈 새로운 상품 가져오기
-        let allProducts = products.filter(p => p.majorCategory === cat.name);
-
-        // 필터 적용 (동일한 필터 조건 유지)
+        // fetch pool
+        let pool: any[] = [];
         if (cat.filters.myClosetOnly) {
-          allProducts = allProducts.filter(p => p.userId === 1);
+          const myRes = await getMyClothesApi({ category: majorCategoryId ? [majorCategoryId] : undefined, page: 1, size: 100 });
+          pool = myRes.content.map((it: any) => ({ id: String(it.clothesId), thumnail: it.imageUrl, productName: it.productName ?? '', price: it.purchasePrice ?? undefined, styles: it.styles }));
+        } else {
+          const pubRes = await searchPublicClothesApi({ majorCategory: majorCategoryId, page: 1, limit: 100 });
+          pool = pubRes.content.map((it: any) => ({ id: String(it.clothesId), thumnail: it.imageUrl, productName: it.productName ?? '', price: it.price ?? undefined, styles: it.styles }));
         }
-        if (cat.filters.styles.length > 0) {
-          allProducts = allProducts.filter(p =>
-            p.styles.some(s => cat.filters.styles.includes(s))
-          );
-        }
-        if (cat.filters.subCategory) {
-          allProducts = allProducts.filter(p => p.subCategory === cat.filters.subCategory);
-        }
-        allProducts = allProducts.filter(p =>
-          p.price >= cat.filters.priceRange[0] && p.price <= cat.filters.priceRange[1]
-        );
 
-        // 이미 핀된 상품은 제외
-        allProducts = allProducts.filter(p =>
-          !cat.pinnedProductIds?.has(p.id)
-        );
+        // apply filters and exclude pinned
+        let candidates = pool.filter(p => !cat.pinnedProductIds?.has(p.id));
+        if (cat.filters.subCategory) candidates = candidates.filter(p => (p.subCategory ?? '') === cat.filters.subCategory);
+        if (cat.filters.styles.length > 0) candidates = candidates.filter(p => (p.styles ?? []).some((s: string) => cat.filters.styles.includes(s)));
+        candidates = candidates.filter(p => p.price === undefined || (p.price >= cat.filters.priceRange[0] && p.price <= cat.filters.priceRange[1]));
 
-        // 랜덤하게 섞기
-        const shuffled = allProducts.sort(() => Math.random() - 0.5);
-        const newUnpinnedProducts = shuffled.slice(0, unpinnedCount);
+        // shuffle and pick
+        const shuffled = candidates.sort(() => Math.random() - 0.5);
+        const newUnpinned = shuffled.slice(0, unpinnedCount);
 
-        // 핀된 상품과 새로운 상품 합치기 (원래 순서 유지)
-        const newItems = cat.items.map(item => {
-          if (cat.pinnedProductIds?.has(item.id)) {
-            return item; // 핀된 상품은 그대로
-          } else {
-            return newUnpinnedProducts.shift() || item; // 핀 안 된 상품은 교체
-          }
-        });
+        const newItems = cat.items.map(item => cat.pinnedProductIds?.has(item.id) ? item : (newUnpinned.shift() || item));
 
-        return {
-          ...cat,
-          items: newItems,
-        };
-      })
-    );
+        return { ...cat, items: newItems };
+      }));
+
+      setCategories(newCats);
+    } catch (err) {
+      console.error('AI recommendation failed', err);
+    }
   };
 
   return (
@@ -559,12 +577,7 @@ function MarketplaceListingContent() {
       <BottomNav currentPage="marketplace" />
 
       {/* Floating Chat Button */}
-      <button
-        onClick={() => navigate("/chat")}
-        className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#2281B9]/90 transition-colors z-50"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button>
+      <FloatingChatButton />
 
       {/* Add Category Modal */}
       {showAddCategoryModal && (
@@ -577,7 +590,7 @@ function MarketplaceListingContent() {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 max-h-[400px] overflow-y-auto">
-              {MAJOR_CATEGORIES.map(category => (
+              {(apiCategories ? apiCategories.map(c => c.name) : MAJOR_CATEGORIES).map(category => (
                 <button
                   key={category}
                   onClick={() => addCategoryWithSelection(category)}

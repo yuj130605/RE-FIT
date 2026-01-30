@@ -1,17 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
+import { useSelector } from "react-redux";
 import { Camera, ChevronLeft, Upload } from "lucide-react";
-import { updateUserAvatarApi } from "@/api/userApi";
+import { updateUserAvatarApi } from "@/api/user";
 import refitLogo from "@/assets/REFIT_logo.png";
+import type { RootState } from "@/store";
 
 export default function CreateAvatar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const userId = useSelector((state: RootState) => state.auth.userId);
   const isEditMode = location.state?.isEditMode || false;
 
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    if (!userId) {
+      navigate("/login");
+    }
+  }, [userId, navigate]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -31,10 +40,15 @@ export default function CreateAvatar() {
   };
 
   const handleComplete = async () => {
+    if (!userId) {
+        alert("로그인 정보가 없습니다.");
+        navigate("/login");
+        return;
+    }
+
     try {
       if (uploadedFile) {
         setIsGenerating(true);
-        const userId = 1; // Mock userId
 
         try {
           await updateUserAvatarApi(userId, uploadedFile);

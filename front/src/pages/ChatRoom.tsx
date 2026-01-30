@@ -1,71 +1,125 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
 import { ChevronLeft, Send, Image as ImageIcon, MoreVertical } from "lucide-react";
-import { getChatHistoryApi, sendMessageApi } from "@/api/chatApi";
-import type { ChatMessage } from "@/types/chatTypes";
+import { enterChatRoomApi } from "@/api/chat";
+import type { ChatRoomResponse, ChatMessageResponse } from "@/types/chat";
+import { useSelector } from "react-redux";
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client";
+import { formatMessageTime } from "@/utils/dateUtils";
 
 export default function ChatRoom() {
   const { roomId } = useParams();
   const navigate = useNavigate();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  type LocalMessage = {
+    messageId: number | string;
+    isMine: boolean;
+    content: string;
+    sentAt: string;
+    isRead?: boolean;
+  };
+
+  const [messages, setMessages] = useState<LocalMessage[]>([]);
+  const stompRef = useRef<Client | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [otherUserName, setOtherUserName] = useState("채팅 상대");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const currentUserId = useSelector((s: any) => s.auth?.userId) as number | null;
+
   useEffect(() => {
     const fetchMessages = async () => {
       try {
-        const response = await getChatHistoryApi(Number(roomId), 1); // Using 1 as current user ID for mock/test
-        setMessages(response.messages);
-        setOtherUserName(response.otherUser.nickname || "채팅 상대");
+        const response: ChatRoomResponse = await enterChatRoomApi(Number(roomId));
+        const mapped = response.messages.map((m: ChatMessageResponse) => ({
+          messageId: m.messageId,
+          isMine: currentUserId !== null && m.senderId === currentUserId,
+          content: m.content,
+          sentAt: m.sentAt,
+          isRead: true, // treat loaded messages as read locally
+        }));
+        // sort by sentAt ascending
+        mapped.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
+        setMessages(mapped);
+        // Determine other user's name: backend may return current user as otherUser in some cases,
+        // so prefer a message-based lookup when needed.
+        let otherName = response.otherUser?.nickname ?? "채팅 상대";
+        if (response.otherUser?.userId === currentUserId) {
+          const otherFromMessages = response.messages.find(m => m.senderId !== currentUserId);
+          if (otherFromMessages && otherFromMessages.senderNickname) otherName = otherFromMessages.senderNickname;
+        }
+        setOtherUserName(otherName);
       } catch (error) {
-        // API 미연결 시 mock 데이터
-        setMessages([
-          {
-            messageId: 1,
-            isMine: false,
-            content: "안녕하세요! 나이키 에어포스 구매하고 싶어요",
-            sentAt: new Date(Date.now() - 3600000).toISOString(),
-            isRead: true,
-          },
-          {
-            messageId: 2,
-            isMine: true,
-            content: "네 안녕하세요! 관심 가져주셔서 감사합니다",
-            sentAt: new Date(Date.now() - 3500000).toISOString(),
-            isRead: true,
-          },
-          {
-            messageId: 3,
-            isMine: false,
-            content: "상품 상태는 어떤가요?",
-            sentAt: new Date(Date.now() - 3400000).toISOString(),
-            isRead: true,
-          },
-          {
-            messageId: 4,
-            isMine: true,
-            content: "거의 새것과 같아요. 몇 번 신지 않았습니다",
-            sentAt: new Date(Date.now() - 3300000).toISOString(),
-            isRead: true,
-          },
-          {
-            messageId: 5,
-            isMine: false,
-            content: "네, 좋아요! 내일 거래 가능할까요?",
-            sentAt: new Date(Date.now() - 1800000).toISOString(),
-            isRead: true,
-          },
-        ]);
-        setOtherUserName("패션러버123");
+        // API 실패 시 빈 메시지 목록으로 처리
+        setMessages([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchMessages();
-  }, [roomId]);
+
+    const sockEndpoint = "/ws";
+    
+    const client = new Client({
+      // use webSocketFactory to support SockJS endpoint too. SockJS expects an http(s) URL.
+      webSocketFactory: () => new SockJS(sockEndpoint),
+      connectHeaders: {
+        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+      },
+      reconnectDelay: 5000,
+      onConnect: () => {
+        // subscribe to room topic
+        if (!roomId) return;
+        client.subscribe(`/topic/chat/room/${roomId}`, (msg) => {
+          try {
+            const body = JSON.parse(msg.body) as ChatMessageResponse;
+            const incoming: LocalMessage = {
+              messageId: body.messageId,
+              isMine: currentUserId !== null && body.senderId === currentUserId,
+              content: body.content,
+              sentAt: body.sentAt,
+              isRead: body.senderId === currentUserId,
+            };
+            setMessages((prev) => {
+              const next = [...prev, incoming];
+              next.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
+              return next;
+            });
+          } catch (e) {
+            // ignore parse errors
+          }
+        });
+      },
+      // handle low-level websocket errors
+      onWebSocketError: (evt) => {
+        // show console and allow reconnect attempts
+        // eslint-disable-next-line no-console
+        console.warn('WebSocket error', evt);
+      },
+      onStompError: (frame) => {
+        // eslint-disable-next-line no-console
+        console.warn('STOMP error', frame);
+      },
+    });
+
+    stompRef.current = client;
+    try {
+      client.activate();
+    } catch (e) {
+      // ignore activation errors in dev
+    }
+
+    return () => {
+      // cleanup stomp
+      try {
+        stompRef.current?.deactivate();
+      } catch (e) {
+        /* ignore */
+      }
+    };
+  }, [roomId, currentUserId]);
 
   useEffect(() => {
     // Scroll to bottom when messages change
@@ -75,22 +129,26 @@ export default function ChatRoom() {
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
 
-    const tempMessage: ChatMessage = {
-      messageId: Date.now(),
-      isMine: true,
-      content: newMessage,
-      sentAt: new Date().toISOString(),
-      isRead: false,
-    };
+    // const tempMessage: LocalMessage = {
+    //   messageId: Date.now(),
+    //   isMine: true,
+    //   content: newMessage,
+    //   sentAt: new Date().toISOString(),
+    //   isRead: false,
+    // };
 
-    setMessages([...messages, tempMessage]);
+    // setMessages((prev) => [...prev, tempMessage]);
     setNewMessage("");
 
+    // Sending over STOMP
     try {
-      await sendMessageApi(Number(roomId), { message: newMessage });
-    } catch (error) {
-      // Mock: message already added
-      console.log("Message sent (mock)");
+      const client = stompRef.current;
+      if (client && client.connected) {
+        const payload = JSON.stringify({ roomId: Number(roomId), message: newMessage });
+        client.publish({ destination: "/app/chats/send", body: payload });
+      }
+    } catch (e) {
+      // ignore send errors; optimistic UI already added
     }
   };
 
@@ -222,12 +280,3 @@ export default function ChatRoom() {
   );
 }
 
-function formatMessageTime(timestamp: string): string {
-  const date = new Date(timestamp);
-  const hours = date.getHours();
-  const minutes = date.getMinutes();
-  const ampm = hours >= 12 ? "오후" : "오전";
-  const displayHours = hours % 12 || 12;
-  const displayMinutes = minutes < 10 ? `0${minutes}` : minutes;
-  return `${ampm} ${displayHours}:${displayMinutes}`;
-}

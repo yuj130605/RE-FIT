@@ -3,12 +3,12 @@ import { useNavigate } from "react-router";
 import { Plus, MessageCircle } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { getProducts } from "@/api/productApi";
-import type { Product } from "@/data/mockProducts";
+import { getMyClothesApi } from "@/api/clothes";
+import type { MyClothes } from "@/types/clothes";
 
 export default function Closet() {
   const navigate = useNavigate();
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<MyClothes.Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState<string>("전체");
   const [searchQuery, setSearchQuery] = useState("");
@@ -17,163 +17,37 @@ export default function Closet() {
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
 
-  // TODO: 실제 userId를 가져와야 함
-  const currentUserId = 1;
-
-  const categories = ["전체", "아우터", "상의", "하의", "신발", "악세서리"];
+  // Categories are derived from fetched items. Client-side filtering by majorCategory string.
+  const [categories, setCategories] = useState<string[]>(["전체"]);
 
   useEffect(() => {
-    fetchMyProducts();
+    fetchMyClothes();
   }, [filterCategory]);
 
-  const fetchMyProducts = async () => {
+  const fetchMyClothes = async () => {
     setIsLoading(true);
     try {
-      const allProducts = await getProducts({});
+      // fetch user's clothes (paginated). request larger size to get many items for closet view
+      const res = await getMyClothesApi({ page: 1, size: 100 });
+      const items = res.content ?? [];
 
-      // 내가 등록한 상품만 필터링 (userId로 필터링)
-      let myProducts = allProducts.filter(p => p.userId === currentUserId);
+      // derive categories from items
+      const majors = Array.from(new Set(items.map((it) => it.category?.majorCategory).filter(Boolean))) as string[];
+      setCategories(["전체", ...majors]);
 
-      // 카테고리 필터링
-      if (filterCategory !== "전체") {
-        myProducts = myProducts.filter(p => p.majorCategory === filterCategory);
-      }
-
-      setProducts(myProducts);
-    } catch (error) {
-      // API 미연결 시 mock 데이터
-      const mockProducts: Product[] = [
-        {
-          id: "1",
-          productName: "나이키 에어포스 1",
-          price: 120000,
-          thumnail: "https://images.unsplash.com/photo-1549298916-b41d501d3772",
-          majorCategory: "신발",
-          subCategory: "스니커즈",
-          size: "270",
-          description: "새상품 나이키 에어포스",
-          userId: 1,
-          createdAt: "2024-01-20T10:00:00",
-          wishlistCount: 5,
-          is_bidding: 0,
-          images: ["https://images.unsplash.com/photo-1549298916-b41d501d3772"],
-          styles: ["캐주얼"],
-          purchasedAt: "2024-01-20T10:00:00",
-          purchasePrice: 120000,
-          is_private: 0,
-          currentBid: 0,
-          minimumBid: 0,
-          bidCount: 0,
-          auctionEndAt: "",
-        },
-        {
-          id: "2",
-          productName: "유니클로 오버사이즈 티셔츠",
-          price: 15000,
-          thumnail: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab",
-          majorCategory: "상의",
-          subCategory: "티셔츠",
-          size: "L",
-          description: "깨끗한 상태입니다",
-          userId: 1,
-          createdAt: "2024-01-18T10:00:00",
-          wishlistCount: 3,
-          is_bidding: 0,
-          images: ["https://images.unsplash.com/photo-1521572163474-6864f9cf17ab"],
-          styles: ["베이직"],
-          purchasedAt: "2024-01-18T10:00:00",
-          purchasePrice: 15000,
-          is_private: 0,
-          currentBid: 0,
-          minimumBid: 0,
-          bidCount: 0,
-          auctionEndAt: "",
-        },
-        {
-          id: "3",
-          productName: "리바이스 501 청바지",
-          price: 45000,
-          thumnail: "https://images.unsplash.com/photo-1542272604-787c3835535d",
-          majorCategory: "하의",
-          subCategory: "팬츠",
-          size: "32",
-          description: "약간의 사용감 있습니다",
-          userId: 1,
-          createdAt: "2024-01-15T10:00:00",
-          wishlistCount: 8,
-          is_bidding: 0,
-          images: ["https://images.unsplash.com/photo-1542272604-787c3835535d"],
-          styles: ["빈티지"],
-          purchasedAt: "2024-01-15T10:00:00",
-          purchasePrice: 45000,
-          is_private: 0,
-          currentBid: 0,
-          minimumBid: 0,
-          bidCount: 0,
-          auctionEndAt: "",
-        },
-        {
-          id: "4",
-          productName: "캐시미어 코트",
-          price: 450000,
-          thumnail: "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=400&h=400&fit=crop",
-          majorCategory: "아우터",
-          subCategory: "코트",
-          size: "M",
-          description: "클래식한 캐시미어 코트",
-          userId: 1,
-          createdAt: "2024-11-15T10:00:00",
-          wishlistCount: 12,
-          is_bidding: 0,
-          images: ["https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=400&h=400&fit=crop"],
-          styles: ["클래식"],
-          purchasedAt: "2024-11-15T10:00:00",
-          purchasePrice: 450000,
-          is_private: 0,
-          currentBid: 0,
-          minimumBid: 0,
-          bidCount: 0,
-          auctionEndAt: "",
-        },
-        {
-          id: "5",
-          productName: "레더 로퍼",
-          price: 230000,
-          thumnail: "https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=400&h=400&fit=crop",
-          majorCategory: "신발",
-          subCategory: "로퍼",
-          size: "260",
-          description: "약간의 사용감 있는 명품 로퍼",
-          userId: 1,
-          createdAt: "2024-09-05T10:00:00",
-          wishlistCount: 15,
-          is_bidding: 0,
-          images: ["https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=400&h=400&fit=crop"],
-          styles: ["엘레강스"],
-          purchasedAt: "2024-09-05T10:00:00",
-          purchasePrice: 230000,
-          is_private: 0,
-          currentBid: 0,
-          minimumBid: 0,
-          bidCount: 0,
-          auctionEndAt: "",
-        },
-      ];
-
-      let filtered = mockProducts;
-      if (filterCategory !== "전체") {
-        filtered = mockProducts.filter(p => p.majorCategory === filterCategory);
-      }
-
+      // client-side filter by majorCategory string
+      const filtered = filterCategory === "전체" ? items : items.filter((it) => it.category?.majorCategory === filterCategory);
       setProducts(filtered);
+    } catch (error) {
+      // fallback: empty list
+      setProducts([]);
     } finally {
       setIsLoading(false);
     }
   };
+ 
 
-  const filteredProducts = products.filter(p =>
-    p.productName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProducts = products.filter((p) => (p.productName ?? "").toLowerCase().includes(searchQuery.toLowerCase()));
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     const currentRef = scrollContainerRef.current;
@@ -296,9 +170,9 @@ export default function Closet() {
           ) : (
             <div className="space-y-4">
               {/* Category Sections */}
-              {categories.filter(cat => cat !== "전체").map((category) => {
+              {categories.filter((cat) => cat !== "전체").map((category) => {
                 const categoryProducts = filterCategory === "전체"
-                  ? filteredProducts.filter(p => p.majorCategory === category)
+                  ? filteredProducts.filter((p) => p.category?.majorCategory === category)
                   : filterCategory === category
                     ? filteredProducts
                     : [];
@@ -324,12 +198,12 @@ export default function Closet() {
                     >
                       {categoryProducts.map((product) => (
                         <div
-                          key={product.id}
-                          onClick={() => navigate(`/product/${product.id}`)}
+                          key={product.clothesId}
+                          onClick={() => navigate(`/product/${product.clothesId}`)}
                           className="flex-shrink-0 w-[120px] h-[120px] bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer"
                         >
                           <img
-                            src={product.thumnail}
+                            src={product.imageUrl}
                             alt={product.productName}
                             className="w-full h-full object-cover"
                           />
