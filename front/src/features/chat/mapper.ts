@@ -5,7 +5,7 @@ import type {
   ChatHistoryRawResponse,
   RawChatMessage,
   RawChatRoom,
-} from '@/types/chatTypes'
+} from '@/types/domain/chatTypes'
 
 export function mapChatHistory(
   raw: ChatHistoryRawResponse,
