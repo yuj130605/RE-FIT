@@ -8,8 +8,10 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
 @Repository
-public interface WishlistRepository extends JpaRepository<Wishlist, Integer> {
+public interface WishlistRepository extends JpaRepository<Wishlist, Integer>, JpaSpecificationExecutor<Wishlist> {
 
     /**
      * 사용자와 옷으로 찜 정보 조회
