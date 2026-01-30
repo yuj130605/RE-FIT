@@ -48,10 +48,6 @@ services:
         BUILDKIT_INLINE_CACHE: 1
     env_file:
       - ./env/.env.local
-    environment:
-      SPRING_PROFILES_ACTIVE: local
-      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
-      SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "true"
     ports:
       - "${BACKEND_HOST_PORT:-8081}:${BACKEND_SERVER_PORT:-8081}"
       - "35729:35729"  # LiveReload 포트
@@ -69,7 +65,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-    restart: "no"  # 개발 환경: 수동 재시작 제어 (DevTools 사용 시)
+    restart: no  # 개발 환경: 수동 재시작 제어 (DevTools 사용 시)
 
   # ============================================================
   # AI Service: FastAPI

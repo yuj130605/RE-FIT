@@ -34,12 +34,6 @@ spring:
 jwt:
   secret: ${JWT_SECRET:TEST_DUMMY_SECRET_KEY_32_CHARS_MIN_1234567890}
 
-# S3 설정 (CI에서는 비활성화)
-app:
-  s3:
-    enabled: ${S3_ENABLED:true}
-    bucket: ${S3_BUCKET:dummy-bucket}
-
 management:
   health:
     mail:
