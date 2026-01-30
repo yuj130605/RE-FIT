@@ -3,11 +3,14 @@ package com.ssafy.refit.domain.clothes.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.PastOrPresent;
 import lombok.*;
 
 import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,7 +31,11 @@ public class ClothesRegistRequest {
     private String productName;
     private Integer purchasedPrice;
     private List<Integer> styleId;
-    private LocalDateTime purchasedAt;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @PastOrPresent(message = "구매 일자는 현재 또는 과거 날짜여야 합니다.")
+    private LocalDate purchasedAt;
+
     private String size;
 
     @JsonProperty("is_private")
@@ -36,7 +43,7 @@ public class ClothesRegistRequest {
 
     @Builder
     public ClothesRegistRequest(Short categoryId, String productName, Integer purchasedPrice,
-            List<Integer> styleId, LocalDateTime purchasedAt, String size, Integer isPrivate) {
+            List<Integer> styleId, LocalDate purchasedAt, String size, Integer isPrivate) {
         this.categoryId = categoryId;
         this.productName = productName;
         this.purchasedPrice = purchasedPrice;

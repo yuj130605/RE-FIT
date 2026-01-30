@@ -84,7 +84,9 @@ public class ClothesService {
                                         .productName(request.getProductName())
                                         .size(request.getSize())
                                         .purchasePrice(request.getPurchasedPrice())
-                                        .purchasedAt(request.getPurchasedAt())
+                                        .purchasedAt(request.getPurchasedAt() != null
+                                                        ? request.getPurchasedAt().atStartOfDay()
+                                                        : null)
                                         .imageUrl("TEMP")
                                         .createdAt(LocalDateTime.now())
                                         .isPrivate(request.getIsPrivate() != null && request.getIsPrivate() == 1)
@@ -167,7 +169,7 @@ public class ClothesService {
                                 category,
                                 request.getSize(),
                                 request.getPurchasePrice(),
-                                request.getPurchasedAt());
+                                request.getPurchasedAt() != null ? request.getPurchasedAt().atStartOfDay() : null);
 
                 // 이미지 변경
                 MultipartFile image = request.getImage();
@@ -553,15 +555,20 @@ public class ClothesService {
                         throw new IllegalArgumentException("이미 판매 정보가 존재합니다.");
                 }
 
+                // 경매 여부 판별 (최소 입찰가가 있으면 경매로 간주)
+                boolean isBidding = request.getMinimumBid() != null;
+
                 SalesInfo salesInfo = SalesInfo.builder()
                                 .clothes(clothes)
                                 .price(request.getPrice()) // null 가능
                                 .description(request.getDescription()) // null 가능
-                                .isBidding(false) // 기본: 즉시거래(경매 아님)
-                                .currentBid(null) // 경매 기능 붙기 전이라 null
-                                .minimumBid(null)
+                                .isBidding(isBidding)
+                                .currentBid(null) // 시작 시점에는 입찰 없음
+                                .minimumBid(request.getMinimumBid())
                                 .bidCount(0) // 기본값 0
-                                .auctionEndAt(null)
+                                .auctionEndAt(request.getAuctionEndAt() != null
+                                                ? request.getAuctionEndAt().withSecond(0).withNano(0)
+                                                : null)
                                 .build();
 
                 salesInfoRepository.save(salesInfo);
