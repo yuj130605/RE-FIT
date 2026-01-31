@@ -71,6 +71,7 @@ services:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
     volumes:
       - chroma_data:/app/chromadb_bgrm
+      - ai_cache:/app/.cache
     restart: always
 
   # ============================================================
@@ -98,5 +99,5 @@ services:
 volumes:
   mysql_data:
   chroma_data:
-
+  ai_cache:
 

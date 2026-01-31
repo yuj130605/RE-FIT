@@ -55,11 +55,15 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 # 소스코드 복사 없음 (Volume Mount 사용)
 
-# 사용자 설정
-RUN groupadd -r appuser && useradd -r -g appuser appuser \
-    && mkdir -p /app/.cache/huggingface /app/.chroma \
-    && chown -R appuser:appuser /app
-USER appuser
+# 캐시 디렉토리 환경변수 설정
+ENV HF_HOME=/app/.cache/huggingface \
+    TRANSFORMERS_CACHE=/app/.cache/huggingface \
+    TORCH_HOME=/app/.cache/torch
+
+# 캐시 디렉토리 생성 및 권한 완전 개방 (호스트 볼륨 마운트 권한 충돌 방지)
+RUN mkdir -p /app/.cache /app/chromadb_bgrm \
+    && chmod -R 777 /app/.cache \
+    && chmod -R 777 /app/chromadb_bgrm
 
 EXPOSE ${AI_SERVER_PORT:-8082}
 
@@ -91,11 +95,15 @@ COPY ./data /app/data
 COPY ./docs /app/docs
 COPY ./prototype /app/prototype
 
-# 권한 및 디렉토리 설정
-RUN groupadd -r appuser && useradd -r -g appuser appuser \
-    && mkdir -p /app/.cache/huggingface /app/chromadb_bgrm \
-    && chown -R appuser:appuser /app
-USER appuser
+# 캐시 디렉토리 환경변수 설정
+ENV HF_HOME=/app/.cache/huggingface \
+    TRANSFORMERS_CACHE=/app/.cache/huggingface \
+    TORCH_HOME=/app/.cache/torch
+
+# 캐시 디렉토리 생성 및 권한 완전 개방
+RUN mkdir -p /app/.cache /app/chromadb_bgrm \
+    && chmod -R 777 /app/.cache \
+    && chmod -R 777 /app/chromadb_bgrm
 
 EXPOSE ${AI_SERVER_PORT:-8082}
 
