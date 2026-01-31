@@ -24,6 +24,7 @@ import EditProduct from "@/pages/EditProduct";
 import AddClothes from "@/pages/AddClothes";
 import RegisteringItemsList from "@/pages/RegisteringItemsList";
 import EditRegisteringItem from "@/pages/EditRegisteringItem";
+import OAuthCallback from "@/pages/OAuthCallback";
 
 export const router = createBrowserRouter([
     {
@@ -138,6 +139,10 @@ export const router = createBrowserRouter([
     {
         path: "/edit-registering-item/:id",
         element: <EditRegisteringItem />,
+    },
+    {
+        path: "/oauth/callback",
+        element: <OAuthCallback />,
     },
     {
         path: "*",

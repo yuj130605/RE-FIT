@@ -4,8 +4,10 @@ import { Mail, Lock, Eye, EyeOff, User, Check } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "@/features/auth/authSlice";
 import type { AppDispatch } from "@/store";
-import { signupApi, checkEmailApi, checkNicknameApi, loginApi } from "@/api/auth";
+import { signupApi, checkEmailApi, checkNicknameApi, loginApi, sendVerificationCodeApi, verifyCodeApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
+import googleLogo from "@/assets/google_logo.png";
+import kakaoLogo from "@/assets/kakao_logo.png";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -17,6 +19,11 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [emailChecked, setEmailChecked] = useState(false);
   const [nicknameChecked, setNicknameChecked] = useState(false);
+  
+  const [verificationCode, setVerificationCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
+  const [isSendingCode, setIsSendingCode] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +42,11 @@ export default function Signup() {
     
     if (!emailChecked) {
       alert("이메일 중복 확인을 해주세요.");
+      return;
+    }
+
+    if (!isVerified) {
+      alert("이메일 인증을 완료해주세요.");
       return;
     }
 
@@ -80,7 +92,7 @@ export default function Signup() {
       const response = await checkEmailApi(email);
       if (response.available) {
         setEmailChecked(true);
-        alert("사용 가능한 이메일입니다.");
+        alert("사용 가능한 이메일입니다. 인증 코드를 발송해주세요.");
       } else {
         setEmailChecked(false);
         alert("이미 사용 중인 이메일입니다.");
@@ -88,6 +100,35 @@ export default function Signup() {
     } catch (err) {
       console.error(err);
       alert("이메일 확인 중 오류가 발생했습니다.");
+    }
+  };
+  
+  const handleSendVerificationCode = async () => {
+    setIsSendingCode(true);
+    try {
+      await sendVerificationCodeApi({ email });
+      setCodeSent(true);
+      alert("인증 코드가 이메일로 전송되었습니다.");
+    } catch (err) {
+      console.error(err);
+      alert("인증 코드 전송 실패");
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  const handleVerifyCode = async () => {
+    try {
+      const response = await verifyCodeApi({ email, code: verificationCode });
+      if (response.verified) {
+        setIsVerified(true);
+        alert("이메일 인증이 완료되었습니다.");
+      } else {
+        alert("인증 코드가 일치하지 않습니다.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("인증 실패");
     }
   };
 
@@ -141,24 +182,71 @@ export default function Signup() {
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setEmailChecked(false);
+                    setCodeSent(false);
+                    setIsVerified(false);
                   }}
                   placeholder="example@email.com"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                   required
+                  disabled={isVerified}
                 />
               </div>
               <button
                 type="button"
                 onClick={handleCheckEmail}
-                className="px-4 py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors whitespace-nowrap"
+                disabled={isVerified || emailChecked}
+                className={`px-4 py-3 rounded-2xl font-medium transition-colors whitespace-nowrap ${
+                  isVerified || emailChecked
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "bg-[#54738C] text-white hover:bg-[#54738C]/90"
+                }`}
               >
                 중복확인
               </button>
             </div>
-            {emailChecked && (
+            {emailChecked && !isVerified && (
+               <div className="mt-2">
+                  <div className="text-sm text-green-600 flex items-center gap-1 mb-2">
+                    <Check className="w-4 h-4" />
+                    <span>사용 가능한 이메일입니다</span>
+                  </div>
+                  {!codeSent ? (
+                    <button
+                      type="button"
+                      onClick={handleSendVerificationCode}
+                      disabled={isSendingCode}
+                      className={`w-full py-3 text-white rounded-2xl font-medium transition-colors ${
+                        isSendingCode 
+                          ? "bg-gray-400 cursor-not-allowed" 
+                          : "bg-[#54738C] hover:bg-[#54738C]/90"
+                      }`}
+                    >
+                      {isSendingCode ? "전송 중..." : "인증 코드 전송"}
+                    </button>
+                  ) : (
+                    <div className="flex gap-2 mt-2 w-full">
+                      <input
+                        type="text"
+                        value={verificationCode}
+                        onChange={(e) => setVerificationCode(e.target.value)}
+                        placeholder="인증 코드 입력"
+                        className="flex-1 min-w-0 px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifyCode}
+                        className="px-4 py-3 bg-[#54738C] text-white rounded-2xl font-medium hover:bg-[#54738C]/90 whitespace-nowrap"
+                      >
+                        인증 확인
+                      </button>
+                    </div>
+                  )}
+               </div>
+            )}
+            {isVerified && (
               <div className="flex items-center gap-1 mt-2 text-sm text-green-600">
                 <Check className="w-4 h-4" />
-                <span>사용 가능한 이메일입니다</span>
+                <span>이메일 인증 완료</span>
               </div>
             )}
           </div>
@@ -179,14 +267,14 @@ export default function Signup() {
                     setNicknameChecked(false);
                   }}
                   placeholder="닉네임을 입력하세요"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                   required
                 />
               </div>
               <button
                 type="button"
                 onClick={handleCheckNickname}
-                className="px-4 py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors whitespace-nowrap"
+                className="px-4 py-3 bg-[#54738C] text-white rounded-2xl font-medium hover:bg-[#54738C]/90 transition-colors whitespace-nowrap"
               >
                 중복확인
               </button>
@@ -211,7 +299,7 @@ export default function Signup() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="8자 이상 입력하세요"
-                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                 minLength={8}
                 required
               />
@@ -241,16 +329,29 @@ export default function Signup() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="비밀번호를 다시 입력하세요"
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                className={`w-full pl-10 pr-4 py-3 border rounded-2xl focus:outline-none focus:ring-2 transition-colors ${
+                  confirmPassword 
+                    ? password === confirmPassword 
+                      ? "border-green-500 focus:ring-green-500" 
+                      : "border-red-500 focus:ring-red-500"
+                    : "border-gray-300 focus:ring-[#54738C]"
+                }`}
                 required
               />
             </div>
+            {confirmPassword && (
+              <p className={`text-xs mt-1 ml-1 ${
+                password === confirmPassword ? "text-green-600" : "text-red-500"
+              }`}>
+                {password === confirmPassword ? "비밀번호가 일치합니다." : "비밀번호가 일치하지 않습니다."}
+              </p>
+            )}
           </div>
 
           {/* Signup Button */}
           <button
             type="submit"
-            className="w-full bg-[#54738C] text-white py-3 rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors mt-6"
+            className="w-full bg-[#54738C] text-white py-3 rounded-2xl font-medium hover:bg-[#54738C]/90 transition-colors mt-6"
           >
             회원가입
           </button>
@@ -270,24 +371,18 @@ export default function Signup() {
         <div className="space-y-3">
           <button
             onClick={() => handleSocialSignup("kakao")}
-            className="w-full bg-yellow-400 text-gray-900 py-3 rounded-xl font-medium hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2"
+            className="w-full bg-[rgb(254,229,0)] text-gray-900 py-3 rounded-2xl font-medium hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2"
           >
-            <span className="font-bold">K</span>
-            카카오로 가입하기
+            <img src={kakaoLogo} alt="Kakao" className="w-5 h-5" />
+            카카오로 시작하기
           </button>
-          <button
-            onClick={() => handleSocialSignup("naver")}
-            className="w-full bg-green-500 text-white py-3 rounded-xl font-medium hover:bg-green-600 transition-colors flex items-center justify-center gap-2"
-          >
-            <span className="font-bold">N</span>
-            네이버로 가입하기
-          </button>
+
           <button
             onClick={() => handleSocialSignup("google")}
-            className="w-full bg-white border border-gray-300 text-gray-900 py-3 rounded-xl font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+            className="w-full bg-white border border-gray-300 text-gray-900 py-3 rounded-2xl font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
           >
-            <span className="font-bold">G</span>
-            구글로 가입하기
+            <img src={googleLogo} alt="Google" className="w-5 h-5" />
+            구글로 시작하기
           </button>
         </div>
 
