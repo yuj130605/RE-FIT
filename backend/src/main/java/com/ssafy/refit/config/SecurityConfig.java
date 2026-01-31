@@ -64,6 +64,8 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**", "/ws").permitAll()
                         // Swagger API 문서 접근 허용
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // OAuth2 인증 경로 접근 허용
+                        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         // 인증/인가 API 접근 권한 설정
                         .requestMatchers("/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()

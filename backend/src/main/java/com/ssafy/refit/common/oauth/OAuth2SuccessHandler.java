@@ -30,11 +30,11 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
     
-    @Value("${frontend.server.url}")
-    private String frontServerUrl;
+    @Value("${nginx.server.url}")
+    private String nginxServerUrl;
 
-    @Value("${frontend.server.port}")
-    private String frontServerPort;
+    @Value("${nginx.server.port}")
+    private String nginxServerPort;
 
     @Value("${jwt.refresh-token-validity-ms}")
     private int refreshTokenValidTime;
@@ -86,7 +86,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                 || dbUser.getBodyType() == null;
 
         // Fragment(#)를 사용하여 토큰이 서버 로그에 남지 않도록 함
-        String redirectURL = String.format("%s:%s/oauth/callback", frontServerUrl, frontServerPort);
+        String redirectURL = String.format("%s:%s/oauth/callback", nginxServerUrl, nginxServerPort);
         String targetUrl = redirectURL + "#" +
                 "accessToken=" + accessToken +
                 "&userId=" + dbUser.getUserId() +
