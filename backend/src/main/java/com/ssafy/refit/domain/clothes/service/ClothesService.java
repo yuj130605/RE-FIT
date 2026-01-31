@@ -398,6 +398,7 @@ public class ClothesService {
                                 currentBid = cachedInfo.getCurrentBid();
                                 bidCount = cachedInfo.getBidCount();
                         }
+                }
 
                 // 로그인한 유저라면 내가 최고가 입찰자인지 확인
                 Boolean isOwner = null;
