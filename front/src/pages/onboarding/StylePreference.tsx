@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
+import { useDispatch, useSelector } from "react-redux";
 import { Check } from "lucide-react";
-import { savePreferenceStylesApi } from "@/api/userApi";
+import { getStylesApi } from "@/api/metadata";
+import { saveUserPreferenceStylesApi } from "@/api/user";
+import { updateOnboarded } from "@/features/auth/authSlice";
+import type { RootState } from "@/store";
 
-const styles = [
+const FALLBACK_STYLES = [ 
+
   { id: 1, name: "캐주얼" },
   { id: 2, name: "스트릿" },
   { id: 3, name: "미니멀" },
@@ -23,8 +28,11 @@ const styles = [
 
 export default function StylePreference() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const userId = useSelector((state: RootState) => state.auth.userId);
   const [selectedStyles, setSelectedStyles] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [styles, setStyles] = useState<{ id: number; name: string }[]>(FALLBACK_STYLES);
 
   const toggleStyle = (styleId: number) => {
     setSelectedStyles((prev) =>
@@ -34,23 +42,53 @@ export default function StylePreference() {
     );
   };
 
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await getStylesApi();
+        if (!mounted) return;
+        if (Array.isArray(data) && data.length > 0) {
+          setStyles(data.map((s: { id: number; name: string }) => ({ id: s.id, name: s.name })));
+        }
+      } catch (e) {
+        // keep fallback styles on error
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const handleComplete = async () => {
     if (selectedStyles.length === 0) {
       alert("최소 1개 이상의 스타일을 선택해주세요.");
       return;
     }
 
+    if (!userId) {
+        alert("로그인 정보가 없습니다.");
+        navigate("/login");
+        return;
+    }
+
     try {
-      setIsLoading(true);
-      const userId = 1; // Mock userId
-      
-      try {
-        await savePreferenceStylesApi(userId, selectedStyles);
-      } catch (apiError) {
-        // API 미연결 시 조용히 진행
-      }
-      
-      navigate("/onboarding/create-avatar");
+        setIsLoading(true);
+
+        try {
+            await saveUserPreferenceStylesApi(userId, { styleIds: selectedStyles });
+        } catch (apiError) {
+            // API 미연결 시 조용히 진행
+        }
+
+        // 온보딩 완료 상태를 로컬 상태에 반영 (새로고침 시 재진입 방지)
+        try {
+          dispatch(updateOnboarded());
+        } catch (e) {
+          // dispatch 실패해도 네비게이션은 계속함
+        }
+
+        navigate("/onboarding/create-avatar");
     } catch (error) {
       alert("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {

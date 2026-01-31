@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
+import ForgotPassword from "@/pages/ForgotPassword";
 import CreateAvatar from "@/pages/onboarding/CreateAvatar";
 import BodyInfo from "@/pages/onboarding/BodyInfo";
 import StylePreference from "@/pages/onboarding/StylePreference";
@@ -32,6 +33,10 @@ export const router = createBrowserRouter([
     {
         path: "/login",
         element: <Login />,
+    },
+    {
+        path: "/forgot-password",
+        element: <ForgotPassword />,
     },
     {
         path: "/signup",

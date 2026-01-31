@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Ruler, Weight, User as UserIcon } from "lucide-react";
-import { updateUserProfileApi } from "@/api/userApi";
-import type { Gender } from "@/types/userTypes";
+import { useSelector } from "react-redux";
+import { Ruler, Weight } from "lucide-react";
+import { updateUserProfileApi } from "@/api/user";
+import type { Gender } from "@/types/domain/userTypes";
+import type { RootState } from "@/store";
 
 export default function BodyInfo() {
   const navigate = useNavigate();
+  const userId = useSelector((state: RootState) => state.auth.userId);
+  
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
@@ -13,6 +17,12 @@ export default function BodyInfo() {
   const [isLoading, setIsLoading] = useState(false);
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
+
+  useEffect(() => {
+    if (!userId) {
+      navigate("/login");
+    }
+  }, [userId, navigate]);
 
   const bodyTypes = [
     { value: "1", label: "슬림", bodyTypeId: 1 },
@@ -24,6 +34,12 @@ export default function BodyInfo() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!userId) {
+        alert("로그인 정보가 없습니다.");
+        navigate("/login");
+        return;
+    }
+
     if (!gender || !bodyType || !height || !weight) {
       alert("모든 필수 항목을 입력해주세요.");
       return;
@@ -36,23 +52,19 @@ export default function BodyInfo() {
 
     try {
       setIsLoading(true);
-      const userId = 1; // Mock userId
       const selectedBodyType = bodyTypes.find(t => t.value === bodyType);
 
-      try {
-        await updateUserProfileApi(userId, {
-          gender: gender as Gender,
-          height: parseFloat(height),
-          weight: parseFloat(weight),
-          bodyTypeId: selectedBodyType?.bodyTypeId || 1,
-        });
-      } catch (apiError) {
-        // API 미연결 시 조용히 진행
-      }
+      await updateUserProfileApi(userId, {
+        gender: gender as Gender,
+        height: parseFloat(height),
+        weight: parseFloat(weight),
+        bodyTypeId: selectedBodyType?.bodyTypeId || 1,
+      });
 
       navigate("/onboarding/style-preference");
-    } catch (error) {
-      alert("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
+    } catch (error: any) {
+      console.error("Failed to update body info", error);
+      alert(error.response?.data?.message || "저장 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
       setIsLoading(false);
     }

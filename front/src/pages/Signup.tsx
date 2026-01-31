@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff, User, Check } from "lucide-react";
+import { useDispatch } from "react-redux";
+import { loginSuccess } from "@/features/auth/authSlice";
+import type { AppDispatch } from "@/store";
+import { signupApi, checkEmailApi, checkNicknameApi, loginApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   const [email, setEmail] = useState("");
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
@@ -13,30 +18,102 @@ export default function Signup() {
   const [emailChecked, setEmailChecked] = useState(false);
   const [nicknameChecked, setNicknameChecked] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // 이메일 유효성 검증
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      alert("올바른 이메일 주소를 입력해주세요.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       alert("비밀번호가 일치하지 않습니다.");
       return;
     }
-    // TODO: API 연동
-    navigate("/onboarding/body-info");
+    
+    if (!emailChecked) {
+      alert("이메일 중복 확인을 해주세요.");
+      return;
+    }
+
+    if (!nicknameChecked) {
+      alert("닉네임 중복 확인을 해주세요.");
+      return;
+    }
+
+    try {
+      // 1. 회원가입 요청
+      await signupApi({ email, password, nickname });
+
+      // 2. 자동 로그인 요청
+      const loginResponse = await loginApi({ email, password });
+      
+      // 3. Redux 상태 갱신
+      dispatch(
+        loginSuccess({
+          userId: loginResponse.userId,
+          nickname: loginResponse.nickname,
+          accessToken: loginResponse.accessToken,
+          isOnboarded: !loginResponse.needsOnboarding,
+        })
+      );
+
+      // 4. 토큰 저장
+      localStorage.setItem("accessToken", loginResponse.accessToken);
+
+      navigate("/onboarding/body-info");
+
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.message || "회원가입에 실패했습니다.");
+    }
   };
 
-  const handleCheckEmail = () => {
-    // TODO: 이메일 중복 확인 API
-    setEmailChecked(true);
+  const handleCheckEmail = async () => {
+    if (!email) {
+      alert("이메일을 입력해주세요.");
+      return;
+    }
+    try {
+      const response = await checkEmailApi(email);
+      if (response.available) {
+        setEmailChecked(true);
+        alert("사용 가능한 이메일입니다.");
+      } else {
+        setEmailChecked(false);
+        alert("이미 사용 중인 이메일입니다.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("이메일 확인 중 오류가 발생했습니다.");
+    }
   };
 
-  const handleCheckNickname = () => {
-    // TODO: 닉네임 중복 확인 API
-    setNicknameChecked(true);
+  const handleCheckNickname = async () => {
+    if (!nickname) {
+      alert("닉네임을 입력해주세요.");
+      return;
+    }
+    try {
+      const response = await checkNicknameApi(nickname);
+      if (response.available) {
+        setNicknameChecked(true);
+        alert("사용 가능한 닉네임입니다.");
+      } else {
+        setNicknameChecked(false);
+        alert("이미 사용 중인 닉네임입니다.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("닉네임 확인 중 오류가 발생했습니다.");
+    }
   };
 
   const handleSocialSignup = (provider: string) => {
-    // TODO: OAuth 회원가입
-    console.log(`${provider} 회원가입`);
-    navigate("/onboarding/body-info");
+    // OAuth 엔드포인트로 리다이렉트 (Login.tsx 참고)
+    window.location.href = `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}`;
   };
 
   return (
@@ -49,7 +126,7 @@ export default function Signup() {
         </div>
 
         {/* Signup Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 mb-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 mb-6">
           {/* Email */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

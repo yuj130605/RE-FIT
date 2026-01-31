@@ -2,75 +2,72 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { products } from "@/data/mockProducts";
-import { MessageCircle, Heart } from "lucide-react";
+import { searchPublicClothesApi } from "@/api/clothes";
+import { getStylesApi } from "@/api/metadata";
+import type { StyleOrBodyTypeResponse } from "@/types/metadata";
+import { Heart } from "lucide-react";
+import FloatingChatButton from "@/components/FloatingChatButton";
+import { getLocalDate } from "@/utils/dateUtils";
 
-const styles = [
-    {
-        id: 1,
-        name: "캐주얼",
-        image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=200&h=200&fit=crop",
-    },
-    {
-        id: 2,
-        name: "스트릿",
-        image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop",
-    },
-    {
-        id: 3,
-        name: "미니멀",
-        image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop",
-    },
-    {
-        id: 4,
-        name: "스포티",
-        image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop",
-    },
-    {
-        id: 5,
-        name: "클래식",
-        image: "https://images.unsplash.com/photo-1490367532201-b9bc1dc483f6?w=200&h=200&fit=crop",
-    },
-    {
-        id: 6,
-        name: "로맨틱",
-        image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=200&h=200&fit=crop",
-    },
-    {
-        id: 7,
-        name: "시크",
-        image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=200&h=200&fit=crop",
-    },
-    {
-        id: 8,
-        name: "엘레강스",
-        image: "https://images.unsplash.com/photo-1764179690227-af049306cd20?w=200&h=200&fit=crop",
-    },
-];
+const STYLE_IMAGES: Record<string, string> = {
+    "캐주얼": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=200&h=200&fit=crop",
+    "스트릿": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop",
+    "미니멀": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop",
+    "스포티": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop",
+    "클래식": "https://images.unsplash.com/photo-1490367532201-b9bc1dc483f6?w=200&h=200&fit=crop",
+    "로맨틱": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=200&h=200&fit=crop",
+    "시크": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=200&h=200&fit=crop",
+    "엘레강스": "https://images.unsplash.com/photo-1764179690227-af049306cd20?w=200&h=200&fit=crop",
+    "기본": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200&h=200&fit=crop"
+};
+
+interface StyleWithImage extends StyleOrBodyTypeResponse {
+    image: string;
+}
 
 export default function Home() {
     const navigate = useNavigate();
-    // Filter products by is_bidding (1 = auction)
+    const [products, setProducts] = useState<any[]>([]);
+    const [styleList, setStyleList] = useState<StyleWithImage[]>([]);
+    const [currentStylePage, setCurrentStylePage] = useState(0);
+    
+    // Derived values
     const auctionProducts = products.filter(p => p.is_bidding === 1).slice(0, 6);
-    const newProducts = products.slice(0, 12); // Get 12 products for 2 rows
+    const newProducts = products.slice(0, 12);
+    const totalStylePages = Math.ceil(styleList.length / 5) || 1;
 
-    // Refs for auto-scroll
+    // Refs
     const styleScrollRef = useRef<HTMLDivElement>(null);
     const newItemsRow1Ref = useRef<HTMLDivElement>(null);
     const newItemsRow2Ref = useRef<HTMLDivElement>(null);
 
-    const [currentStylePage, setCurrentStylePage] = useState(0);
-    const [elapsedSeconds, setElapsedSeconds] = useState(0);
-    const totalStylePages = 2; // 10 items / 5 per page
-
-    // Count elapsed seconds from when component mounted
     useEffect(() => {
-        const intervalId = setInterval(() => {
-            setElapsedSeconds(prev => prev + 1);
-        }, 1000);
-
-        return () => clearInterval(intervalId);
+        let mounted = true;
+        (async () => {
+            try {
+                // Fetch products
+                const [productsRes, stylesRes] = await Promise.all([
+                    searchPublicClothesApi({ page: 1, limit: 24 }),
+                    getStylesApi()
+                ]);
+                
+                if (!mounted) return;
+                
+                const content = productsRes?.content ?? [];
+                setProducts(Array.isArray(content) ? content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })) : []);
+                
+                setStyleList(stylesRes.map((s: StyleOrBodyTypeResponse) => ({
+                    ...s,
+                    image: STYLE_IMAGES[s.name] || STYLE_IMAGES["기본"]
+                })) as any);
+            } catch (err) {
+                console.error('Failed to load home data', err);
+            }
+        })();
+        return () => { mounted = false; };
     }, []);
+
+
 
     // Auto-snap for style categories (5 items at a time)
     useEffect(() => {
@@ -127,7 +124,7 @@ export default function Home() {
     const getRemainingTime = (auctionEndAt: string) => {
         if (!auctionEndAt) return "";
 
-        const end = new Date(auctionEndAt).getTime();
+        const end = getLocalDate(auctionEndAt).getTime();
         const now = Date.now();
         const diff = Math.max(0, Math.floor((end - now) / 1000));
 
@@ -194,7 +191,7 @@ export default function Home() {
                         ref={styleScrollRef}
                         className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide"
                     >
-                        {styles.map((style) => (
+                        {styleList.map((style) => (
                             <button
                                 key={style.id}
                                 onClick={() => navigate(`/marketplace?style=${style.name}`)}
@@ -231,22 +228,22 @@ export default function Home() {
                         </div>
                     </div>
                     <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6">
-                        {auctionProducts.map((product, index) => (
+                        {auctionProducts.map((product: any) => (
                             <div
-                                key={product.id}
-                                onClick={() => navigate(`/product/${product.id}`)}
+                                key={product.clothesId}
+                                onClick={() => navigate(`/product/${product.clothesId}`)}
                                 className="flex-shrink-0 w-[140px] bg-white rounded-xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 border border-gray-100"
                             >
                                 {/* Product Image */}
                                 <div className="relative w-full aspect-square bg-white">
                                     <img
-                                        src={product.thumnail}
-                                        alt={product.productName}
+                                        src={product.imageUrl}
+                                        alt={product.productName || "Product"}
                                         className="w-full h-full object-cover"
                                     />
                                     {/* Timer Badge */}
                                     <div className="absolute top-2 left-2 bg-gradient-to-br from-[#F57F7A] to-[#F57F7A]/80 text-white px-2 py-1 rounded-md text-[10px] font-bold shadow-lg backdrop-blur-sm">
-                                        {getRemainingTime(product.auctionEndAt || "")}
+                                        {getRemainingTime(product.auctionEndAt)}
                                     </div>
                                     {/* Heart Icon */}
                                     <button className="absolute top-2 right-2 w-7 h-7 bg-white/95 rounded-full flex items-center justify-center shadow-sm backdrop-blur-sm hover:scale-110 transition-transform">
@@ -255,9 +252,9 @@ export default function Home() {
                                 </div>
                                 {/* Product Info */}
                                 <div className="p-3 bg-gradient-to-b from-white to-gray-50">
-                                    <p className="text-xs text-gray-500 mb-1 truncate">{product.productName}</p>
+                                    <p className="text-xs text-gray-500 mb-1 truncate">{product.productName || ""}</p>
                                     <p className="text-sm font-bold text-[#54738C]">
-                                        ₩{(product.currentBid || product.minimumBid || product.price).toLocaleString()}
+                                        ₩{(product.currentBid || product.minimumBid || product.price || 0).toLocaleString()}
                                     </p>
                                     <div className="flex items-center gap-1 mt-1">
                                         <div className="w-1 h-1 bg-[#F57F7A] rounded-full"></div>
@@ -284,17 +281,17 @@ export default function Home() {
                         ref={newItemsRow1Ref}
                         className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 mb-4"
                     >
-                        {newProducts.slice(0, 6).map((product, index) => (
+                        {newProducts.slice(0, 6).map((product: any) => (
                             <div
-                                key={product.id}
-                                onClick={() => navigate(`/productDetail/${product.id}`)}
+                                key={product.clothesId}
+                                onClick={() => navigate(`/product/${product.clothesId}`)}
                                 className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer flex flex-col border border-gray-100"
                             >
                                 {/* Product Image */}
                                 <div className="relative w-full aspect-square bg-white">
                                     <img
-                                        src={product.thumnail}
-                                        alt={product.productName}
+                                        src={product.imageUrl}
+                                        alt={product.productName || "Product"}
                                         className="w-full h-full object-cover"
                                     />
                                     {/* Heart Icon */}
@@ -311,17 +308,17 @@ export default function Home() {
                         ref={newItemsRow2Ref}
                         className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 pl-[88px]"
                     >
-                        {newProducts.slice(6, 12).map((product, index) => (
+                        {newProducts.slice(6, 12).map((product: any) => (
                             <div
-                                key={product.id}
-                                onClick={() => navigate(`/product/${product.id}`)}
+                                key={product.clothesId}
+                                onClick={() => navigate(`/product/${product.clothesId}`)}
                                 className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer flex flex-col shadow-sm border border-gray-100"
                             >
                                 {/* Product Image */}
                                 <div className="relative w-full aspect-square bg-white">
                                     <img
-                                        src={product.thumnail}
-                                        alt={product.productName}
+                                        src={product.imageUrl}
+                                        alt={product.productName || "Product"}
                                         className="w-full h-full object-cover"
                                     />
                                     {/* Heart Icon */}
@@ -339,12 +336,7 @@ export default function Home() {
             <BottomNav currentPage="home" />
 
             {/* Floating Chat Button */}
-            <button
-                onClick={() => navigate("/chat")}
-                className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#2281B9]/90 transition-colors z-50"
-            >
-                <MessageCircle className="w-6 h-6 text-white" />
-            </button>
+            <FloatingChatButton />
 
             <style>{`
         .scrollbar-hide::-webkit-scrollbar {

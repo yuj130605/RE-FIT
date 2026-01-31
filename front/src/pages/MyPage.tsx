@@ -1,71 +1,115 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { ChevronRight, Settings, Heart, Tag, ShoppingBag, MessageSquare, Edit, Camera, User, DollarSign, MessageCircle } from "lucide-react";
+import { useSelector } from "react-redux";
+import { ChevronRight, Settings, Heart, ShoppingBag, DollarSign, MessageCircle, Camera, User } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { getUserProfileApi, getUserAvatarApi, updateUserAvatarApi } from "@/api/userApi";
-import type { UserProfile } from "@/types/userTypes";
-
-const mockAvatar = "https://img1.daumcdn.net/thumb/R1280x0/?scode=mtistory2&fname=https%3A%2F%2Fblog.kakaocdn.net%2Fdna%2Fb3VZlg%2FdJMcaaxmNRM%2FAAAAAAAAAAAAAAAAAAAAAFVjp7j_zlLmoBPOcxgzTw30fM3g7EiXvxBPE7NXv8C-%2Fimg.png%3Fcredential%3DyqXZFxpELC7KVnFOS48ylbz2pIh7yKj8%26expires%3D1769871599%26allow_ip%3D%26allow_referer%3D%26signature%3DyY6TjXsOEgYPJRHGpBpLJxXlJa8%253D";
+import { 
+  getUserProfileApi, 
+  updateUserAvatarApi, 
+  getUserPreferenceStylesApi 
+} from "@/api/user";
+import { getStylesApi } from "@/api/metadata";
+import type { UserProfileResponse } from "@/types/user";
+import type { RootState } from "@/store";
+import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 
 export default function MyPage() {
   const navigate = useNavigate();
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [avatarImage, setAvatarImage] = useState<string>(mockAvatar);
+  const userId = useSelector((state: RootState) => state.auth.userId);
+  
+  const [userProfile, setUserProfile] = useState<UserProfileResponse | null>(null);
+  const [avatarImage, setAvatarImage] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
-
-  // TODO: 실제 userId를 가져와야 함
-  const userId = 1; // Mock userId
+  const [userStyles, setUserStyles] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!userId) {
+      // If no user logic, redirect or just return (Protected route should handle this eventually)
+      navigate("/login");
+      return;
+    }
+
     const fetchData = async () => {
       try {
+        setLoading(true);
+        // 1. Fetch Profile (includes avatarUrl)
         const profile = await getUserProfileApi(userId);
         setUserProfile(profile);
+        setAvatarImage(profile.avatarUrl || null);
 
-        const avatarData = await getUserAvatarApi(userId);
-        setAvatarImage(avatarData.avatarUrl);
+        // 2. Fetch User Preference Styles (IDs) and All Styles (Metadata)
+        const [userPref, allStyles] = await Promise.all([
+          getUserPreferenceStylesApi(userId),
+          getStylesApi()
+        ]);
+
+        // Map IDs to Names
+        if (userPref && userPref.styleIds && allStyles) {
+          const styleMap = new Map<number, string>();
+          allStyles.forEach((s: StyleOrBodyTypeResponse) => styleMap.set(s.id, s.name));
+          
+          const styleNames = userPref.styleIds
+            .map((id) => styleMap.get(id))
+            .filter((name): name is string => !!name);
+            
+          setUserStyles(styleNames);
+        }
+
       } catch (error) {
-        // API 미연결 시 mock 데이터로 fallback (조용히 처리)
-        setUserProfile({
-          userId: 1,
-          email: "test@test.com",
-          nickname: "패션러버",
-          gender: "M",
-          height: 175.5,
-          weight: 72.0,
-          bodyTypeId: 1,
-          bodyTypeName: "표준 체형",
-          avatarUrl: mockAvatar,
-          createdAt: "2024-01-01T12:00:00"
-        });
-        setAvatarImage(mockAvatar);
+        console.error("Failed to fetch user data", error);
+        // Fallback for avatar if needed or just show error state
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [userId, navigate]);
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (file && userId) {
       setIsUploadingAvatar(true);
 
       try {
-        const result = await updateUserAvatarApi(userId, file);
-        setAvatarImage(result.avatarUrl);
-      } catch (apiError) {
-        // API 미연결 시 로컬 이미지로 미리보기
+        // Optimistic update for preview
         const reader = new FileReader();
         reader.onloadend = () => {
           setAvatarImage(reader.result as string);
         };
         reader.readAsDataURL(file);
+
+        await updateUserAvatarApi(userId, file);
+        alert("아바타 생성 요청이 접수되었습니다. 완성이 되면 반영됩니다.");
+        
+      } catch (apiError) {
+        console.error("Failed to upload avatar", apiError);
+        alert("프로필 이미지 업로드에 실패했습니다.");
+        // Revert to original if needed, but for now just keep previous state found in profile?
+        if (userProfile?.avatarUrl) {
+            setAvatarImage(userProfile.avatarUrl);
+        } else {
+            setAvatarImage(null);
+        }
       } finally {
         setIsUploadingAvatar(false);
       }
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#54738C]" />
+      </div>
+    );
+  }
+
+  if (!userProfile) {
+     return <div className="min-h-screen flex items-center justify-center">사용자 정보를 불러올 수 없습니다.</div>;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto pb-20">
@@ -78,11 +122,17 @@ export default function MyPage() {
         <div className="bg-white px-6 py-6">
           <div className="flex gap-4 mb-6">
             {/* Avatar - 왼쪽 큰 전신 사진 */}
-            <button
-              onClick={() => navigate("/createAvatar")}
-              className="relative flex-shrink-0"
-            >
-              <div className="w-48 h-[413px] bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative group cursor-pointer">
+            <div className="relative flex-shrink-0">
+               {/* Hidden file input (not triggered by avatar click) */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  id="avatar-upload"
+                  disabled={isUploadingAvatar}
+                />
+              <div className="block w-48 h-[560px] bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative group">
                 {avatarImage ? (
                   <>
                     <img
@@ -102,38 +152,54 @@ export default function MyPage() {
                     </div>
                   </>
                 )}
+                 {isUploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
+                    </div>
+                 )}
               </div>
-            </button>
+              <button 
+                onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
+                className="absolute bottom-4 right-4 bg-white/80 p-2 rounded-full shadow-sm z-10"
+                title="AI 아바타 생성"
+              >
+                  <Settings className="w-4 h-4 text-gray-700" />
+              </button>
+            </div>
 
             {/* User Info - 오른쪽 */}
             <div className="flex-1 flex flex-col">
               <h2 className="text-2xl font-bold text-gray-900 mb-3">
-                {userProfile?.nickname || "패션러버"}
+                {userProfile.nickname}
               </h2>
 
               {/* Body Type Info */}
               <div className="flex items-center gap-2 mb-3 pt-[0px] pr-[0px] pb-[0px] pl-[8px] p-[0px]">
                 <span className="bg-[#54738C]/10 text-[#54738C] text-sm font-medium px-3 py-1.5 rounded-full">
-                  {userProfile?.bodyTypeName || "표준 체형"}
+                  {userProfile.bodyTypeName || "체형 정보 없음"}
                 </span>
               </div>
 
               {/* Height & Weight */}
               <div className="flex items-center gap-4 text-sm text-gray-600 mb-[16px] mt-[0px] mr-[0px] ml-[8px]">
-                <span>키 {userProfile?.height || 175.5}cm</span>
-                <span>몸무게 {userProfile?.weight || 72}kg</span>
+                <span>키 {userProfile.height ? `${userProfile.height}cm` : "-"}</span>
+                <span>몸무게 {userProfile.weight ? `${userProfile.weight}kg` : "-"}</span>
               </div>
 
               {/* Style Tags */}
               <div className="flex flex-wrap gap-2 mb-auto">
-                {["미니멀", "스트릿"].map((style, index) => (
-                  <span
-                    key={index}
-                    className="text-gray-700 text-xs font-medium px-3 py-1.5 rounded-full"
-                  >
-                    #{style}
-                  </span>
-                ))}
+                {userStyles.length > 0 ? (
+                    userStyles.map((style, index) => (
+                      <span
+                        key={index}
+                        className="text-gray-700 text-xs font-medium px-3 py-1.5 rounded-full bg-gray-100"
+                      >
+                        #{style}
+                      </span>
+                    ))
+                ) : (
+                    <span className="text-gray-400 text-xs">선호 스타일 없음</span>
+                )}
               </div>
 
               {/* Edit Profile Button */}
@@ -181,7 +247,7 @@ export default function MyPage() {
 
           <button
             onClick={() => navigate("/settings")}
-            className="w-full flex items-center justify-between py-4">
+            className="w-full flex items-center justify-between py-4 border-b border-gray-100">
             <div className="flex items-center gap-3">
               <Settings className="w-5 h-5 text-gray-600" />
               <span className="text-base font-medium text-gray-900">설정</span>

@@ -1,26 +1,82 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+
 import refitLogo from "@/assets/REFIT_logo.png";
 import googleLogo from "@/assets/google_logo.png";
 import kakaoLogo from "@/assets/kakao_logo.png";
 
+// Redux store에 “액션을 보내기(dispatch)” 위해 사용함
+// const dispatch = useDispatch();
+// dispatch(어떤액션());
+// 즉, Redux 상태를 바꾸라고 명령 내리는 도구
+import { useDispatch } from "react-redux"; 
+
+//로그인 성공했을 때 auth 상태를 갱신하는 역할
+import { loginSuccess } from "@/features/auth/authSlice"; // Redux action
+
+// 백엔드 서버에 실제 로그인 요청을 보내는 함수
+import { loginApi } from "@/api/auth"; // 로그인 API
+
+//Redux store의 dispatch 타입
+// dispatch에 타입 브레이크 달아주는 역할
+import type { AppDispatch } from "@/store"; // Redux 타입
+
+// React 컴포넌트 기본 구조
+// export default function Xxx() {
+//   hooks
+//   handlers
+//   return JSX
+// }
+
 export default function Login() {
-  const navigate = useNavigate();
+  const navigate = useNavigate(); // 페이지 이동 훅
+  const dispatch = useDispatch<AppDispatch>(); // Redux 디스패치 훅
+  
+  // 컴포넌트 상태 훅
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // TODO: API 연동
-    navigate("/onboarding/body-info");
-  };
+  // 폼 제출 핸들러 
+  const handleSubmit = async (e: React.FormEvent) => { // async : 비동기하겠다
+    e.preventDefault(); // 폼 제출 시 페이지 새로고침, URL 변경을 막음
 
-  const handleSocialLogin = (provider: string) => {
-    // TODO: OAuth 연동
-    console.log(`${provider} 로그인`);
-    navigate("/onboarding/body-info");
+    // 이메일 유효성 검증
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      alert("올바른 이메일 주소를 입력해주세요.");
+      return;
+    }
+
+    try {
+      // 1. 백엔드에 로그인 요청
+      const response = await loginApi({email, password,}); // await : 응답 올 때까지 기다리겠다
+      const isOnboarded = !response.needsOnboarding;
+
+      // 2. Redux 상태 갱신
+      dispatch(
+        loginSuccess({
+          userId: response.userId,
+          nickname: response.nickname,
+          accessToken: response.accessToken,
+          isOnboarded,
+        }),
+      );
+
+      // 토큰 저장
+      localStorage.setItem("accessToken", response.accessToken);
+      
+      navigate(isOnboarded ? "/home" : "/onboarding/body-info");
+    } catch (err) {
+      alert("이메일 또는 비밀번호가 올바르지 않습니다.");
+    }
+  };  
+
+    // 소셜 로그인 핸들러
+    const handleSocialLogin = (provider: "kakao" | "google") => {
+    window.location.href =
+      `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}`;
   };
 
   return (
@@ -33,7 +89,7 @@ export default function Login() {
         </div>
 
         {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 mb-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 mb-6">
           {/* Email */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -85,6 +141,7 @@ export default function Login() {
           <div className="text-right">
             <button
               type="button"
+              onClick={() => navigate("/forgot-password")}
               className="text-sm text-[#54738C] hover:text-[#54738C]/80"
             >
               비밀번호를 잊으셨나요?
@@ -149,6 +206,8 @@ export default function Login() {
             개발 전용 건너뛰기
           </button>
         </div>
+
+        
       </div>
     </div>
   );

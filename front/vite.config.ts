@@ -16,11 +16,25 @@ export default defineConfig(({ mode }) => {
       },
       extensions: [".mjs", ".js", ".ts", ".jsx", ".tsx", ".json"],
     },
+    define: {
+      global: 'window',
+    },
     server: {
       port: port,
       host: true, // 외부 접속 허용
       watch: {
         usePolling: true,
+      },
+      proxy: {
+        '/api': {
+          target: "http://localhost:8081",
+          changeOrigin: true,
+        },
+        '/ws': {
+          target: "http://localhost:8081",
+          ws: true,
+          changeOrigin: true,
+        },
       },
     },
   }

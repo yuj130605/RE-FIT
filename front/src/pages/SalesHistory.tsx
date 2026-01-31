@@ -1,131 +1,95 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
+import { useSelector } from "react-redux";
 import { ChevronLeft, Clock, CheckCircle, Eye, X } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
-
-// 거래 상태 타입
-type TransactionStatus = "ongoing" | "completed" | "cancelled";
-
-interface SaleTransaction {
-  id: string;
-  productName: string;
-  price: number;
-  image: string;
-  date: string;
-  status: TransactionStatus;
-  buyerName: string;
-  sellerConfirmed: boolean; // 판매자가 판매 확정했는지
-  buyerConfirmed: boolean; // 구매자가 구매 확정했는지
-}
-
-// Mock 판매 내역 데이터
-const mockSales: SaleTransaction[] = [
-  {
-    id: "s1",
-    productName: "와이드 데님",
-    price: 78000,
-    image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=200&h=200&fit=crop",
-    date: "2024.01.20",
-    status: "ongoing",
-    buyerName: "데님러버",
-    sellerConfirmed: false,
-    buyerConfirmed: false,
-  },
-  {
-    id: "s2",
-    productName: "오버핏 후드",
-    price: 125000,
-    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=200&h=200&fit=crop",
-    date: "2024.01.22",
-    status: "ongoing",
-    buyerName: "후디마니아",
-    sellerConfirmed: true,
-    buyerConfirmed: false,
-  },
-  {
-    id: "s3",
-    productName: "니트 가디건",
-    price: 50000,
-    image: "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=200&h=200&fit=crop",
-    date: "2024.01.05",
-    status: "completed",
-    buyerName: "니트러버",
-    sellerConfirmed: true,
-    buyerConfirmed: true,
-  },
-  {
-    id: "s4",
-    productName: "체크 셔츠",
-    price: 38000,
-    image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=200&h=200&fit=crop",
-    date: "2024.01.03",
-    status: "completed",
-    buyerName: "셔츠콜렉터",
-    sellerConfirmed: true,
-    buyerConfirmed: true,
-  },
-];
+import { getUserSalesHistoryApi } from "@/api/user";
+import { confirmTradeBySellerApi, cancelTradeApi } from "@/api/trade";
+import type { TradeHistoryResponse } from "@/types/trade";
+import type { RootState } from "@/store";
+import { formatFullDate } from "@/utils/dateUtils";
 
 export default function SalesHistory() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"ongoing" | "completed">("ongoing");
-  const [sales, setSales] = useState<SaleTransaction[]>(mockSales);
+  const userId = useSelector((state: RootState) => state.auth.userId);
+  const [activeTab, setActiveTab] = useState<"TRADING" | "COMPLETED">("TRADING");
+  const [sales, setSales] = useState<TradeHistoryResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // 모달 상태
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedSale, setSelectedSale] = useState<SaleTransaction | null>(null);
+  const [selectedSale, setSelectedSale] = useState<TradeHistoryResponse | null>(null);
 
-  // 현재 탭에 맞는 거래만 필터링
-  const filteredSales = sales.filter(s =>
-    activeTab === "ongoing" ? s.status === "ongoing" : s.status === "completed"
-  );
+  useEffect(() => {
+    if (userId) {
+      loadSales();
+    }
+  }, [userId, activeTab]);
+
+  const loadSales = async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    try {
+      // API expects "TRADING" or "COMPLETED" or "CANCELLED"
+      const response = await getUserSalesHistoryApi(userId, {
+        status: activeTab,
+        page: 1, // Pagination TODO usually
+      });
+      setSales(response?.content || []);
+    } catch (error) {
+      console.error("Failed to load sales history:", error);
+      setSales([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 상세보기
-  const handleViewDetail = (sale: SaleTransaction) => {
-    navigate(`/product/${sale.id}`);
+  const handleViewDetail = (sale: TradeHistoryResponse) => {
+    navigate(`/product/${sale.clothesId}`);
   };
 
   // 거래 취소
-  const handleCancelTransaction = (sale: SaleTransaction) => {
+  const handleCancelTransaction = (sale: TradeHistoryResponse) => {
     setSelectedSale(sale);
     setShowCancelModal(true);
   };
 
-  const confirmCancel = () => {
+  const confirmCancel = async () => {
     if (!selectedSale) return;
-
-    setSales(prev =>
-      prev.map(s =>
-        s.id === selectedSale.id
-          ? { ...s, status: "cancelled" as TransactionStatus }
-          : s
-      )
-    );
-    setShowCancelModal(false);
-    setSelectedSale(null);
+    try {
+        await cancelTradeApi(selectedSale.tradeId);
+        // Refresh list
+        loadSales();
+        setShowCancelModal(false);
+        setSelectedSale(null);
+    } catch (error) {
+        console.error("Failed to cancel trade:", error);
+        alert("거래 취소에 실패했습니다.");
+    }
   };
 
   // 판매 확정
-  const handleConfirmSale = (sale: SaleTransaction) => {
+  const handleConfirmSale = (sale: TradeHistoryResponse) => {
     setSelectedSale(sale);
     setShowConfirmModal(true);
   };
 
-  const confirmSale = () => {
+  const confirmSale = async () => {
     if (!selectedSale) return;
-
-    setSales(prev =>
-      prev.map(s =>
-        s.id === selectedSale.id
-          ? { ...s, sellerConfirmed: true }
-          : s
-      )
-    );
-    setShowConfirmModal(false);
-    setSelectedSale(null);
+    try {
+        await confirmTradeBySellerApi(selectedSale.tradeId);
+        // Refresh list
+        loadSales();
+        setShowConfirmModal(false);
+        setSelectedSale(null);
+    } catch (error) {
+        console.error("Failed to confirm trade:", error);
+        alert("판매 확정에 실패했습니다.");
+    }
   };
 
   return (
@@ -143,26 +107,26 @@ export default function SalesHistory() {
       {/* Tabs */}
       <div className="flex border-b border-gray-200">
         <button
-          onClick={() => setActiveTab("ongoing")}
-          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "ongoing"
+          onClick={() => setActiveTab("TRADING")}
+          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "TRADING"
             ? "text-[#54738C]"
             : "text-gray-500"
             }`}
         >
           거래중
-          {activeTab === "ongoing" && (
+          {activeTab === "TRADING" && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#54738C]" />
           )}
         </button>
         <button
-          onClick={() => setActiveTab("completed")}
-          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "completed"
+          onClick={() => setActiveTab("COMPLETED")}
+          className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "COMPLETED"
             ? "text-[#54738C]"
             : "text-gray-500"
             }`}
         >
           판매완료
-          {activeTab === "completed" && (
+          {activeTab === "COMPLETED" && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#54738C]" />
           )}
         </button>
@@ -170,16 +134,18 @@ export default function SalesHistory() {
 
       {/* Transaction List */}
       <div className="p-4 space-y-3">
-        {filteredSales.length > 0 ? (
-          filteredSales.map((sale) => (
+        {isLoading ? (
+            <div className="text-center py-10 text-gray-500">로딩 중...</div>
+        ) : sales && sales.length > 0 ? (
+          sales.map((sale) => (
             <div
-              key={sale.id}
+              key={sale.tradeId}
               className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100"
             >
               {/* Product Info */}
               <div className="flex gap-3 mb-3">
                 <img
-                  src={sale.image}
+                  src={sale.imageUrl}
                   alt={sale.productName}
                   className="w-20 h-20 object-cover rounded-lg"
                 />
@@ -188,31 +154,37 @@ export default function SalesHistory() {
                     <h3 className="font-semibold text-gray-900">
                       {sale.productName}
                     </h3>
-                    {sale.status === "ongoing" && (
+                    {sale.status === "TRADING" && (
                       <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         거래중
                       </span>
                     )}
-                    {sale.status === "completed" && (
+                    {sale.status === "COMPLETED" && (
                       <span className="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600 flex items-center gap-1">
                         <CheckCircle className="w-3 h-3" />
                         완료
                       </span>
                     )}
+                    {sale.status === "CANCELLED" && (
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
+                        <X className="w-3 h-3" />
+                        취소됨
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-500 mb-1">
-                    구매자: {sale.buyerName}
+                    구매자: {sale.counterpartName}
                   </p>
                   <p className="text-base font-bold text-gray-900">
                     ₩{sale.price.toLocaleString()}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">{sale.date}</p>
+                  <p className="text-xs text-gray-400 mt-1">{formatFullDate(sale.createdAt)}</p>
                 </div>
               </div>
 
               {/* Action Buttons - 거래중일 때만 표시 */}
-              {sale.status === "ongoing" && (
+              {sale.status === "TRADING" && (
                 <div className="flex gap-2">
                   {/* 상세보기 */}
                   <button
@@ -252,7 +224,7 @@ export default function SalesHistory() {
               <CheckCircle className="w-8 h-8 text-gray-400" />
             </div>
             <p className="text-gray-500 text-center">
-              {activeTab === "ongoing" ? "거래중인 판매 내역이 없습니다" : "판매 완료 내역이 없습니다"}
+              {activeTab === "TRADING" ? "거래중인 판매 내역이 없습니다" : "판매 완료 내역이 없습니다"}
             </p>
           </div>
         )}
@@ -339,7 +311,7 @@ export default function SalesHistory() {
             </div>
             <div className="flex gap-3 mb-4">
               <img
-                src={selectedSale.image}
+                src={selectedSale.imageUrl}
                 alt={selectedSale.productName}
                 className="w-20 h-20 object-cover rounded-xl"
               />
@@ -348,7 +320,7 @@ export default function SalesHistory() {
                   {selectedSale.productName}
                 </h4>
                 <p className="text-sm text-gray-500 mb-1">
-                  구매자: {selectedSale.buyerName}
+                  구매자: {selectedSale.counterpartName}
                 </p>
                 <p className="text-base font-bold text-[#54738C]">
                   ₩{selectedSale.price.toLocaleString()}
@@ -358,14 +330,16 @@ export default function SalesHistory() {
             <div className="space-y-2 mb-4">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">거래일</span>
-                <span className="font-medium text-gray-900">{selectedSale.date}</span>
+                <span className="font-medium text-gray-900">{formatFullDate(selectedSale.createdAt)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">상태</span>
-                {selectedSale.status === "ongoing" ? (
+                {selectedSale.status === "TRADING" ? (
                   <span className="text-yellow-600 font-medium">거래중</span>
-                ) : (
+                ) : selectedSale.status === "COMPLETED" ? (
                   <span className="text-green-600 font-medium">완료</span>
+                ) : (
+                  <span className="text-red-500 font-medium">취소됨</span>
                 )}
               </div>
             </div>

@@ -1,70 +1,92 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { Search, MessageCircle } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { getChatRoomsApi } from "@/api/chatApi";
-import type { ChatRoomSummary } from "@/types/chatTypes";
+import { getChatRoomsApi } from "@/api/chat";
+import type { ChatRoomSummaryDto, ChatRoomSummaryUpdateDto } from "@/types/chat";
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client";
+import { useSelector } from "react-redux";
+import { formatRelativeTime } from "@/utils/dateUtils";
 
 export default function Chat() {
   const navigate = useNavigate();
-  const [chatRooms, setChatRooms] = useState<ChatRoomSummary[]>([]);
+  const [chatRooms, setChatRooms] = useState<ChatRoomSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const stompRef = useRef<Client | null>(null);
+  const userId = useSelector((s: any) => s.auth?.userId) as number | null;
 
   useEffect(() => {
     const fetchChatRooms = async () => {
       try {
         const response = await getChatRoomsApi();
-        setChatRooms(response.chats);
+        // API returns an array of ChatRoomSummaryDto
+        setChatRooms(response);
       } catch (error) {
-        // API 미연결 시 mock 데이터로 개발 환경에서 정상 동작
-        setChatRooms([
-          {
-            roomId: 1,
-            otherUser: {
-              userId: 2,
-              nickname: "패션러버123",
-            },
-            lastMessage: {
-              messageId: 101,
-              message: "네, 좋아요! 내일 거래 가능할까요?",
-              sentAt: new Date(Date.now() - 30 * 60000).toISOString(),
-            },
-            unreadCount: 2,
-          },
-          {
-            roomId: 2,
-            otherUser: {
-              userId: 3,
-              nickname: "스타일메이커",
-            },
-            lastMessage: {
-              messageId: 102,
-              message: "사진 더 보내주실 수 있나요?",
-              sentAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-            },
-            unreadCount: 0,
-          },
-          {
-            roomId: 3,
-            otherUser: {
-              userId: 4,
-              nickname: "빈티지헌터",
-            },
-            lastMessage: {
-              messageId: 103,
-              message: "감사합니다! 잘 입을게요~",
-              sentAt: new Date(Date.now() - 24 * 3600000).toISOString(),
-            },
-            unreadCount: 0,
-          },
-        ]);
+        // API 실패시 빈 배열로 처리 (목업 제거)
+        // API 실패시 빈 배열
+        setChatRooms([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchChatRooms();
+    // subscribe to summary updates for this user
+    if (!userId) return;
+
+    const client = new Client({
+      webSocketFactory: () => new SockJS("/ws"),
+      connectHeaders: {
+        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+      },
+      reconnectDelay: 5000,
+      onConnect: () => {
+        client.subscribe(`/topic/chat/rooms/${userId}`, (msg) => {
+          try {
+            const body = JSON.parse(msg.body) as ChatRoomSummaryUpdateDto;
+            setChatRooms((prev) => {
+              const found = prev.findIndex((r) => r.roomId === body.roomId);
+              const updated: ChatRoomSummaryDto[] = prev.map((r) => ({ ...r }));
+              if (found !== -1) {
+                // update existing
+                const existing = updated[found];
+                existing.lastMessage = {
+                  messageId: 0,
+                  message: body.lastMessage,
+                  sentAt: body.sentAt,
+                };
+                existing.unreadCount = body.unreadCount;
+                // move to top
+                updated.splice(found, 1);
+                updated.unshift(existing);
+              } else {
+                // new room summary pushed; create minimal entry
+                updated.unshift({
+                  roomId: body.roomId,
+                  otherUser: { userId: 0, nickname: "알 수 없음" },
+                  lastMessage: { messageId: 0, message: body.lastMessage, sentAt: body.sentAt },
+                  unreadCount: body.unreadCount,
+                });
+              }
+              return updated;
+            });
+          } catch (e) {
+            // ignore malformed message
+          }
+        });
+      },
+    });
+
+    stompRef.current = client;
+    client.activate();
+
+    return () => {
+      try {
+        stompRef.current?.deactivate();
+      } catch (e) {}
+    };
   }, []);
 
   const handleRoomClick = (roomId: number) => {
@@ -109,9 +131,9 @@ export default function Chat() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <p className="text-base font-semibold text-gray-900">
-                        {room.otherUser.nickname}
+                        {room.otherUser?.nickname}
                       </p>
-                      {room.lastMessage && (
+                      {room.lastMessage?.sentAt && (
                         <span className="text-xs text-gray-500">
                           {formatRelativeTime(room.lastMessage.sentAt)}
                         </span>
@@ -162,21 +184,4 @@ export default function Chat() {
       <BottomNav currentPage="chat" />
     </div>
   );
-}
-
-// Helper function to format relative time
-function formatRelativeTime(timestamp: string): string {
-  const now = new Date();
-  const date = new Date(timestamp);
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "방금";
-  if (diffMins < 60) return `${diffMins}분 전`;
-  if (diffHours < 24) return `${diffHours}시간 전`;
-  if (diffDays < 7) return `${diffDays}일 전`;
-
-  return timestamp.split(" ")[0]; // Return date part only
 }
