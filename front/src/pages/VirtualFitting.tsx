@@ -33,12 +33,12 @@ export default function VirtualFitting() {
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const [selectedPart, setSelectedPart] = useState<BodyPart>(null);
   const [products, setProducts] = useState<FittingProduct[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
-  
+
   const [selectedClothes, setSelectedClothes] = useState<Record<Exclude<BodyPart, null>, FittingProduct | null>>({
     head: null,
     top: null,
@@ -77,7 +77,7 @@ export default function VirtualFitting() {
       bottom: ["하의", "BOTTOM"],
       shoes: ["신발", "SHOES"],
     };
-    
+
     const targetNames = mapping[part];
     const category = categories.find(c => targetNames.includes(c.name));
     return category?.id;
@@ -85,22 +85,22 @@ export default function VirtualFitting() {
 
   const loadProducts = async () => {
     if (!selectedPart) return;
-    
+
     setIsLoadingProducts(true);
     setProducts([]);
 
     try {
-      const categoryId = getCategoryId(selectedPart); 
-      
+      const categoryId = getCategoryId(selectedPart);
+
       let fetchedProducts: FittingProduct[] = [];
 
       if (activeTab === "myCloset") {
-        const res = await getMyClothesApi({ 
+        const res = await getMyClothesApi(userId, {
           category: categoryId ? [categoryId] : undefined,
-          page: 1, 
-          size: 100 
+          page: 1,
+          size: 100
         });
-        fetchedProducts = res.content.map(item => ({
+        fetchedProducts = res.items.map(item => ({
           id: item.clothesId,
           // name: item.name, // Name is missing in MyClothes API
           imageUrl: item.imageUrl,
@@ -114,33 +114,33 @@ export default function VirtualFitting() {
           bottom: "BOTTOM",
           shoes: "SHOES"
         };
-        const res = await getWishlistApi({ 
+        const res = await getWishlistApi({
           type: typeMap[selectedPart],
-          page: 1, 
-          size: 100 
+          page: 1,
+          size: 100
         });
-        fetchedProducts = res.content.map(item => ({
+        fetchedProducts = res.items.map(item => ({
           id: item.clothesId,
           name: item.name,
           imageUrl: item.imageUrl,
           price: item.price
         }));
       } else { // "all" -> searchPublicClothesApi
-         const res = await searchPublicClothesApi({
-           majorCategory: categoryId,
-           page: 1,
-           limit: 100
-         });
-         fetchedProducts = res.content.map(item => ({
-            id: item.clothesId,
-            // name: item.name, // Name is missing in PublicClothes API
-            imageUrl: item.imageUrl,
-            price: item.price
-         }));
+        const res = await searchPublicClothesApi({
+          majorCategory: categoryId,
+          page: 1,
+          limit: 100
+        });
+        fetchedProducts = res.items.map(item => ({
+          id: item.clothesId,
+          // name: item.name, // Name is missing in PublicClothes API
+          imageUrl: item.imageUrl,
+          price: item.price
+        }));
       }
-      
+
       setProducts(fetchedProducts);
-      
+
     } catch (error) {
       console.error("Failed to load products", error);
     } finally {
@@ -152,7 +152,7 @@ export default function VirtualFitting() {
     if (selectedPart) {
       loadProducts();
     }
-  }, [selectedPart, activeTab, categories]); 
+  }, [selectedPart, activeTab, categories]);
 
   const handlePartClick = (part: BodyPart) => {
     if (part === selectedPart) return; // already selected
@@ -181,7 +181,7 @@ export default function VirtualFitting() {
     // TODO: AI Recommendation API integration
     alert("AI 조합 추천 기능은 준비 중입니다.");
   };
-  
+
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       {/* Header */}
@@ -201,7 +201,7 @@ export default function VirtualFitting() {
             <div className="relative mb-4">
               {/* Avatar Image */}
               <img
-                src={profile?.avatarUrl || avatarImage} 
+                src={profile?.avatarUrl || avatarImage}
                 alt="User Avatar"
                 className="w-[240px] h-[600px] object-cover object-top rounded-2xl"
                 style={{ objectPosition: 'center top' }}
@@ -212,12 +212,12 @@ export default function VirtualFitting() {
                 const item = selectedClothes[part];
                 // Position styles per part
                 const positions = {
-                    head: "top-4 left-1/2 transform -translate-x-1/2 w-[100px] h-[100px]",
-                    top: "top-[120px] left-1/2 transform -translate-x-1/2 w-[180px] h-[200px]",
-                    bottom: "top-[320px] left-1/2 transform -translate-x-1/2 w-[180px] h-[180px]",
-                    shoes: "bottom-4 left-1/2 transform -translate-x-1/2 w-[120px] h-[100px]"
+                  head: "top-4 left-1/2 transform -translate-x-1/2 w-[100px] h-[100px]",
+                  top: "top-[120px] left-1/2 transform -translate-x-1/2 w-[180px] h-[200px]",
+                  bottom: "top-[320px] left-1/2 transform -translate-x-1/2 w-[180px] h-[180px]",
+                  shoes: "bottom-4 left-1/2 transform -translate-x-1/2 w-[120px] h-[100px]"
                 };
-                
+
                 if (!item) return null;
 
                 return (
@@ -270,73 +270,73 @@ export default function VirtualFitting() {
 
         {/* Product Selection Modal */}
         {selectedPart && (
-           <div className="fixed inset-0 bg-black/50 z-50 flex items-end">
-              {/* Modal Content */}
-              <div className="bg-white w-full rounded-t-3xl h-[80vh] flex flex-col">
-                 <div className="flex justify-between items-center px-4 py-3">
-                    <h2 className="text-lg font-bold">상품 선택</h2>
-                    <button onClick={closeModal}>
-                       <X className="w-6 h-6" />
-                    </button>
-                 </div>
-                 {/* Tabs */}
-                 <div className="flex px-4 border-b">
-                    <button 
-                       className={`px-4 py-2 ${activeTab === 'all' ? 'border-b-2 border-primary font-bold' : ''}`}
-                       onClick={() => setActiveTab('all')}
-                    >
-                       전체
-                    </button>
-                    <button 
-                       className={`px-4 py-2 ${activeTab === 'myCloset' ? 'border-b-2 border-primary font-bold' : ''}`}
-                       onClick={() => setActiveTab('myCloset')}
-                    >
-                       내 옷장
-                    </button>
-                    <button 
-                       className={`px-4 py-2 ${activeTab === 'wishlist' ? 'border-b-2 border-primary font-bold' : ''}`}
-                       onClick={() => setActiveTab('wishlist')}
-                    >
-                       관심상품
-                    </button>
-                 </div>
-                 
-                 {/* List */}
-                 <div className="flex-1 overflow-y-auto p-4">
-                  {isLoadingProducts ? (
-                     <div className="flex justify-center items-center h-full">
-                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#54738C]" />
-                     </div>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-3">
-                     {products.map(product => (
-                        <div key={product.id} onClick={() => {
-                           setSelectedClothes(prev => ({ ...prev, [selectedPart]: product }));
-                           closeModal();
-                        }}>
-                           <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden mb-2">
-                               <img src={product.imageUrl} alt={product.name || "clothing"} className="w-full h-full object-cover" />
-                            </div>
-                           {/* Only show name if it exists */}
-                           {product.name && <p className="text-xs font-medium text-gray-900 truncate">{product.name}</p>} 
-                           {product.price !== undefined && (
-                                <p className="text-xs text-gray-500">
-                                   {product.price > 0 ? `₩${product.price.toLocaleString()}` : "제안가"}
-                                </p>
-                            )}
-                        </div>
-                     ))}
-                    </div>
-                  )}
-                  
-                  {!isLoadingProducts && products.length === 0 && (
-                    <div className="flex flex-col items-center justify-center h-40 text-gray-500">
-                       <p>상품이 없습니다.</p>
-                    </div>
-                  )}
-                 </div>
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-end">
+            {/* Modal Content */}
+            <div className="bg-white w-full rounded-t-3xl h-[80vh] flex flex-col">
+              <div className="flex justify-between items-center px-4 py-3">
+                <h2 className="text-lg font-bold">상품 선택</h2>
+                <button onClick={closeModal}>
+                  <X className="w-6 h-6" />
+                </button>
               </div>
-           </div>
+              {/* Tabs */}
+              <div className="flex px-4 border-b">
+                <button
+                  className={`px-4 py-2 ${activeTab === 'all' ? 'border-b-2 border-primary font-bold' : ''}`}
+                  onClick={() => setActiveTab('all')}
+                >
+                  전체
+                </button>
+                <button
+                  className={`px-4 py-2 ${activeTab === 'myCloset' ? 'border-b-2 border-primary font-bold' : ''}`}
+                  onClick={() => setActiveTab('myCloset')}
+                >
+                  내 옷장
+                </button>
+                <button
+                  className={`px-4 py-2 ${activeTab === 'wishlist' ? 'border-b-2 border-primary font-bold' : ''}`}
+                  onClick={() => setActiveTab('wishlist')}
+                >
+                  관심상품
+                </button>
+              </div>
+
+              {/* List */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {isLoadingProducts ? (
+                  <div className="flex justify-center items-center h-full">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#54738C]" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-3">
+                    {products.map(product => (
+                      <div key={product.id} onClick={() => {
+                        setSelectedClothes(prev => ({ ...prev, [selectedPart]: product }));
+                        closeModal();
+                      }}>
+                        <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden mb-2">
+                          <img src={product.imageUrl} alt={product.name || "clothing"} className="w-full h-full object-cover" />
+                        </div>
+                        {/* Only show name if it exists */}
+                        {product.name && <p className="text-xs font-medium text-gray-900 truncate">{product.name}</p>}
+                        {product.price !== undefined && (
+                          <p className="text-xs text-gray-500">
+                            {product.price > 0 ? `₩${product.price.toLocaleString()}` : "제안가"}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {!isLoadingProducts && products.length === 0 && (
+                  <div className="flex flex-col items-center justify-center h-40 text-gray-500">
+                    <p>상품이 없습니다.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

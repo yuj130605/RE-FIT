@@ -6,12 +6,15 @@ import { registClothesApi } from "@/api/clothes";
 import type { CategoryResponse } from "@/types/metadata";
 
 // Fallback data for UI rendering (will be used if API fails or for initial render)
+// Fallback data for UI rendering (will be used if API fails or for initial render)
 const initialCategoryData = {
-  "아우터": ["코트", "패딩", "자켓", "점퍼", "가디건", "집업"],
-  "상의": ["후드티", "맨투맨", "반팔티", "긴팔티", "셔츠", "니트"],
-  "하의": ["청바지", "슬랙스", "면바지", "트레이닝", "반바지", "치마"],
-  "신발": ["운동화", "구두", "부츠", "슬리퍼", "샌들"],
-  "악세서리": ["모자", "가방", "시계", "벨트", "귀걸이", "목걸이"]
+  "아우터": ["겨울 기타 코트", "겨울 더블 코트", "겨울 싱글 코트", "경량 패딩/패딩 베스트", "기타 아우터", "기타 점퍼/재킷", "나일론/코치 재킷", "레더/라이더스 재킷", "롱패딩/헤비 아우터", "무스탕/퍼", "베스트", "블루종/MA-1", "사파리/헌팅 재킷", "숏 패딩/숏 헤비 아우터", "숏패딩/헤비 아우터", "슈트/블레이저 재킷", "스타디움 재킷", "아노락 재킷", "카디건", "트러커 재킷", "트레이닝 재킷", "플리스", "플리스/뽀글이", "하프 패딩/하프 헤비 아우터", "환절기 코트", "후드 집업"],
+  "상의": ["기타 상의", "긴소매 티셔츠", "나시/민소매 티셔츠", "니트/스웨터", "맨투맨/스웨트", "민소매 티셔츠", "반소매 티셔츠", "브라탑", "셔츠/블라우스", "유니폼", "피케/카라 티셔츠", "후드 티셔츠"],
+  "바지": ["기타 바지", "데님 팬츠", "레깅스", "숏 팬츠", "숏팬츠", "슈트 팬츠/슬랙스", "오버롤", "일자 팬츠", "점프 슈트", "점프 슈트/오버올", "조거 팬츠", "코튼 팬츠", "트레이닝 팬츠", "트레이닝/조거 팬츠"],
+  "원피스/스커트": ["롱스커트", "맥시원피스", "미니스커트", "미니원피스", "미디스커트", "미디원피스"],
+  "가방": ["가방 소품", "골프가방", "기타가방", "라켓가방", "메신저/크로스 백", "백팩", "보스턴/더플백", "브리프 케이스", "숄더백", "에코백", "웨이스트 백", "지갑/머니클립", "캐리어", "클러치 백", "토트백", "파우치 백"],
+  "신발": ["구두", "라이프스타일화", "부츠/워커", "샌들/슬리퍼", "스니커즈", "스포츠화", "신발용품", "패딩/퍼 신발"],
+  "소품": ["머플러", "모자", "벨트", "선글라스/안경테", "시계", "액세서리", "양말/레그웨어", "주얼리"]
 };
 
 export default function AddClothes() {
@@ -27,7 +30,7 @@ export default function AddClothes() {
   const [name, setName] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
-  
+
   const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -92,22 +95,15 @@ export default function AddClothes() {
       alert("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
       return;
     }
-    
+
     // Check children for subCategory
     const subNode = majorNode.children?.find(c => c.name === subCategory);
-    
-    // If exact subcategory not found, fallback logic or error
-    // Some logic might default to major ID if sub is just a UI variation, 
-    // but typically we need the specific ID.
-    const targetCategoryId = subNode ? subNode.id : majorNode.id; 
-    
-    // If strict matching is required:
-    /*
+
     if (!subNode) {
-        alert("선택한 세부 카테고리가 서버 데이터와 일치하지 않습니다.");
-        return;
+      alert("선택한 세부 카테고리에 해당하는 ID를 찾을 수 없습니다. 다시 시도해주세요.");
+      return;
     }
-    */
+    const targetCategoryId = subNode.id;
 
     setIsSubmitting(true);
     try {
@@ -115,18 +111,8 @@ export default function AddClothes() {
         request: [{
           categoryId: targetCategoryId,
           productName: name.trim() || undefined,
-          price: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
-          // note: API might expect 'purchasedAt' but registClothesApi currently takes 'price'?
-          // checking types/clothes.ts: ClothesRegistRequest has 'price' and 'description'.
-          // It does NOT have 'purchasePrice' or 'purchaseDate'. 
-          // The UI asks for 'purchasePrice' (buy price) but the API struct has 'price' (which might be sell price?).
-          // However, for registration, usually we just register the item context.
-          // If 'price' in ClothesRegistRequest maps to 'purchasePrice' in backend logic for a new item, we use it.
-          // Or if it's strictly for sales info.
-          // Let's assume 'price' here is what the user inputs as 'purchasePrice' or just generic price attribute.
-          // Wait, 'ClothesRegistRequest' has 'price'. RegisteringItemsList shows purchasePrice.
-          // Let's map purchasePrice -> price.
-          description: purchaseDate ? `구매일: ${purchaseDate}` : undefined, // temporary workaround if no field
+          purchasedPrice: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
+          purchasedAt: purchaseDate || undefined,
           image: image,
         }]
       });

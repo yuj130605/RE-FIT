@@ -297,9 +297,9 @@ public class ClothesService {
          * - 타인: 공개만
          * 
          * @param targetUserId 조회할 사용자 ID
-         * @param tokenUserId 인증된 사용자 ID (null 가능)
-         * @param categoryIds 카테고리 필터
-         * @param pageable 페이지네이션 정보
+         * @param tokenUserId  인증된 사용자 ID (null 가능)
+         * @param categoryIds  카테고리 필터
+         * @param pageable     페이지네이션 정보
          * @return 옷 목록
          */
         public PageResponse<MyClothesFindAllResponse.ClothesItemResponse> findUserClothes(
@@ -309,35 +309,35 @@ public class ClothesService {
                         Pageable pageable) {
                 // 사용자 존재 확인
                 User user = userRepository.findById(targetUserId)
-                        .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
-                
+                                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+
                 // 본인 여부 확인
-                boolean isOwner = tokenUserId != null && 
-                                  tokenUserId.equals(targetUserId.toString());
-                
+                boolean isOwner = tokenUserId != null &&
+                                tokenUserId.equals(targetUserId.toString());
+
                 // 빈 리스트는 null로 변환
                 List<Integer> categories = (categoryIds != null && !categoryIds.isEmpty()) ? categoryIds : null;
-                
+
                 Page<Clothes> clothesPage;
-                
+
                 if (isOwner) {
                         // 내 옷장: 공개+비공개 모두
                         if (categories == null) {
                                 clothesPage = clothesRepository.findAllByOwner_UserId(
-                                        targetUserId, pageable);
+                                                targetUserId, pageable);
                         } else {
                                 clothesPage = clothesRepository.findAllByOwner_UserIdAndCategory_CategoryIdIn(
-                                        targetUserId, categories, pageable);
+                                                targetUserId, categories, pageable);
                         }
                 } else {
                         // 타인 옷장: 공개만
                         clothesPage = clothesRepository.findPublicClothesByUser(
-                                targetUserId, categories, pageable);
+                                        targetUserId, categories, pageable);
                 }
 
                 Page<MyClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage
                                 .map(this::toMyClothesItem);
-                
+
                 return PageResponse.of(itemPage);
         }
 
@@ -398,11 +398,16 @@ public class ClothesService {
                                 currentBid = cachedInfo.getCurrentBid();
                                 bidCount = cachedInfo.getBidCount();
                         }
+                }
 
-                        // 로그인한 유저라면 내가 최고가 입찰자인지 확인
-                        if (userId != null) {
-                                Integer topBidderId = auctionCacheService.getTopBidder(clothesId);
-                                isHighestBidder = (topBidderId != null && topBidderId.equals(userId));
+                // 로그인한 유저라면 내가 최고가 입찰자인지 확인
+                Boolean isOwner = null;
+                if (userId != null) {
+                        Integer topBidderId = auctionCacheService.getTopBidder(clothesId);
+                        isHighestBidder = (topBidderId != null && topBidderId.equals(userId));
+
+                        if (clothes.getOwner() != null) {
+                                isOwner = clothes.getOwner().getUserId().equals(userId);
                         }
                 }
 
@@ -432,6 +437,7 @@ public class ClothesService {
                                 .auctionEndAt(si != null ? si.getAuctionEndAt() : null)
                                 .isBidding(si != null && Boolean.TRUE.equals(si.getIsBidding()) ? 1 : 0)
                                 .isHighestBidder(isHighestBidder)
+                                .isOwner(isOwner)
                                 .build();
         }
 
@@ -450,10 +456,14 @@ public class ClothesService {
                                 .clothesId(clothes.getClothesId())
                                 .imageUrl(clothes.getImageUrl())
                                 .category(
-                                        MyClothesFindAllResponse.CategoryResponse.builder()
-                                                .majorCategory(
-                                                        clothes.getCategory()
-                                                                .getParent() != null ? clothes.getCategory().getParent().getCategory() : null)
+                                                MyClothesFindAllResponse.CategoryResponse.builder()
+                                                                .majorCategory(
+                                                                                clothes.getCategory()
+                                                                                                .getParent() != null
+                                                                                                                ? clothes.getCategory()
+                                                                                                                                .getParent()
+                                                                                                                                .getCategory()
+                                                                                                                : null)
                                                                 .subCategory(clothes.getCategory().getCategory())
                                                                 .build())
                                 .size(clothes.getSize())

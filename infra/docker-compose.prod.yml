@@ -72,6 +72,7 @@ services:
     volumes:
       - chroma_data:/app/chromadb_bgrm
       - ai_cache:/app/.cache
+      - ../ai/data:/app/data
     restart: always
 
   # ============================================================
@@ -100,4 +101,5 @@ volumes:
   mysql_data:
   chroma_data:
   ai_cache:
+
 

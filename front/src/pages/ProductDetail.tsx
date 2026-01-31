@@ -23,7 +23,11 @@ import {
   placeBidApi
 } from "@/api/auction";
 
-import { getWishlistApi } from "@/api/wishlist"; // TODO: Wishlist API might need add/remove specific item API
+import {
+  getWishlistApi,
+  addWishlistApi,
+  removeWishlistApi
+} from "@/api/wishlist";
 
 import type { ClothesDetailResponse } from "@/types/clothes";
 import type { PurchaseRequestDto } from "@/types/purchase";
@@ -43,7 +47,7 @@ export default function ProductDetail() {
 
   // UI States
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [isWishlisted, setIsWishlisted] = useState(false); // TODO: Fetch from API if possible
+  const [isWishlisted, setIsWishlisted] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
 
@@ -74,22 +78,40 @@ export default function ProductDetail() {
     description: "",
   });
 
+  // Simple Toast State
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
+
   useEffect(() => {
     const fetchProduct = async () => {
-        if (isNaN(clothesId)) return;
-        try {
-            const data = await getClothesDetailApi(clothesId);
-            setProduct(data);
-            setIsPrivate(data.isPrivate === 1);
-            // TODO: isWishlisted status check API needed if available
-        } catch (error) {
-            console.error("Failed to load product", error);
-        } finally {
-            setLoading(false);
+      if (isNaN(clothesId)) return;
+      try {
+        const data = await getClothesDetailApi(clothesId);
+        setProduct(data);
+        setIsPrivate(data.isPrivate === 1);
+
+        // Check wishlist status
+        if (userId) {
+          const wishlistRes = await getWishlistApi({ size: 100 });
+          const isLiked = wishlistRes.items.some(item => item.clothesId === clothesId);
+          setIsWishlisted(isLiked);
         }
+      } catch (error) {
+        console.error("Failed to load product", error);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchProduct();
-  }, [clothesId]);
+  }, [clothesId, userId]);
 
   // Load received requests if owner
   useEffect(() => {
@@ -100,36 +122,36 @@ export default function ProductDetail() {
 
   const loadReceivedRequests = async () => {
     try {
-        setIsLoadingRequests(true);
-        const res = await getReceivedRequestsApi(clothesId, { size: 100 });
-        setReceivedRequests(res.content);
+      setIsLoadingRequests(true);
+      const res = await getReceivedRequestsApi(clothesId, { size: 100 });
+      setReceivedRequests(res.content);
     } catch (error) {
-        console.error("Failed to load requests", error);
+      console.error("Failed to load requests", error);
     } finally {
-        setIsLoadingRequests(false);
+      setIsLoadingRequests(false);
     }
   };
 
   const handleTogglePrivacy = async () => {
     try {
-        await toggleClothesVisibilityApi(clothesId);
-        setIsPrivate(!isPrivate); // Optimistic update
-        alert(!isPrivate ? "상품이 비공개되었습니다" : "상품이 공개되었습니다");
+      await toggleClothesVisibilityApi(clothesId);
+      setIsPrivate(!isPrivate); // Optimistic update
+      alert(!isPrivate ? "상품이 비공개되었습니다" : "상품이 공개되었습니다");
     } catch (error) {
-        console.error("Failed to toggle privacy", error);
+      console.error("Failed to toggle privacy", error);
     }
   };
 
   const handleDelete = async () => {
-      if (confirm("정말 삭제하시겠습니까?")) {
-          try {
-              await deleteClothesApi(clothesId);
-              alert("상품이 삭제되었습니다");
-              navigate(-1);
-          } catch (error) {
-              console.error("Failed to delete", error);
-          }
+    if (confirm("정말 삭제하시겠습니까?")) {
+      try {
+        await deleteClothesApi(clothesId);
+        alert("상품이 삭제되었습니다");
+        navigate(-1);
+      } catch (error) {
+        console.error("Failed to delete", error);
       }
+    }
   };
 
   const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,6 +164,44 @@ export default function ProductDetail() {
     setOfferPrice(numValue.toLocaleString());
   };
 
+  const handleWishlistToggle = async () => {
+    if (!userId) {
+      alert("로그인이 필요합니다.");
+      return;
+    }
+
+    if (product?.isOwner) {
+      setToastMessage("내 옷은 찜할 수 없습니다");
+      return;
+    }
+
+    try {
+      if (isWishlisted) {
+        await removeWishlistApi(clothesId);
+        setIsWishlisted(false);
+      } else {
+        await addWishlistApi(clothesId);
+        setIsWishlisted(true);
+      }
+    } catch (error: any) {
+      // Handle out-of-sync states
+      if (error.response?.status === 409) {
+        // Already exists
+        setIsWishlisted(true);
+      } else if (error.response?.status === 404) {
+        // Not found (already removed)
+        setIsWishlisted(false);
+      } else if (error.response?.status === 400) {
+        // Bad Request (e.g., Owner trying to wishlist own item)
+        // Check for specific message if needed, or just show the toast as requested
+        setToastMessage("내 옷은 찜할 수 없습니다");
+      } else {
+        console.error("Failed to toggle wishlist", error);
+        setToastMessage("찜하기에 실패했습니다");
+      }
+    }
+  };
+
   const handleSubmitOffer = async () => {
     const priceValue = parseInt(offerPrice.replace(/,/g, ''));
     if (isNaN(priceValue) || priceValue <= 0) {
@@ -150,13 +210,13 @@ export default function ProductDetail() {
     }
 
     try {
-        await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
-        alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
-        setShowOfferModal(false);
-        setOfferPrice("");
+      await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
+      alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
+      setShowOfferModal(false);
+      setOfferPrice("");
     } catch (error) {
-        console.error("Failed to submit offer", error);
-        alert("구매 제안 실패");
+      console.error("Failed to submit offer", error);
+      alert("구매 제안 실패");
     }
   };
 
@@ -168,46 +228,46 @@ export default function ProductDetail() {
   };
 
   const handleDirectTrade = async () => {
-      if (!selectedOfferId) return;
-      try {
-          await acceptPurchaseRequestAsFixedApi(selectedOfferId);
-          alert("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
-          navigate("/chat"); // TODO: Chat room creation might be handled by backend
-      } catch (error) {
-          console.error("Failed to accept as fixed", error);
-          alert("거래 성사 실패");
-      }
+    if (!selectedOfferId) return;
+    try {
+      await acceptPurchaseRequestAsFixedApi(selectedOfferId);
+      alert("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
+      navigate("/chat"); // TODO: Chat room creation might be handled by backend
+    } catch (error) {
+      console.error("Failed to accept as fixed", error);
+      alert("거래 성사 실패");
+    }
   };
 
   const handleSelectAuction = () => {
     setShowTradeTypeModal(false);
     setAuctionData({
-        minimumBid: selectedOfferPrice.toString(),
-        auctionEndAt: "",
-        description: ""
+      minimumBid: selectedOfferPrice.toString(),
+      auctionEndAt: "",
+      description: ""
     });
     setShowAuctionModal(true);
   };
 
   const handleSubmitAuction = async () => {
     if (!auctionData.auctionEndAt || !selectedOfferId) {
-        alert("경매 종료일을 입력해주세요");
-        return;
+      alert("경매 종료일을 입력해주세요");
+      return;
     }
 
     try {
-        // Accept as Auction
-        await acceptPurchaseRequestAsAuctionApi(selectedOfferId, {
-            auction: true,
-            auctionEndAt: `${auctionData.auctionEndAt}T23:59:59` // Simplification
-        });
-        alert("경매가 시작되었습니다!");
-        setShowAuctionModal(false);
-        // Refresh product to show auction status
-        window.location.reload();
+      // Accept as Auction
+      await acceptPurchaseRequestAsAuctionApi(selectedOfferId, {
+        auction: true,
+        auctionEndAt: `${auctionData.auctionEndAt}T23:59:59` // Simplification
+      });
+      alert("경매가 시작되었습니다!");
+      setShowAuctionModal(false);
+      // Refresh product to show auction status
+      window.location.reload();
     } catch (error) {
-        console.error("Failed to start auction", error);
-        alert("경매 시작 실패");
+      console.error("Failed to start auction", error);
+      alert("경매 시작 실패");
     }
   };
 
@@ -217,15 +277,15 @@ export default function ProductDetail() {
   };
 
   const handleRejectOffer = async (requestId: number) => {
-      if(confirm("제안을 거절하시겠습니까?")) {
-        try {
-            await deletePurchaseRequestApi(requestId);
-            alert("제안을 거절했습니다");
-            loadReceivedRequests(); // Refresh list
-        } catch (error) {
-            console.error("Failed to reject", error);
-        }
+    if (confirm("제안을 거절하시겠습니까?")) {
+      try {
+        await deletePurchaseRequestApi(requestId);
+        alert("제안을 거절했습니다");
+        loadReceivedRequests(); // Refresh list
+      } catch (error) {
+        console.error("Failed to reject", error);
       }
+    }
   };
 
   const handlePlaceBid = async () => {
@@ -274,17 +334,17 @@ export default function ProductDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#54738C]" />
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#54738C]" />
       </div>
     );
   }
 
   if (!product) {
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center">
-            <p>상품을 찾을 수 없습니다.</p>
-            <button onClick={() => navigate(-1)} className="mt-4 text-blue-500">뒤로가기</button>
-        </div>
+      <div className="min-h-screen flex flex-col items-center justify-center">
+        <p>상품을 찾을 수 없습니다.</p>
+        <button onClick={() => navigate(-1)} className="mt-4 text-blue-500">뒤로가기</button>
+      </div>
     );
   }
 
@@ -303,7 +363,7 @@ export default function ProductDetail() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           {/* Actions for Owner */}
-             <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             {isOwner && (
               <>
                 <button onClick={handleTogglePrivacy} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
@@ -317,161 +377,161 @@ export default function ProductDetail() {
                 </button>
               </>
             )}
-            </div>
+          </div>
         </div>
       </div>
 
-       {/* Image Carousel */}
-       <div className="pt-14 relative">
-         <div className="aspect-square bg-gray-100 relative overflow-hidden">
-             {productImages.length > 0 ? (
-                 <>
-                    <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover" />
-                    {productImages.length > 1 && (
-                        <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
-                        {currentImageIndex + 1} / {productImages.length}
-                        </div>
-                    )}
-                 </>
-             ) : (
-                <img src={product.thumbnail} alt="Product" className="w-full h-full object-cover" />
-             )}
-         </div>
-         {/* Thumbnails */}
-         {productImages.length > 1 && (
-           <div className="flex gap-2 px-4 mt-3 overflow-x-auto">
-             {productImages.map((img, idx) => (
-               <button key={idx} onClick={() => setCurrentImageIndex(idx)}
+      {/* Image Carousel */}
+      <div className="pt-14 relative">
+        <div className="aspect-square bg-gray-100 relative overflow-hidden">
+          {productImages.length > 0 ? (
+            <>
+              <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover" />
+              {productImages.length > 1 && (
+                <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                  {currentImageIndex + 1} / {productImages.length}
+                </div>
+              )}
+            </>
+          ) : (
+            <img src={product.thumbnail} alt="Product" className="w-full h-full object-cover" />
+          )}
+        </div>
+        {/* Thumbnails */}
+        {productImages.length > 1 && (
+          <div className="flex gap-2 px-4 mt-3 overflow-x-auto">
+            {productImages.map((img, idx) => (
+              <button key={idx} onClick={() => setCurrentImageIndex(idx)}
                 className={`w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border-2 ${currentImageIndex === idx ? "border-[#54738C]" : "border-transparent"}`}>
-                 <img src={img} alt="thumb" className="w-full h-full object-cover" />
-               </button>
-             ))}
-           </div>
-         )}
-       </div>
+                <img src={img} alt="thumb" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-       {/* Content */}
-       <div className="px-6 py-6">
-          <div className="h-px bg-gray-200 mb-4" />
+      {/* Content */}
+      <div className="px-6 py-6">
+        <div className="h-px bg-gray-200 mb-4" />
 
-          {/* Seller Info & Posted Time */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-700 font-medium">
-                {product.isOwner ? "내 상품" : "판매자"}
-              </span>
-            </div>
-            <span className="text-xs text-gray-500">
-              {new Date(product.createdAt).toLocaleDateString('ko-KR', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
+        {/* Seller Info & Posted Time */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-700 font-medium">
+              {product.isOwner ? "내 상품" : "판매자"}
             </span>
           </div>
+          <span className="text-xs text-gray-500">
+            {new Date(product.createdAt).toLocaleDateString('ko-KR', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            })}
+          </span>
+        </div>
 
-          {/* Price & Auction Info */}
-          <div className="mb-6">
-            {isAuction ? (
-                <>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="px-3 py-1 bg-[#F57F7A] text-white text-xs font-bold rounded-full">경매중</span>
-                    <span className="text-sm text-gray-500">{getTimeRemaining(product.auctionEndAt)}</span>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-sm text-gray-600">현재가</span>
-                    <span className="text-3xl font-bold text-[#54738C]">₩{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}</span>
-                  </div>
-                  <p className="text-sm text-gray-500 mt-1">
-                    시작가 ₩{product.minimumBid?.toLocaleString()} · {product.bidCount || 0}명 입찰
-                  </p>
-                </>
-            ) : hasPrice ? (
-                <div className="text-3xl font-bold text-gray-900">₩{product.price?.toLocaleString()}</div>
-            ) : (
-                <div className="text-xl font-medium text-gray-500">가격 정보 없음</div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between mb-4">
-             <h1 className="text-lg font-semibold text-gray-900 flex-1">
-               {product.majorCategory} - {product.subCategory}
-             </h1>
-             <button onClick={() => setIsWishlisted(!isWishlisted)} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-                <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
-             </button>
-          </div>
-
-          {/* Category and Size Info */}
-          <div className="space-y-2 mb-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-500">카테고리</span>
-              <span className="text-sm font-medium text-gray-900">{product.majorCategory}</span>
-            </div>
-            {product.size && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-500">사이즈</span>
-                <span className="text-sm font-medium text-gray-900">{product.size}</span>
+        {/* Price & Auction Info */}
+        <div className="mb-6">
+          {isAuction ? (
+            <>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="px-3 py-1 bg-[#F57F7A] text-white text-xs font-bold rounded-full">경매중</span>
+                <span className="text-sm text-gray-500">{getTimeRemaining(product.auctionEndAt)}</span>
               </div>
-            )}
+              <div className="flex items-baseline gap-2">
+                <span className="text-sm text-gray-600">현재가</span>
+                <span className="text-3xl font-bold text-[#54738C]">₩{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}</span>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">
+                시작가 ₩{product.minimumBid?.toLocaleString()} · {product.bidCount || 0}명 입찰
+              </p>
+            </>
+          ) : hasPrice ? (
+            <div className="text-3xl font-bold text-gray-900">₩{product.price?.toLocaleString()}</div>
+          ) : (
+            <div className="text-xl font-medium text-gray-500">가격 정보 없음</div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-lg font-semibold text-gray-900 flex-1">
+            {product.majorCategory} - {product.subCategory}
+          </h1>
+          <button onClick={handleWishlistToggle} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
+            <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
+          </button>
+        </div>
+
+        {/* Category and Size Info */}
+        <div className="space-y-2 mb-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-gray-500">카테고리</span>
+            <span className="text-sm font-medium text-gray-900">{product.majorCategory}</span>
           </div>
-
-          {/* Description */}
-          {product.description && (
-             <div className="mt-4">
-               <p className={`text-gray-700 whitespace-pre-wrap ${isDescriptionExpanded ? "" : "line-clamp-3"}`}>
-                 {product.description}
-               </p>
-               <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)} className="text-[#54738C] text-sm font-medium mt-2 flex items-center gap-1">
-                 {isDescriptionExpanded ? <>접기 <ChevronUp className="w-4 h-4" /></> : <>더보기 <ChevronDown className="w-4 h-4" /></>}
-               </button>
-             </div>
+          {product.size && (
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-500">사이즈</span>
+              <span className="text-sm font-medium text-gray-900">{product.size}</span>
+            </div>
           )}
+        </div>
 
-          {/* Owner specific: Received Requests */}
-          {isOwner && receivedRequests.length > 0 && (
-             <div className="border-t border-gray-200 pt-4 mt-4">
-               <button onClick={() => setShowOffersListModal(true)} className="w-full flex items-center justify-between p-4 bg-[#54738C]/5 rounded-xl">
-                 <div className="flex items-center gap-2">
-                   <Bell className="w-5 h-5 text-[#F57F7A]" />
-                   <span className="text-sm font-medium text-gray-900">구매 요청 {receivedRequests.length}개</span>
-                 </div>
-                 <ChevronDown className="w-5 h-5 text-gray-400" />
-               </button>
-             </div>
-          )}
+        {/* Description */}
+        {product.description && (
+          <div className="mt-4">
+            <p className={`text-gray-700 whitespace-pre-wrap ${isDescriptionExpanded ? "" : "line-clamp-3"}`}>
+              {product.description}
+            </p>
+            <button onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)} className="text-[#54738C] text-sm font-medium mt-2 flex items-center gap-1">
+              {isDescriptionExpanded ? <>접기 <ChevronUp className="w-4 h-4" /></> : <>더보기 <ChevronDown className="w-4 h-4" /></>}
+            </button>
+          </div>
+        )}
 
-          {/* Bid History section omitted as backend data is not yet available */}
-       </div>
+        {/* Owner specific: Received Requests */}
+        {isOwner && receivedRequests.length > 0 && (
+          <div className="border-t border-gray-200 pt-4 mt-4">
+            <button onClick={() => setShowOffersListModal(true)} className="w-full flex items-center justify-between p-4 bg-[#54738C]/5 rounded-xl">
+              <div className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#F57F7A]" />
+                <span className="text-sm font-medium text-gray-900">구매 요청 {receivedRequests.length}개</span>
+              </div>
+              <ChevronDown className="w-5 h-5 text-gray-400" />
+            </button>
+          </div>
+        )}
 
-       {/* Bottom Actions */}
-       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto">
-          <div className="flex items-center gap-3">
-             {!isOwner ? (
-              <>
-                <button onClick={handleChat} className="flex-1 bg-white border-2 border-[#54738C] text-[#54738C] py-3.5 rounded-full font-bold">
-                  채팅하기
+        {/* Bid History section omitted as backend data is not yet available */}
+      </div>
+
+      {/* Bottom Actions */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto">
+        <div className="flex items-center gap-3">
+          {!isOwner ? (
+            <>
+              <button onClick={handleChat} className="flex-1 bg-white border-2 border-[#54738C] text-[#54738C] py-3.5 rounded-full font-bold">
+                채팅하기
+              </button>
+              {isAuction ? (
+                <button onClick={() => setShowBidModal(true)} className="flex-1 bg-[#54738C] text-white py-3.5 rounded-full font-bold">
+                  입찰하기
                 </button>
-                {isAuction ? (
-                    <button onClick={() => setShowBidModal(true)} className="flex-1 bg-[#54738C] text-white py-3.5 rounded-full font-bold">
-                      입찰하기
-                    </button>
-                ) : (
-                    <button onClick={() => setShowOfferModal(true)} className="flex-1 bg-[#54738C] text-white py-3.5 rounded-full font-bold">
-                      구매요청
-                    </button>
-                )}
-              </>
-             ) : (
-              <div className="w-full h-12" />
-             )}
-          </div>
-       </div>
+              ) : (
+                <button onClick={() => setShowOfferModal(true)} className="flex-1 bg-[#54738C] text-white py-3.5 rounded-full font-bold">
+                  구매요청
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="w-full h-12" />
+          )}
+        </div>
+      </div>
 
-       {/* Purchase Request Modal */}
-       {showOfferModal && (
+      {/* Purchase Request Modal */}
+      {showOfferModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
           <div className="bg-white w-full rounded-t-3xl p-6 animate-slide-up">
             <div className="flex items-center justify-between mb-6">
@@ -519,48 +579,48 @@ export default function ProductDetail() {
 
       {/* Received Offers Modal (Owner) */}
       {showOffersListModal && (
-         <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
-            <div className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto">
-               <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold text-gray-900">구매 요청 내역</h2>
-                  <button onClick={() => setShowOffersListModal(false)} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full">
-                     <X className="w-6 h-6 text-gray-500" />
-                  </button>
-               </div>
-
-               <div className="space-y-4">
-                  {receivedRequests.length > 0 ? (
-                    receivedRequests.map(req => (
-                      <div key={req.requestId} className="border border-gray-200 rounded-2xl p-4">
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                                <p className="font-semibold text-gray-900 mb-1">{req.offererNickname}</p>
-                                <p className="text-lg font-bold text-[#54738C]">₩{req.offerPrice.toLocaleString()}</p>
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <button onClick={() => handleRejectOffer(req.requestId)} className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium">
-                                거절
-                            </button>
-                            <button onClick={() => handleAcceptOffer(req.requestId, req.offerPrice)} className="flex-1 py-2 bg-[#54738C] text-white rounded-xl text-sm font-medium">
-                                수락
-                            </button>
-                          </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-12">
-                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                        <Bell className="w-8 h-8 text-gray-400" />
-                      </div>
-                      <p className="text-gray-500 text-center">
-                        아직 구매 요청이 없습니다
-                      </p>
-                    </div>
-                  )}
-               </div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
+          <div className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-gray-900">구매 요청 내역</h2>
+              <button onClick={() => setShowOffersListModal(false)} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full">
+                <X className="w-6 h-6 text-gray-500" />
+              </button>
             </div>
-         </div>
+
+            <div className="space-y-4">
+              {receivedRequests.length > 0 ? (
+                receivedRequests.map(req => (
+                  <div key={req.requestId} className="border border-gray-200 rounded-2xl p-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <p className="font-semibold text-gray-900 mb-1">{req.offererNickname}</p>
+                        <p className="text-lg font-bold text-[#54738C]">₩{req.offerPrice.toLocaleString()}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => handleRejectOffer(req.requestId)} className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium">
+                        거절
+                      </button>
+                      <button onClick={() => handleAcceptOffer(req.requestId, req.offerPrice)} className="flex-1 py-2 bg-[#54738C] text-white rounded-xl text-sm font-medium">
+                        수락
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                    <Bell className="w-8 h-8 text-gray-400" />
+                  </div>
+                  <p className="text-gray-500 text-center">
+                    아직 구매 요청이 없습니다
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Trade Type Selection Modal */}
@@ -795,6 +855,13 @@ export default function ProductDetail() {
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </button>
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }

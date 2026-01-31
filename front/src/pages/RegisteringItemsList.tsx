@@ -4,24 +4,33 @@ import { ChevronLeft, Plus, Edit } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi, toggleClothesVisibilityApi } from "@/api/clothes";
 import type { MyClothes } from "@/types/clothes";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/store";
 
 export default function RegisteringItemsList() {
     const navigate = useNavigate();
     const [items, setItems] = useState<MyClothes.Item[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
+    // Redux에서 userId 가져오기
+    const userId = useSelector((state: RootState) => state.auth.userId);
+
     useEffect(() => {
-        loadItems();
-    }, []);
+        if (userId) {
+            loadItems();
+        }
+    }, [userId]);
 
     const loadItems = async () => {
+        if (!userId) return;
+
         setIsLoading(true);
         try {
-            const response = await getMyClothesApi({
+            const response = await getMyClothesApi(userId, {
                 page: 1,
                 size: 100 // Fetching enough items for now
             });
-            setItems(response?.content || []);
+            setItems(response?.items || []);
         } catch (error) {
             console.error("Failed to load items:", error);
             setItems([]);
@@ -80,10 +89,12 @@ export default function RegisteringItemsList() {
                     ) : items && items.length > 0 ? (
                         items.map((item) => {
                             const isPrivate = item.isPrivate === 1;
-                            const categoryStr = item.category 
-                                ? `${item.category.majorCategory} > ${item.category.subCategory}` 
+                            const categoryStr = item.category
+                                ? (item.category.majorCategory
+                                    ? `${item.category.majorCategory} > ${item.category.subCategory}`
+                                    : item.category.subCategory)
                                 : "카테고리 없음";
-                            
+
                             return (
                                 <div key={item.clothesId} className="bg-white border border-gray-200 rounded-xl p-3">
                                     {/* Image */}
@@ -122,7 +133,7 @@ export default function RegisteringItemsList() {
                                         {item.purchasedAt && (
                                             <div className="flex items-center justify-between">
                                                 <span className="text-xs text-gray-500">구매일시</span>
-                                                <span className="text-xs font-medium text-gray-900">{item.purchasedAt}</span>
+                                                <span className="text-xs font-medium text-gray-900">{item.purchasedAt.split('T')[0]}</span>
                                             </div>
                                         )}
                                         {/* Sale Price is not directly available in MyClothes.Item, omitted for now or requires separate fetch per item */}

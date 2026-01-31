@@ -1,8 +1,9 @@
 export interface PageResponse<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
+  items: T[];
+  currentPage: number;
+  itemLimit: number;
+  totalItems: number;
   totalPages: number;
-  hasNext: boolean;
+  // hasNext is not in backend PageResponse, removing or making optional if used for logic
+  hasNext?: boolean;
 }

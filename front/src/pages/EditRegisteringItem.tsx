@@ -19,7 +19,7 @@ export default function EditRegisteringItem() {
     const [purchaseDate, setPurchaseDate] = useState("");
     const [salePrice, setSalePrice] = useState("");
     const [description, setDescription] = useState("");
-    
+
     // Image State
     // apiImages: images currently on the server
     // newImages: newly added files pending upload
@@ -35,10 +35,10 @@ export default function EditRegisteringItem() {
     const loadData = async (clothesId: number) => {
         try {
             const data = await getClothesDetailApi(clothesId);
-            
+
             setName(data.productName || "");
             setPurchasePrice(data.purchasePrice ? data.purchasePrice.toLocaleString() : "");
-            setPurchaseDate(data.purchasedAt || "");
+            setPurchaseDate(data.purchasedAt ? data.purchasedAt.split('T')[0] : "");
             setSalePrice(data.price ? data.price.toLocaleString() : "");
             setDescription(data.description || "");
 
@@ -53,7 +53,7 @@ export default function EditRegisteringItem() {
             // It suggests we don't have IDs for additional images. 
             // We might effectively only be able to add new images or clear all?
             // Or maybe simpler: just update text fields for now, and handle images if I can.
-            
+
             // Re-checking types... `deleteAddedImageApi` needs `imageId`.
             // `getClothesDetailApi` returns `images: string[]`. We DON'T have IDs.
             // Constraint: Can't delete existing images individually without IDs.
@@ -63,7 +63,7 @@ export default function EditRegisteringItem() {
             // 1. Load data.
             // 2. displaying existing images (read-only regarding deletion if no ID).
             // Actually, maybe I can just update text fields and basic info.
-            
+
         } catch (err) {
             console.error("Failed to load clothes detail", err);
             alert("상품 정보를 불러오는데 실패했습니다.");
@@ -125,8 +125,8 @@ export default function EditRegisteringItem() {
 
     return (
         <div className="min-h-screen bg-white max-w-md mx-auto">
-             {/* Header */}
-             <div className="fixed top-0 left-0 right-0 bg-white z-50 max-w-md mx-auto border-b border-gray-100">
+            {/* Header */}
+            <div className="fixed top-0 left-0 right-0 bg-white z-50 max-w-md mx-auto border-b border-gray-100">
                 <div className="flex items-center justify-between px-4 h-[56px]">
                     <button
                         onClick={() => navigate("/registering-items-list")}
@@ -214,38 +214,38 @@ export default function EditRegisteringItem() {
                             rows={6}
                             className="w-full px-4 py-4 border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none text-base"
                         />
-                         <div className="flex items-center justify-between mt-2">
-                             <span className="text-xs text-gray-400">
+                        <div className="flex items-center justify-between mt-2">
+                            <span className="text-xs text-gray-400">
                                 {description.length}자
                             </span>
                         </div>
                     </div>
 
                     {/* Image Management (Simplified) */}
-                     <div>
+                    <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                             이미지 추가
                         </label>
                         <div className="grid grid-cols-3 gap-3">
-                             {/* New Images */}
-                             {newImages.map((file, index) => (
+                            {/* New Images */}
+                            {newImages.map((file, index) => (
                                 <div key={`new-${index}`} className="relative aspect-square rounded-xl overflow-hidden border-2 border-gray-200">
                                     <img
                                         src={URL.createObjectURL(file)}
                                         alt="new"
                                         className="w-full h-full object-cover"
                                     />
-                                     <button
+                                    <button
                                         onClick={() => handleRemoveNewImage(index)}
                                         className="absolute top-1 right-1 w-6 h-6 bg-black/50 rounded-full flex items-center justify-center hover:bg-black/70 transition-colors"
                                     >
                                         <X className="w-4 h-4 text-white" />
                                     </button>
                                 </div>
-                             ))}
-                             
-                             {/* Add Button */}
-                             <label className="aspect-square border-2 border-dashed border-gray-300 rounded-xl hover:border-[#54738C] transition-colors cursor-pointer flex flex-col items-center justify-center text-gray-400">
+                            ))}
+
+                            {/* Add Button */}
+                            <label className="aspect-square border-2 border-dashed border-gray-300 rounded-xl hover:border-[#54738C] transition-colors cursor-pointer flex flex-col items-center justify-center text-gray-400">
                                 <Upload className="w-8 h-8 mb-1" />
                                 <span className="text-xs">추가</span>
                                 <input
@@ -264,7 +264,7 @@ export default function EditRegisteringItem() {
 
                 </div>
 
-                 {/* Action Buttons */}
+                {/* Action Buttons */}
                 <div className="flex gap-3 mt-8">
                     <button
                         onClick={() => navigate("/registering-items-list")}

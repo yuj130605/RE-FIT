@@ -2,8 +2,11 @@
 export interface ClothesRegistRequest {
   categoryId: number;
   productName?: string;
-  price?: number;
-  description?: string;
+  purchasedPrice?: number;
+  purchasedAt?: string;
+  size?: string;
+  isPrivate?: boolean;
+  styleId?: number[];
   image: File;
 }
 

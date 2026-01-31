@@ -83,6 +83,7 @@ services:
       - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
       - chroma_data:/app/chromadb_bgrm
       - ai_cache:/app/.cache # 모델 캐시 볼륨
+      - ../ai/data:/app/data
     ports:
       - "${AI_HOST_PORT:-8082}:${AI_SERVER_PORT:-8082}"
     restart: always

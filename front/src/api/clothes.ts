@@ -26,13 +26,17 @@ export const registClothesApi = async (
     formData.append(`request[${index}].categoryId`, String(item.categoryId));
     if (item.productName)
       formData.append(`request[${index}].productName`, item.productName);
-    if (item.price)
-      formData.append(`request[${index}].price`, String(item.price));
-    if (item.description)
-      formData.append(
-        `request[${index}].description`,
-        item.description,
-      );
+    if (item.purchasedPrice)
+      formData.append(`request[${index}].purchasedPrice`, String(item.purchasedPrice));
+    if (item.purchasedAt)
+      formData.append(`request[${index}].purchasedAt`, item.purchasedAt);
+    if (item.size)
+      formData.append(`request[${index}].size`, item.size);
+    if (item.isPrivate !== undefined)
+      formData.append(`request[${index}].isPrivate`, String(item.isPrivate));
+    if (item.styleId && item.styleId.length > 0) {
+      item.styleId.forEach(sid => formData.append(`request[${index}].styleId`, String(sid)));
+    }
     formData.append(`request[${index}].image`, item.image);
   });
 
@@ -88,6 +92,7 @@ export const updateClothesApi = async (
  * GET /api/clothes
  */
 export const getMyClothesApi = async (
+  userId: number,
   params?: {
     category?: number[];
     page?: number;
@@ -95,7 +100,7 @@ export const getMyClothesApi = async (
   },
 ): Promise<PageResponse<MyClothes.Item>> => {
   const { data } = await api.get<PageResponse<MyClothes.Item>>(
-    "/clothes",
+    `/clothes/user/${userId}`,
     {
       params: {
         category: params?.category,
