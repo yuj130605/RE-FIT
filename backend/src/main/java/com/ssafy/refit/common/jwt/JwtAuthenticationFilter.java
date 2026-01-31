@@ -14,6 +14,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import org.springframework.util.AntPathMatcher;
+import com.ssafy.refit.common.constant.UrlConstants;
+
 import java.io.IOException;
 import java.util.Collections;
 
@@ -26,6 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+    private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -63,14 +67,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             
         } catch (ExpiredJwtException e) {
-            // Access Token 만료 시 - 프론트엔드가 refresh를 시도
+            // Access Token 만료 시
             log.warn("만료된 JWT 토큰입니다.");
+
+            String requestURI = request.getRequestURI();
+            String requestMethod = request.getMethod();
+            
+            // 허용된 URL인지 확인
+            boolean isAllowed = UrlConstants.TOKEN_IGNORE_URLS.stream()
+                    .anyMatch(pattern -> pathMatcher.match(pattern, requestURI));
+
+            // GET 요청에 대해서만 허용된 URL인지 확인
+            if (!isAllowed && "GET".equalsIgnoreCase(requestMethod)) {
+                isAllowed = UrlConstants.TOKEN_IGNORE_GET_URLS.stream()
+                        .anyMatch(pattern -> pathMatcher.match(pattern, requestURI));
+            }
+
+            if (isAllowed) {
+                log.debug("토큰 없이 허용됨 method: {}, path: {}", requestMethod, requestURI);
+                chain.doFilter(request, response);
+                return;
+            }
             
             ErrorResponse errorResponse = ErrorResponse.of(
                     HttpServletResponse.SC_UNAUTHORIZED,
                     "TOKEN_EXPIRED",
                     "Access token이 만료되었습니다.",
-                    request.getRequestURI()
+                    requestURI
             );
             
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
