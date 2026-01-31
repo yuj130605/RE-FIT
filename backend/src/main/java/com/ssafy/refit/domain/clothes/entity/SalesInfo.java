@@ -51,14 +51,11 @@ public class SalesInfo {
     public void updateInfo(
             Integer price,
             String description,
-            Integer minimumBid,
             LocalDateTime auctionEndAt) {
         if (price != null)
             this.price = price;
         if (description != null)
             this.description = description;
-        if (minimumBid != null)
-            this.minimumBid = minimumBid;
         if (auctionEndAt != null)
             this.auctionEndAt = auctionEndAt;
     }
