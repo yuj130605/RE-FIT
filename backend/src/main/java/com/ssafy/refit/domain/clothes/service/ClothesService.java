@@ -291,7 +291,6 @@ public class ClothesService {
                                 .build();
         }
 
-
         /**
          * 특정 사용자의 옷 목록 조회 (본인/타인 구분)
          * - 본인: 공개 + 비공개 모두
@@ -492,7 +491,7 @@ public class ClothesService {
         }
 
         @Transactional
-        public void updateSaleInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request) {
+        public void updateSalesInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request) {
                 SalesInfo salesInfo = salesInfoRepository.findById(salesInfoId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 판매정보입니다."));
 
@@ -506,13 +505,9 @@ public class ClothesService {
                 salesInfo.updateInfo(
                                 request.getPrice(),
                                 request.getDescription(),
-                                request.getMinimumBid(),
-                                request.getAuctionEndAt());
-
-                log.info("request.getPrice() : " + request.getPrice());
-                log.info("request.getDescription() : " + request.getDescription());
-                log.info("request.getMinimumBid() : " + request.getMinimumBid());
-                log.info("request.getAuctionEndAt() : " + request.getAuctionEndAt());
+                                request.getAuctionEndAt() != null
+                                                ? request.getAuctionEndAt().withSecond(0).withNano(0)
+                                                : null);
 
         }
 
@@ -584,25 +579,20 @@ public class ClothesService {
                         throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
                 }
 
-                // (권장) 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
+                // 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
                 if (salesInfoRepository.findByClothes_ClothesId(clothesId).isPresent()) {
                         throw new IllegalArgumentException("이미 판매 정보가 존재합니다.");
                 }
-
-                // 경매 여부 판별 (최소 입찰가가 있으면 경매로 간주)
-                boolean isBidding = request.getMinimumBid() != null;
 
                 SalesInfo salesInfo = SalesInfo.builder()
                                 .clothes(clothes)
                                 .price(request.getPrice()) // null 가능
                                 .description(request.getDescription()) // null 가능
-                                .isBidding(isBidding)
+                                .isBidding(false)
                                 .currentBid(null) // 시작 시점에는 입찰 없음
-                                .minimumBid(request.getMinimumBid())
+                                .minimumBid(null)
                                 .bidCount(0) // 기본값 0
-                                .auctionEndAt(request.getAuctionEndAt() != null
-                                                ? request.getAuctionEndAt().withSecond(0).withNano(0)
-                                                : null)
+                                .auctionEndAt(null)
                                 .build();
 
                 salesInfoRepository.save(salesInfo);

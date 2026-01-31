@@ -27,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -143,7 +144,7 @@ public class PurchaseRequestService {
                 }
 
                 // 분 단위 절삭 (초 = 0, 나노초 = 0)
-                java.time.LocalDateTime finalAuctionEndAt = dto.getAuctionEndAt() != null
+                LocalDateTime finalAuctionEndAt = dto.getAuctionEndAt() != null
                                 ? dto.getAuctionEndAt().withSecond(0).withNano(0)
                                 : null;
 

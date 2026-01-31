@@ -227,7 +227,7 @@ public class ClothesController {
             @PathVariable Integer salesInfoId,
             @AuthenticationPrincipal String userId,
             @RequestBody SalesInfoUpdateRequest request) {
-        clothesService.updateSaleInfo(salesInfoId, getUserId(userId), request);
+        clothesService.updateSalesInfo(salesInfoId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }
 
