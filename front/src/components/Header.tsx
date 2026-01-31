@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { ChevronLeft, Heart, Menu, Settings, LogOut } from "lucide-react";
+import { ChevronLeft, Heart, Menu, Settings, LogOut, LogIn } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/features/auth/authSlice";
 import { logoutApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
+import type { RootState } from "@/store";
 
 interface HeaderProps {
   title?: string;
@@ -18,6 +19,7 @@ interface HeaderProps {
   transparent?: boolean;
   showLogo?: boolean;
   showMenuButton?: boolean;
+  disableMenu?: boolean;
 }
 
 export default function Header({
@@ -32,9 +34,11 @@ export default function Header({
   transparent = false,
   showLogo = false,
   showMenuButton = true,
+  disableMenu = false,
 }: HeaderProps) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -74,15 +78,61 @@ export default function Header({
     setIsMenuOpen(false);
   };
 
+  const handleLogin = () => {
+    navigate("/login");
+    setIsMenuOpen(false);
+  }
+
+  const renderMenuContent = () => {
+    if (!isAuthenticated) {
+      return (
+        <button
+          onClick={handleLogin}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <LogIn className="w-4 h-4" />
+          로그인
+        </button>
+      );
+    }
+
+    return (
+      <>
+        <button
+          onClick={() => {
+            navigate("/settings");
+            setIsMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <Settings className="w-4 h-4" />
+          설정
+        </button>
+        <button
+          onClick={handleLogout}
+          className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+        >
+          <LogOut className="w-4 h-4" />
+          로그아웃
+        </button>
+      </>
+    );
+  };
+
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 max-w-md mx-auto ${transparent ? 'bg-transparent' : 'bg-white border-b border-gray-100'}`}>
       <div className="flex items-center justify-between p-[16px] px-[16px] py-[12px]">
         {showLogo ? (
           // Logo aligned to left
           <div className="flex items-center justify-between w-full">
-            <img src={refitLogo} alt="RE:FIT" className="h-5" />
+            <img 
+              src={refitLogo} 
+              alt="RE:FIT" 
+              className="h-5 cursor-pointer" 
+              onClick={() => navigate('/')} 
+            />
             
-            {showMenuButton && (
+            {showMenuButton && !disableMenu && (
               <div className="relative" ref={menuRef}>
                 <button
                   onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -93,23 +143,7 @@ export default function Header({
 
                 {isMenuOpen && (
                   <div className="absolute right-0 top-12 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 animate-in fade-in slide-in-from-top-2">
-                    <button
-                      onClick={() => {
-                        navigate("/settings");
-                        setIsMenuOpen(false);
-                      }}
-                      className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                    >
-                      <Settings className="w-4 h-4" />
-                      설정
-                    </button>
-                    <button
-                      onClick={handleLogout}
-                      className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      로그아웃
-                    </button>
+                    {renderMenuContent()}
                   </div>
                 )}
               </div>
@@ -160,7 +194,7 @@ export default function Header({
                       }`}
                   />
                 </button>
-              ) : showMenuButton ? (
+              ) : (showMenuButton && !disableMenu) ? (
                 <>
                   <button
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -171,23 +205,7 @@ export default function Header({
 
                   {isMenuOpen && (
                     <div className="absolute right-0 top-12 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 animate-in fade-in slide-in-from-top-2">
-                      <button
-                        onClick={() => {
-                          navigate("/settings");
-                          setIsMenuOpen(false);
-                        }}
-                        className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                      >
-                        <Settings className="w-4 h-4" />
-                        설정
-                      </button>
-                      <button
-                        onClick={handleLogout}
-                        className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        로그아웃
-                      </button>
+                       {renderMenuContent()}
                     </div>
                   )}
                 </>

@@ -3,7 +3,9 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { Ruler, Weight } from "lucide-react";
 import { updateUserProfileApi } from "@/api/user";
+import { getBodyTypesApi } from "@/api/metadata";
 import type { Gender } from "@/types/domain/userTypes";
+import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 import type { RootState } from "@/store";
 
 export default function BodyInfo() {
@@ -14,6 +16,7 @@ export default function BodyInfo() {
   const [weight, setWeight] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
   const [bodyType, setBodyType] = useState("");
+  const [bodyTypes, setBodyTypes] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
@@ -24,13 +27,18 @@ export default function BodyInfo() {
     }
   }, [userId, navigate]);
 
-  const bodyTypes = [
-    { value: "1", label: "슬림", bodyTypeId: 1 },
-    { value: "2", label: "보통", bodyTypeId: 2 },
-    { value: "3", label: "탄탄함", bodyTypeId: 3 },
-    { value: "4", label: "근육질", bodyTypeId: 4 },
-    { value: "5", label: "통통함", bodyTypeId: 5 },
-  ];
+  // 체형 목록 조회
+  useEffect(() => {
+    const fetchBodyTypes = async () => {
+      try {
+        const data = await getBodyTypesApi();
+        setBodyTypes(data);
+      } catch (error) {
+        console.error("Failed to fetch body types", error);
+      }
+    };
+    fetchBodyTypes();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,13 +60,13 @@ export default function BodyInfo() {
 
     try {
       setIsLoading(true);
-      const selectedBodyType = bodyTypes.find(t => t.value === bodyType);
+      const selectedBodyType = bodyTypes.find(t => t.name === bodyType);
 
       await updateUserProfileApi(userId, {
         gender: gender as Gender,
         height: parseFloat(height),
         weight: parseFloat(weight),
-        bodyTypeId: selectedBodyType?.bodyTypeId || 1,
+        bodyTypeId: selectedBodyType?.id || 1,
       });
 
       navigate("/onboarding/style-preference");
@@ -241,7 +249,7 @@ export default function BodyInfo() {
               <button
                 type="button"
                 onClick={() => setGender("M")}
-                className={`flex-1 py-3 rounded-xl border-2 font-medium transition-colors ${gender === "M"
+                className={`flex-1 py-3 rounded-full border-2 font-medium transition-colors ${gender === "M"
                     ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
                     : "border-gray-300 text-gray-700"
                   }`}
@@ -251,7 +259,7 @@ export default function BodyInfo() {
               <button
                 type="button"
                 onClick={() => setGender("F")}
-                className={`flex-1 py-3 rounded-xl border-2 font-medium transition-colors ${gender === "F"
+                className={`flex-1 py-3 rounded-full border-2 font-medium transition-colors ${gender === "F"
                     ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
                     : "border-gray-300 text-gray-700"
                   }`}
@@ -269,15 +277,15 @@ export default function BodyInfo() {
             <div className="grid grid-cols-2 gap-3">
               {bodyTypes.map((type) => (
                 <button
-                  key={type.value}
+                  key={type.id}
                   type="button"
-                  onClick={() => setBodyType(type.value)}
-                  className={`py-3 rounded-xl border-2 font-medium transition-colors ${bodyType === type.value
+                  onClick={() => setBodyType(type.name)}
+                  className={`py-3 rounded-full border-2 font-medium transition-colors ${bodyType === type.name
                       ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
                       : "border-gray-300 text-gray-700"
                     }`}
                 >
-                  {type.label}
+                  {type.name}
                 </button>
               ))}
             </div>
@@ -287,7 +295,7 @@ export default function BodyInfo() {
           <button
             type="submit"
             disabled={isLoading || !isFormValid()}
-            className="w-full bg-[#54738C] text-white py-3 rounded-xl font-medium hover:bg-[#2281B9] transition-colors mt-8 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            className="w-full bg-[#54738C] text-white py-3 rounded-full font-medium hover:bg-[#2281B9] transition-colors mt-8 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             {isLoading ? "저장 중..." : "다음"}
           </button>
