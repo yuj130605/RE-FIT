@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ChevronRight, ChevronLeft, LogOut, Camera, Image, UserX, AlertTriangle, MessageCircle } from "lucide-react";
+import { ChevronRight, Camera, Image, UserX, AlertTriangle, MessageCircle } from "lucide-react";
+import Header from "@/components/Header";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -28,25 +29,18 @@ export default function Settings() {
     navigate("/login");
   };
 
-  const handleLogout = () => {
-    if (confirm("로그아웃 하시겠습니까?")) {
-      // TODO: 로그아웃 로직
-      navigate("/login");
-    }
-  };
-
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto">
       {/* Header */}
-      <div className="bg-white px-4 py-4 shadow-sm flex items-center sticky top-0 z-10">
-        <button onClick={() => navigate("/")} className="p-2 -ml-2">
-          <ChevronLeft className="w-6 h-6 text-gray-900" />
-        </button>
-        <h1 className="text-lg font-bold text-gray-900 ml-2">설정</h1>
-      </div>
+      <Header 
+        title="설정" 
+        showBackButton={true} 
+        onBack={() => navigate("/")} 
+        showLogo={false}
+      />
 
       {/* Content */}
-      <div className="mt-2">
+      <div className="pt-[60px] mt-2">
         {/* 권한 설정 섹션 */}
         <div className="bg-white px-6 py-4">
           <h2 className="text-base font-bold text-gray-900 mb-4">권한 설정</h2>
@@ -105,20 +99,6 @@ export default function Settings() {
         {/* 계정 관리 섹션 */}
         <div className="bg-white px-6 py-4 mt-2">
           <h2 className="text-base font-bold text-gray-900 mb-4">계정 관리</h2>
-          
-          {/* 로그아웃 */}
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-between py-4 border-b border-gray-100"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center">
-                <LogOut className="w-5 h-5 text-orange-600" />
-              </div>
-              <span className="text-sm font-medium text-gray-900">로그아웃</span>
-            </div>
-            <ChevronRight className="w-5 h-5 text-gray-400" />
-          </button>
 
           {/* 회원 탈퇴 */}
           <button
@@ -134,6 +114,8 @@ export default function Settings() {
             <ChevronRight className="w-5 h-5 text-gray-400" />
           </button>
         </div>
+
+
 
         {/* 앱 정보 섹션 */}
         <div className="bg-white px-6 py-4 mt-2">
