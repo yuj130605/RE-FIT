@@ -52,7 +52,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정 적용
+//                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // CORS 설정 적용
                 .csrf(csrf -> csrf.disable())
                 // 세션 기반 인증 비활성화
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -119,30 +119,30 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
+//    @Bean
+//    public CorsConfigurationSource corsConfigurationSource() {
+//        CorsConfiguration configuration = new CorsConfiguration();
+//
+//        String frontendOrigin;
+//        if (frontendUrl.startsWith("http")) {
+//             frontendOrigin = frontendUrl + ":" + frontendPort;
+//        } else {
+//             frontendOrigin = "http://" + frontendUrl + ":" + frontendPort;
+//        }
+//        configuration.setAllowedOrigins(Arrays.asList(frontendOrigin));
+//
+//        // 허용할 HTTP 메서드
+//        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+//
+//        // 허용할 헤더
+//        configuration.setAllowedHeaders(Arrays.asList("*"));
+//
+//        // 자격 증명 허용 (쿠키 등)
+//        configuration.setAllowCredentials(true);
+//
+//        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+//        source.registerCorsConfiguration("/**", configuration);
+//        return source;
+//    }
 
-        String frontendOrigin;
-        if (frontendUrl.startsWith("http")) {
-             frontendOrigin = frontendUrl + ":" + frontendPort;
-        } else {
-             frontendOrigin = "http://" + frontendUrl + ":" + frontendPort;
-        }
-        
-        configuration.setAllowedOrigins(Arrays.asList(frontendOrigin));
-        
-        // 허용할 HTTP 메서드
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        
-        // 허용할 헤더
-        configuration.setAllowedHeaders(Arrays.asList("*"));
-        
-        // 자격 증명 허용 (쿠키 등)
-        configuration.setAllowCredentials(true);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
 }
