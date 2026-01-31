@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
   const backendBaseUrl = `${env.BACKEND_SERVICE}:${env.BACKEND_SERVER_PORT}`
 
   return {
+    envDir: path.resolve(__dirname, '../infra/env'),
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

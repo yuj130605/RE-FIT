@@ -101,8 +101,8 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="example@email.com"
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                placeholder="refit@refit.com"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                 required
               />
             </div>
@@ -120,7 +120,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="비밀번호를 입력하세요"
-                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                 required
               />
               <button
@@ -151,7 +151,7 @@ export default function Login() {
           {/* Login Button */}
           <button
             type="submit"
-            className="w-full bg-[#54738C] text-white py-3 rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors"
+            className="w-full bg-[#54738C] text-white py-3 rounded-2xl font-medium hover:bg-[#54738C]/90 transition-colors"
           >
             로그인
           </button>
@@ -171,7 +171,7 @@ export default function Login() {
         <div className="space-y-3">
           <button
             onClick={() => handleSocialLogin("kakao")}
-            className="w-full bg-#[FEE500] text-gray-900 py-3 rounded-xl font-medium hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2 bg-[rgb(254,229,0)]"
+            className="w-full bg-#[FEE500] text-gray-900 py-3 rounded-2xl font-medium hover:bg-yellow-500 transition-colors flex items-center justify-center gap-2 bg-[rgb(254,229,0)]"
           >
             <img src={kakaoLogo} alt="Kakao" className="w-5 h-5" />
             카카오로 시작하기
@@ -179,7 +179,7 @@ export default function Login() {
 
           <button
             onClick={() => handleSocialLogin("google")}
-            className="w-full bg-white border border-gray-300 text-gray-900 py-3 rounded-xl font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+            className="w-full bg-white border border-gray-300 text-gray-900 py-3 rounded-2xl font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
           >
             <img src={googleLogo} alt="Google" className="w-5 h-5" />
             구글로 시작하기
