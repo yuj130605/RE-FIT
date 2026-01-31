@@ -5,6 +5,8 @@ import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi } from "@/api/clothes";
 import type { MyClothes } from "@/types/clothes";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/store";
 
 export default function Closet() {
   const navigate = useNavigate();
@@ -17,76 +19,75 @@ export default function Closet() {
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
 
+  // Redux에서 userId 가져오기
+  const userId = useSelector((state: RootState) => state.auth.userId);
+
   // Categories are derived from fetched items. Client-side filtering by majorCategory string.
   const [categories, setCategories] = useState<string[]>(["전체"]);
 
   useEffect(() => {
-    fetchMyClothes();
-  }, [filterCategory]);
+    // userId가 있을 때만 요청
+    if (userId) {
+      fetchMyClothes();
+    }
+  }, [filterCategory, userId]);
 
   const fetchMyClothes = async () => {
+    if (!userId) return;
+
     setIsLoading(true);
     try {
       // fetch user's clothes (paginated). request larger size to get many items for closet view
-      const res = await getMyClothesApi({ page: 1, size: 100 });
-      const items = res.content ?? [];
+      const res = await getMyClothesApi(userId, { page: 1, size: 100 });
+      const items = res.items ?? [];
 
       // derive categories from items
-      const majors = Array.from(new Set(items.map((it) => it.category?.majorCategory).filter(Boolean))) as string[];
+      const majors = Array.from(new Set(items.map((it) => it.category?.majorCategory || it.category?.subCategory).filter(Boolean))) as string[];
       setCategories(["전체", ...majors]);
 
-      // client-side filter by majorCategory string
-      const filtered = filterCategory === "전체" ? items : items.filter((it) => it.category?.majorCategory === filterCategory);
+      // client-side filter by major/sub category string
+      const filtered = filterCategory === "전체" ? items : items.filter((it) => (it.category?.majorCategory || it.category?.subCategory) === filterCategory);
       setProducts(filtered);
     } catch (error) {
+      console.error("Failed to fetch clothes:", error);
       // fallback: empty list
       setProducts([]);
     } finally {
       setIsLoading(false);
     }
   };
- 
+
 
   const filteredProducts = products.filter((p) => (p.productName ?? "").toLowerCase().includes(searchQuery.toLowerCase()));
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-    const currentRef = scrollContainerRef.current;
-    if (currentRef) {
-      isDraggingRef.current = true;
-      startXRef.current = e.pageX - currentRef.offsetLeft;
-      scrollLeftRef.current = currentRef.scrollLeft;
-      currentRef.style.cursor = 'grabbing';
-      currentRef.style.userSelect = 'none';
-    }
+    const slider = e.currentTarget;
+    isDraggingRef.current = true;
+    startXRef.current = e.pageX - slider.offsetLeft;
+    scrollLeftRef.current = slider.scrollLeft;
+    slider.style.cursor = 'grabbing';
+    slider.style.userSelect = 'none';
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     if (!isDraggingRef.current) return;
-    const currentRef = scrollContainerRef.current;
-    if (currentRef) {
-      e.preventDefault();
-      const x = e.pageX - currentRef.offsetLeft;
-      const walk = (x - startXRef.current) * 2; // 스크롤 속도
-      currentRef.scrollLeft = scrollLeftRef.current - walk;
-    }
+    e.preventDefault();
+    const slider = e.currentTarget;
+    const x = e.pageX - slider.offsetLeft;
+    const walk = (x - startXRef.current) * 2; // 스크롤 속도
+    slider.scrollLeft = scrollLeftRef.current - walk;
   };
 
-  const handleMouseUp = () => {
-    const currentRef = scrollContainerRef.current;
-    if (currentRef) {
-      isDraggingRef.current = false;
-      currentRef.style.cursor = 'grab';
-      currentRef.style.userSelect = 'auto';
-    }
+  const handleMouseUp = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+    isDraggingRef.current = false;
+    e.currentTarget.style.cursor = 'grab';
+    e.currentTarget.style.removeProperty('user-select');
   };
 
-  const handleMouseLeave = () => {
-    const currentRef = scrollContainerRef.current;
-    if (currentRef) {
-      isDraggingRef.current = false;
-      currentRef.style.cursor = 'grab';
-      currentRef.style.userSelect = 'auto';
-    }
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+    isDraggingRef.current = false;
+    e.currentTarget.style.cursor = 'grab';
+    e.currentTarget.style.removeProperty('user-select');
   };
 
   const handleCategoryClick = (category: string, e: React.MouseEvent) => {
@@ -94,13 +95,16 @@ export default function Closet() {
     if (!isDraggingRef.current) {
       setFilterCategory(category);
 
-      // 선택한 카테고리를 중앙으로 스크롤
+      // 선택한 카테고리를 중앙으로 스크롤 (Tabs Container)
       const container = scrollContainerRef.current;
       const button = e.currentTarget as HTMLElement;
       if (container && button) {
         const containerWidth = container.offsetWidth;
         const buttonLeft = button.offsetLeft;
         const buttonWidth = button.offsetWidth;
+        // Adjust for container scroll position relative to parent? 
+        // offsetLeft is relative to offsetParent. 
+        // For horizontal scroll centering:
         const scrollPosition = buttonLeft - (containerWidth / 2) + (buttonWidth / 2);
 
         container.scrollTo({
@@ -120,11 +124,14 @@ export default function Closet() {
       <div className="pt-[60px]">
         {/* Category Tabs */}
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-          <div className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide">
+          <div
+            ref={scrollContainerRef}
+            className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide"
+          >
             {categories.map((category) => (
               <button
                 key={category}
-                onClick={() => setFilterCategory(category)}
+                onClick={(e) => handleCategoryClick(category, e)}
                 className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${filterCategory === category
                   ? "bg-[#54738C] text-white"
                   : "bg-gray-100 text-gray-700"
@@ -172,7 +179,7 @@ export default function Closet() {
               {/* Category Sections */}
               {categories.filter((cat) => cat !== "전체").map((category) => {
                 const categoryProducts = filterCategory === "전체"
-                  ? filteredProducts.filter((p) => p.category?.majorCategory === category)
+                  ? filteredProducts.filter((p) => (p.category?.majorCategory || p.category?.subCategory) === category)
                   : filterCategory === category
                     ? filteredProducts
                     : [];
@@ -189,8 +196,7 @@ export default function Closet() {
 
                     {/* Horizontal Scroll Container */}
                     <div
-                      ref={scrollContainerRef}
-                      className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
+                      className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab"
                       onMouseDown={handleMouseDown}
                       onMouseMove={handleMouseMove}
                       onMouseUp={handleMouseUp}

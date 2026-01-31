@@ -67,6 +67,9 @@ public class ClothesAndSalesInfoDetailResponse {
     /** 내 입찰이 최고가인지 확인 */
     private Boolean isHighestBidder;
 
+    /** 본인 옷 여부 */
+    private Boolean isOwner;
+
     @Builder
     public ClothesAndSalesInfoDetailResponse(
             String thumbnail,
@@ -88,7 +91,8 @@ public class ClothesAndSalesInfoDetailResponse {
             Integer bidCount,
             LocalDateTime auctionEndAt,
             Integer isBidding,
-            Boolean isHighestBidder) {
+            Boolean isHighestBidder,
+            Boolean isOwner) {
         this.thumbnail = thumbnail;
         this.images = images;
         this.productName = productName;
@@ -109,5 +113,6 @@ public class ClothesAndSalesInfoDetailResponse {
         this.auctionEndAt = auctionEndAt;
         this.isBidding = isBidding;
         this.isHighestBidder = isHighestBidder;
+        this.isOwner = isOwner;
     }
 }
