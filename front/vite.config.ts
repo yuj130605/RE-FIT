@@ -5,8 +5,9 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, path.resolve(__dirname, 'env'), '')
-  const port = parseInt(env.FRONTEND_SERVER_PORT || '8083')
+  const env = loadEnv(mode, path.resolve(__dirname, '../infra/env'), '')
+  const port = parseInt(env.FRONTEND_SERVER_PORT)
+  const backendBaseUrl = `${env.BACKEND_SERVICE}:${env.BACKEND_SERVER_PORT}`
 
   return {
     plugins: [react(), tailwindcss()],
@@ -27,11 +28,11 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/api': {
-          target: "http://localhost:8081",
+          target: backendBaseUrl,
           changeOrigin: true,
         },
         '/ws': {
-          target: "http://localhost:8081",
+          target: backendBaseUrl,
           ws: true,
           changeOrigin: true,
         },
