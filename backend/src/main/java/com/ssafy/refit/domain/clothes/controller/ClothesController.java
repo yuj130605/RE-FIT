@@ -186,15 +186,16 @@ public class ClothesController {
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(defaultValue = "false") boolean isOwner,
+            @RequestParam(defaultValue = "LATEST") String sort,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
-        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by("createdAt").descending());
+        Pageable pageable = PageRequest.of(page - 1, limit);
 
         PageResponse<ClothesFindAllResponse.ClothesItemResponse> response = clothesService
                 .findAllClothes(
                         keyword, majorCategory, subCategory, styleIds,
-                        minPrice, maxPrice, isOwner, pageable, getUserIdOptional(userId));
+                        minPrice, maxPrice, isOwner, sort, pageable, getUserIdOptional(userId));
 
         return ResponseEntity.ok(response);
     }

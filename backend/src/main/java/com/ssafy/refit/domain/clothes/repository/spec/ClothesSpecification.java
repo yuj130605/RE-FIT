@@ -20,10 +20,10 @@ public class ClothesSpecification {
             Integer minPrice,
             Integer maxPrice,
             boolean myClothes,
-            Integer userId) {
+            Integer userId,
+            String sort) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            query.distinct(true);
 
             // 공개된 옷만 (is_private = 0)
             predicates.add(cb.isFalse(root.get("isPrivate")));
@@ -76,11 +76,11 @@ public class ClothesSpecification {
             }
 
             // 가격 필터: current_bid가 있으면 current_bid , 없으면 price 기준
+            // SalesInfo 없는 옷 : 가격 범위가 있으면 제외, 가격 범위가 없으면 ASC/DESC 모두 맨 뒤에 위치
             if (minPrice != null || maxPrice != null) {
-                // COALESCE(currentBid, price)
-                Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+                Expression<Integer> effectivePrice =
+                        cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
 
-                // 가격 비교하려면 판매정보가 있어야 의미가 있으니 NULL 제거
                 predicates.add(cb.isNotNull(effectivePrice));
 
                 if (minPrice != null) {
@@ -91,11 +91,12 @@ public class ClothesSpecification {
                 }
             }
 
+
             // 내 옷만 보기 (isPrivate = 0)
             if (myClothes) {
                 if (userId == null) {
                     // 호출부에서 userId는 무조건 넘어오게 하는 게 베스트지만,
-                    // 방어적으로 "없으면 결과 0" 처리
+                    // 방어적으로 "없으면 결과 0건" 처리
                     predicates.add(cb.disjunction());
                 } else {
                     predicates.add(cb.equal(root.get("owner").get("userId"), userId));
@@ -103,7 +104,71 @@ public class ClothesSpecification {
             }
 
             // 정렬
-            query.orderBy(cb.desc(root.get("createdAt")));
+            String s = (sort == null || sort.isBlank()) ? "LATEST" : sort;
+
+            // SalesInfo 없는 옷을 뒤로 보내기 위한 key (0 = SalesInfo 있음, 1 = 없음)
+            Expression<Integer> hasSalesInfo = cb.<Integer>selectCase()
+                    .when(cb.isNotNull(salesJoin.get("salesInfoId")), 0)
+                    .otherwise(1);
+
+            switch (s) {
+                case "DEADLINE" -> {
+                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
+                    predicates.add(cb.isNotNull(salesJoin.get("auctionEndAt")));
+
+                    query.orderBy(
+                            cb.asc(salesJoin.get("auctionEndAt")),
+                            cb.desc(root.get("createdAt"))
+                    );
+                }
+
+                case "POPULAR" -> {
+                    // 인기 아이템: wishlist_count 내림차순 (SalesInfo 없어도 포함)
+                    query.orderBy(
+                            cb.desc(root.get("wishlistCount")),
+                            cb.desc(root.get("createdAt"))
+                    );
+                }
+
+                case "PRICE_ASC" -> {
+                    // 가격 기준: currentBid 있으면 currentBid, 없으면 price
+                    Expression<Integer> effectivePrice =
+                            cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+
+                    // effectivePrice가 NULL이면 맨 뒤로 보내기 (NULLS LAST)
+                    Expression<Integer> priceNullLast = cb.<Integer>selectCase()
+                            .when(cb.isNull(effectivePrice), 1)
+                            .otherwise(0);
+
+                    query.orderBy(
+                            cb.asc(priceNullLast),
+                            cb.asc(effectivePrice),
+                            cb.desc(root.get("createdAt"))
+                    );
+                }
+
+                case "PRICE_DESC" -> {
+                    Expression<Integer> effectivePrice =
+                            cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+
+                    Expression<Integer> priceNullLast = cb.<Integer>selectCase()
+                            .when(cb.isNull(effectivePrice), 1)
+                            .otherwise(0);
+
+                    query.orderBy(
+                            cb.asc(priceNullLast),
+                            cb.desc(effectivePrice),
+                            cb.desc(root.get("createdAt"))
+                    );
+                }
+
+                default -> {
+                    // 최신순
+                    query.orderBy(cb.desc(root.get("createdAt")));
+                }
+            }
+
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
