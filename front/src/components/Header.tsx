@@ -19,7 +19,7 @@ interface HeaderProps {
   transparent?: boolean;
   showLogo?: boolean;
   showMenuButton?: boolean;
-  disableMenu?: boolean; // New prop to optionally force-disable menu
+  disableMenu?: boolean;
 }
 
 export default function Header({
