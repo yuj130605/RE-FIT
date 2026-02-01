@@ -121,6 +121,15 @@ def analyze_closet_item(
 ):
     """옷장 아이템 분석 + 유사 무신사 상품 검색 + ChromaDB 저장"""
     try:
+        # [DEBUG] 요청 정보 로깅
+        logger.info("=" * 60)
+        logger.info(f"[DEBUG] /api/v1/closet/analyze 요청 수신")
+        logger.info(f"[DEBUG] clothes_id: {request.clothes_id}")
+        logger.info(f"[DEBUG] image_url: {request.image_url}")
+        logger.info(f"[DEBUG] major_category: {request.major_category}")
+        logger.info(f"[DEBUG] sub_category: {request.sub_category}")
+        logger.info(f"[DEBUG] is_private: {request.is_private}")
+        logger.info("=" * 60)
 
         # Step 1: 이미지 처리 (배경 제거 + 임베딩)
         process_result = pipeline.process_image(request.image_url)
@@ -166,6 +175,18 @@ def analyze_closet_item(
         # 응답에 clothesId 및 chromadb_saved 포함
         search_result["clothesId"] = request.clothes_id
         search_result["chromadbSaved"] = upsert_success
+
+        # [DEBUG] 응답 정보 로깅
+        logger.info("=" * 60)
+        logger.info(f"[DEBUG] /api/v1/closet/analyze 응답 생성")
+        logger.info(f"[DEBUG] clothes_id: {request.clothes_id}")
+        logger.info(f"[DEBUG] chromadb_saved: {upsert_success}")
+        matched_items = search_result.get("matchedMusinsaItems", [])
+        logger.info(f"[DEBUG] matchedMusinsaItems 개수: {len(matched_items)}")
+        for idx, item in enumerate(matched_items):
+            logger.info(f"[DEBUG]   [{idx+1}] musinsaProductId={item.get('musinsaProductId')}, "
+                       f"similarityScore={item.get('similarityScore')}, rank={item.get('rank')}")
+        logger.info("=" * 60)
 
         return search_result
     except HTTPException:
