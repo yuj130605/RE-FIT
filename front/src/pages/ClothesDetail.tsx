@@ -261,24 +261,42 @@ export default function ClothesDetail() {
     setShowAuctionModal(true);
   };
 
-  const handleSubmitAuction = async () => {
-    if (!auctionData.auctionEndAt || !selectedOfferId) {
+  // Accept a purchase request and start auction. Accepts optional auctionEndAt passed from modal.
+  const handleSubmitAuction = async (auctionEndAt?: string) => {
+    const end = auctionEndAt ?? auctionData.auctionEndAt;
+    if (!end || !selectedOfferId) {
       alert("경매 종료일을 입력해주세요");
       return;
     }
 
     try {
-      // Accept as Auction
+      // Normalize provided end value to LocalDateTime (yyyy-MM-ddTHH:mm:ss)
+      let endIso = end;
+      try {
+        const d = new Date(end);
+        if (!isNaN(d.getTime())) {
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, "0");
+          const dd = String(d.getDate()).padStart(2, "0");
+          endIso = `${yyyy}-${mm}-${dd}T23:59:59`;
+        } else {
+          const m = String(end).match(/^(\d{4}-\d{2}-\d{2})/);
+          endIso = m ? `${m[1]}T23:59:59` : String(end);
+        }
+      } catch (e) {
+        endIso = String(end);
+      }
+
+      // Accept as Auction — send only expected field `auctionEndAt`
       await acceptPurchaseRequestAsAuctionApi(selectedOfferId, {
-        auction: true,
-        auctionEndAt: `${auctionData.auctionEndAt}T23:59:59` // Simplification
+        auctionEndAt: endIso,
       });
       alert("경매가 시작되었습니다!");
       setShowAuctionModal(false);
       // Refresh product to show auction status
       window.location.reload();
-    } catch (error) {
-      console.error("Failed to start auction", error);
+    } catch (error: any) {
+      console.error("Failed to start auction", error, error.response?.data ?? error.message);
       alert("경매 시작 실패");
     }
   };
@@ -463,7 +481,7 @@ export default function ClothesDetail() {
           </div>
         )}
 
-        {isOwner && receivedRequests.length > 0 && (
+        {isOwner && !isAuction && receivedRequests.length > 0 && (
           <div className="mt-2">
             <button onClick={() => setShowOffersListModal(true)} className="w-full p-3 bg-[#54738C]/5 rounded-lg flex items-center justify-between">
               <div className="flex items-center gap-2">
