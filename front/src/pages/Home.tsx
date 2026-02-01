@@ -27,13 +27,13 @@ interface StyleWithImage extends StyleOrBodyTypeResponse {
 
 export default function Home() {
     const navigate = useNavigate();
-    const [products, setProducts] = useState<any[]>([]);
+    const [newProducts, setNewProducts] = useState<any[]>([]);
+    const [deadlineProducts, setDeadlineProducts] = useState<any[]>([]);
     const [styleList, setStyleList] = useState<StyleWithImage[]>([]);
     const [currentStylePage, setCurrentStylePage] = useState(0);
-    
+    const [now, setNow] = useState(Date.now()); // For live timer
+
     // Derived values
-    const auctionProducts = products.filter(p => p.is_bidding === 1).slice(0, 6);
-    const newProducts = products.slice(0, 12);
     const totalStylePages = Math.ceil(styleList.length / 5) || 1;
 
     // Refs
@@ -41,21 +41,36 @@ export default function Home() {
     const newItemsRow1Ref = useRef<HTMLDivElement>(null);
     const newItemsRow2Ref = useRef<HTMLDivElement>(null);
 
+    // Live Timer Tick
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setNow(Date.now());
+        }, 1000);
+        return () => clearInterval(interval);
+    }, []);
+
     useEffect(() => {
         let mounted = true;
         (async () => {
             try {
-                // Fetch products
-                const [productsRes, stylesRes] = await Promise.all([
-                    searchPublicClothesApi({ page: 1, limit: 24 }),
+                // Fetch products (Newest & Deadline)
+                const [newProductsRes, deadlineProductsRes, stylesRes] = await Promise.all([
+                    searchPublicClothesApi({ page: 0, limit: 12, sort: "LATEST" }),
+                    searchPublicClothesApi({ page: 0, limit: 10, sort: "DEADLINE" }),
                     getStylesApi()
                 ]);
-                
+
                 if (!mounted) return;
-                
-                const content = productsRes?.content ?? [];
-                setProducts(Array.isArray(content) ? content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })) : []);
-                
+
+                // Process New Products
+                const newContent = newProductsRes?.items ?? [];
+                setNewProducts(Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
+
+                // Process Deadline Products
+                const deadlineContent = deadlineProductsRes?.items ?? [];
+                setDeadlineProducts(Array.isArray(deadlineContent) ? deadlineContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
+
+                // Process Styles
                 setStyleList(stylesRes.map((s: StyleOrBodyTypeResponse) => ({
                     ...s,
                     image: STYLE_IMAGES[s.name] || STYLE_IMAGES["기본"]
@@ -125,7 +140,7 @@ export default function Home() {
         if (!auctionEndAt) return "";
 
         const end = getLocalDate(auctionEndAt).getTime();
-        const now = Date.now();
+        // Use 'now' state to trigger re-renders
         const diff = Math.max(0, Math.floor((end - now) / 1000));
 
         if (diff <= 0) return "마감";
@@ -228,7 +243,7 @@ export default function Home() {
                         </div>
                     </div>
                     <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6">
-                        {auctionProducts.map((product: any) => (
+                        {deadlineProducts.map((product: any) => (
                             <div
                                 key={product.clothesId}
                                 onClick={() => navigate(`/product/${product.clothesId}`)}
