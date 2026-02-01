@@ -4,14 +4,14 @@
 -- 카테고리 필터링: 상의(parent_id=3), 하의(parent_id=2)만 포함
 
 -- 1. 테스터 계정 생성
-INSERT IGNORE INTO users (email, password, nickname, gender, role, created_at) 
-VALUES ('test1@test1', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '최인국 컨설턴트님', 'M', 'ROLE_USER', NOW());
+INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
+VALUES ('test1@test1', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '최인국 컨설턴트님', 'ROLE_USER', NOW());
 
-INSERT IGNORE INTO users (email, password, nickname, gender, role, created_at) 
-VALUES ('test2@test2', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'M', 'ROLE_USER', NOW());
+INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
+VALUES ('test2@test2', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'ROLE_USER', NOW());
 
-INSERT IGNORE INTO users (email, password, nickname, gender, role, created_at) 
-VALUES ('test3@test3', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '전아현 실습코치님', 'F', 'ROLE_USER', NOW());
+INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
+VALUES ('test3@test3', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '전아현 실습코치님', 'ROLE_USER', NOW());
 
 -- 2. 테스터 계정 ID 변수 설정
 SET @test1_id = (SELECT user_id FROM users WHERE email = 'test1@test1');
