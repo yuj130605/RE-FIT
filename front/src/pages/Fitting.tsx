@@ -8,9 +8,6 @@ import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
 import { getWishlistApi } from '@/api/wishlist';
 import type { RootState } from '@/store';
 
-// Mock avatar image
-const AVATAR_IMAGE = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=600&fit=crop';
-
 interface FittedItem {
   position: 'top' | 'bottom' | 'outer' | 'shoes' | 'accessories';
   productId: string;
@@ -108,13 +105,7 @@ export default function Fitting() {
 
         {/* Avatar Display with Fitted Items */}
         <div className="mb-3">
-          <div className="relative bg-[#F4F7F8] rounded-2xl overflow-hidden h-[320px] flex items-center justify-center">
-            {/* Base Avatar */}
-            <img
-              src={AVATAR_IMAGE}
-              alt="Avatar"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
+          <div className="relative bg-gradient-to-b from-[#F4F7F8] to-[#E8EDEF] rounded-2xl overflow-hidden h-[320px] flex items-center justify-center">
 
             {/* Fitted Items Overlay */}
             {getFittedItem('outer') && (
