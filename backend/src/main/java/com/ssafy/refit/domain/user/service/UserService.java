@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Set;
@@ -436,7 +437,7 @@ public class UserService {
      * @param realismLevel 사실성 레벨 (1: 낮음, 2: 중간, 3: 높음)
      */
     @Transactional
-    public void updateAvatar(Integer userId, String tokenUserId, org.springframework.web.multipart.MultipartFile image, Integer realismLevel) {
+    public void updateAvatar(Integer userId, String tokenUserId, MultipartFile image, Float realismLevel) {
         // 권한 검증
         if (!userId.toString().equals(tokenUserId)) {
             throw new IllegalArgumentException("본인의 아바타만 수정할 수 있습니다.");
@@ -444,8 +445,11 @@ public class UserService {
 
         // realismLevel 유효성 검사
         if (realismLevel != null && (realismLevel < 1 || realismLevel > 3)) {
-            throw new IllegalArgumentException("realismLevel은 1, 2, 3 중 하나여야 합니다.");
+            throw new IllegalArgumentException("유사도의 값이 유효하지 않습니다.");
         }
+
+        // 반올림 처리
+        Integer roundedRealismLevel = (realismLevel == null) ? 2 : Math.round(realismLevel);
 
         // 이미지 파일 검증
         if (image == null || image.isEmpty()) {
@@ -453,7 +457,7 @@ public class UserService {
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다.")); // Changed to IllegalArgumentException for consistency
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
         // 프로필 정보 검증 (아바타 생성에 필요한 필수 정보)
         if (user.getGender() == null || user.getHeight() == null
@@ -461,7 +465,7 @@ public class UserService {
             throw new IllegalArgumentException("아바타 생성을 위해 프로필 정보(성별, 키, 몸무게, 체형)가 필요합니다.");
         }
 
-        avatarService.updateAvatarAsync(user, image, realismLevel);
+        avatarService.updateAvatarAsync(user, image, roundedRealismLevel);
     }
 
     /**

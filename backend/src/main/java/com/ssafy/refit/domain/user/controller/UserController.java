@@ -110,7 +110,7 @@ public class UserController {
             @PathVariable Integer userId,
             @AuthenticationPrincipal String tokenUserId,
             @RequestPart("image") MultipartFile image,
-            @RequestParam(value = "realismLevel", required = false, defaultValue = "3") Integer realismLevel) {
+            @RequestParam(value = "realismLevel", required = false, defaultValue = "2") Float realismLevel) {
 
         userService.updateAvatar(userId, tokenUserId, image, realismLevel);
         return ResponseEntity.ok("아바타 생성 요청이 접수되었습니다. 잠시 후 아바타가 업데이트됩니다.");
