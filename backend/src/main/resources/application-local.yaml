@@ -36,7 +36,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: ${DDL_AUTO}
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -72,8 +72,8 @@ logging:
     org.springframework: INFO
 
     # JPA / Hibernate
-    org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql: TRACE
+    org.hibernate.SQL: INFO
+    org.hibernate.type.descriptor.sql: INFO
 
 jwt:
   secret: ${JWT_SECRET}
