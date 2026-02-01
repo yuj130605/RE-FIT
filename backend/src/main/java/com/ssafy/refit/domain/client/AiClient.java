@@ -2,6 +2,8 @@ package com.ssafy.refit.domain.client;
 
 import com.ssafy.refit.domain.client.dto.ClosetAnalyzeRequestDto;
 import com.ssafy.refit.domain.client.dto.ClosetAnalyzeResponseDto;
+import com.ssafy.refit.domain.client.dto.MarketMetadataUpdateRequestDto;
+import com.ssafy.refit.domain.client.dto.MarketMetadataUpdateResponseDto;
 import com.ssafy.refit.domain.client.dto.AiFittingRequestDto;
 import com.ssafy.refit.domain.client.dto.AiFittingResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +49,7 @@ public class AiClient {
 
         return executeWithRetry(
                 "/api/v1/closet/analyze",
+                org.springframework.http.HttpMethod.POST,
                 request,
                 ClosetAnalyzeResponseDto.class,
                 "옷 분석",
@@ -64,6 +67,7 @@ public class AiClient {
     public AiFittingResponseDto simulateFitting(AiFittingRequestDto request) {
         return executeWithRetry(
                 "/api/v1/fitting/simulate",
+                org.springframework.http.HttpMethod.POST,
                 request,
                 AiFittingResponseDto.class,
                 "피팅 시뮬레이션",
@@ -74,7 +78,31 @@ public class AiClient {
     // 공통 재시도 로직
     // ============================================================
 
-    private <REQ, RES> RES executeWithRetry(String uri, REQ request, Class<RES> responseType,
+    // ============================================================
+    // Market Metadata Update API
+    // ============================================================
+
+    /**
+     * AI 서버에 마켓 아이템 메타데이터 수정 요청
+     * 지수 백오프로 최대 3회 재시도
+     */
+    public MarketMetadataUpdateResponseDto updateMarketMetadata(Integer clothesId,
+            MarketMetadataUpdateRequestDto request) {
+        return executeWithRetry(
+                "/api/v1/market/" + clothesId + "/metadata",
+                org.springframework.http.HttpMethod.PATCH,
+                request,
+                MarketMetadataUpdateResponseDto.class,
+                "메타데이터 수정",
+                "clothesId: " + clothesId);
+    }
+
+    // ============================================================
+    // 공통 재시도 로직
+    // ============================================================
+
+    private <REQ, RES> RES executeWithRetry(String uri, org.springframework.http.HttpMethod method, REQ request,
+            Class<RES> responseType,
             String operationName, String logContext) {
 
         int attempt = 0;
@@ -85,7 +113,7 @@ public class AiClient {
                 attempt++;
                 log.info("{} 요청 시도 {}/{} - {}", operationName, attempt, maxRetries, logContext);
 
-                RES response = aiWebClient.post()
+                RES response = aiWebClient.method(method)
                         .uri(uri)
                         .contentType(MediaType.APPLICATION_JSON)
                         .bodyValue(request)
