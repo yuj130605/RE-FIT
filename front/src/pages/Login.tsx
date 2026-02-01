@@ -197,13 +197,13 @@ export default function Login() {
           </button>
         </div>
 
-        {/* Dev Skip Button */}
+        {/* Home Button */}
         <div className="text-center mt-4">
           <button
             onClick={() => navigate("/home")}
             className="text-sm text-gray-400 hover:text-gray-600 underline"
           >
-            개발 전용 건너뛰기
+            홈으로
           </button>
         </div>
 
