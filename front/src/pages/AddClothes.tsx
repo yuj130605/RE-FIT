@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ChevronLeft, Plus, X } from "lucide-react";
 import { getCategoriesApi, getStylesApi } from "@/api/metadata";
-import { registClothesApi, createSalesInfoApi } from "@/api/clothes";
+import { registClothesApi } from "@/api/clothes";
 import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
 import DatePicker from "@/components/DatePicker";
 
@@ -138,8 +138,8 @@ export default function AddClothes() {
 
     setIsSubmitting(true);
     try {
-      // 1. 옷 등록
-      const clothesResponse = await registClothesApi({
+      // 1. 옷 등록 (판매 정보 포함)
+      await registClothesApi({
         request: [{
           categoryId: targetCategoryId,
           productName: name.trim() || undefined,
@@ -147,17 +147,12 @@ export default function AddClothes() {
           purchasedAt: purchaseDate || undefined,
           styleId: styleIds.length > 0 ? styleIds : undefined,
           size: size || undefined,
+          price: salePrice ? Number(salePrice.replace(/,/g, '')) : undefined,
+          description: description.trim() || undefined,
           isPrivate: isPrivate,
           image: image!,
         }]
       });
-
-      // 2. 판매 정보가 있으면 판매 정보 등록
-      if (salePrice || description) {
-        // TODO: clothesId를 받아야 함 - 백엔드 응답 확인 필요
-        // 임시로 스킵하거나, 백엔드에서 clothesId를 반환하도록 수정 필요
-        console.log("판매 정보 등록 필요:", { salePrice, description });
-      }
 
       alert("옷장에 등록되었습니다.");
       navigate("/closet");

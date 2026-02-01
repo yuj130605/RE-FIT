@@ -26,23 +26,29 @@ export const registClothesApi = async (
     formData.append(`request[${index}].categoryId`, String(item.categoryId));
     if (item.productName)
       formData.append(`request[${index}].productName`, item.productName);
-    if (item.purchasedPrice)
+    if (item.purchasedPrice !== undefined && item.purchasedPrice !== null)
       formData.append(`request[${index}].purchasedPrice`, String(item.purchasedPrice));
     if (item.purchasedAt)
       formData.append(`request[${index}].purchasedAt`, item.purchasedAt);
     if (item.size)
       formData.append(`request[${index}].size`, item.size);
     if (item.isPrivate !== undefined)
-      formData.append(`request[${index}].isPrivate`, String(item.isPrivate));
+      formData.append(`request[${index}].isPrivate`, item.isPrivate ? "true" : "false");
+    
     if (item.styleId && item.styleId.length > 0) {
-      item.styleId.forEach(sid => formData.append(`request[${index}].styleId`, String(sid)));
+      item.styleId.forEach((sid, sIndex) => {
+        formData.append(`request[${index}].styleId[${sIndex}]`, String(sid));
+      });
     }
-    formData.append(`request[${index}].image`, item.image);
+    if (item.price !== undefined && item.price !== null)
+      formData.append(`request[${index}].price`, String(item.price));
+    if (item.description)
+      formData.append(`request[${index}].description`, item.description);
+    
+    formData.append(`request[${index}].image`, item.image, item.image.name);
   });
 
-  await api.post("/clothes", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  await api.post("/clothes", formData);
 };
 
 /**
