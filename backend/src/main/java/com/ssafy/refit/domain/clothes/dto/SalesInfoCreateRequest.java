@@ -4,10 +4,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
-import jakarta.validation.constraints.Future;
-
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SalesInfoCreateRequest {

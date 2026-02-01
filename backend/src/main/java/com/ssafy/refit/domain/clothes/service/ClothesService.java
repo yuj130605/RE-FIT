@@ -302,11 +302,13 @@ public class ClothesService {
                         Integer maxPrice,
                         boolean myClothes,
                         String sort,
+                        String priceBasis,
+                        String priceOrder,
                         Pageable pageable,
                         Integer userId) {
                 Specification<Clothes> spec = ClothesSpecification.searchPublicClothes(
                                 keyword, majorCategory, subCategory, styleIds,
-                                minPrice, maxPrice, myClothes, userId, sort);
+                                minPrice, maxPrice, myClothes, userId, sort, priceBasis, priceOrder);
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
 
