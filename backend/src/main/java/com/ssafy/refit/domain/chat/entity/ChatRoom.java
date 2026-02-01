@@ -97,10 +97,15 @@ public class ChatRoom {
     public void rejoin(Integer userId) {
         if (leaveStatus == 0) return;
 
-        if (user1.getUserId().equals(userId) && leaveStatus == 1) {
-            leaveStatus = 0;
-        } else if (user2.getUserId().equals(userId) && leaveStatus == 2) {
-            leaveStatus = 0;
+        // User1이 재입장
+        if (user1.getUserId().equals(userId)) {
+            if (leaveStatus == 1) leaveStatus = 0;
+            if (leaveStatus == 3) leaveStatus = 2; // User2만 나간 상태로 변경
+        }
+        // User2가 재입장
+        else if (user2.getUserId().equals(userId)) {
+            if (leaveStatus == 2) leaveStatus = 0;
+            if (leaveStatus == 3) leaveStatus = 1; // User1만 나간 상태로 변경
         }
     }
 }

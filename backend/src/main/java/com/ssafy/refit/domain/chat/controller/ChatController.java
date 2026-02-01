@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.chat.controller;
 import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
 import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.request.ChatRoomCreateRequest;
+import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomCreateResponse;
 import com.ssafy.refit.domain.chat.dto.response.ChatRoomResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
@@ -69,6 +70,23 @@ public class ChatController {
         Integer uid = Integer.valueOf(userId);
         return ResponseEntity.ok(
                 chatRoomService.enterChatRoom(uid, roomId)
+        );
+    }
+
+    /**
+     * 채팅 기록 조회 (무한 스크롤)
+     * GET /api/chats/{roomId}/messages?lastId={messageId}&limit={limit}
+     */
+    @GetMapping("/{roomId}/messages")
+    public ResponseEntity<List<ChatMessageResponse>> getChatMessages(
+            @PathVariable Integer roomId,
+            @RequestParam(required = false) Long lastId, // 마지막으로 조회된 메시지 ID (Cursor)
+            @RequestParam(defaultValue = "50") int limit,
+            @AuthenticationPrincipal String userId) {
+
+        Integer uid = Integer.valueOf(userId);
+        return ResponseEntity.ok(
+                chatMessageService.getMessages(uid, roomId, lastId, limit)
         );
     }
 
