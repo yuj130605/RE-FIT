@@ -5,9 +5,7 @@ import BottomNav from "@/components/BottomNav";
 import Header from "@/components/Header";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getWishlistApi, removeWishlistApi } from "@/api/wishlist";
-import { getCategoriesApi } from "@/api/metadata";
 import type { WishlistItemResponse } from "@/types/wishlist";
-import type { CategoryResponse } from "@/types/metadata";
 
 // 카테고리별 비율
 const categoryAspectRatios: Record<string, string> = {
@@ -26,7 +24,6 @@ const categoryAspectRatios: Record<string, string> = {
 export default function Wishlist() {
   const navigate = useNavigate();
   const [wishlistItems, setWishlistItems] = useState<WishlistItemResponse[]>([]);
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -36,14 +33,12 @@ export default function Wishlist() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [wishlistRes, categoriesRes] = await Promise.all([
-        getWishlistApi({ page: 1, size: 20 }),
-        getCategoriesApi(),
-      ]);
-      const wishlistContent = wishlistRes?.content ?? [];
+      const wishlistRes = await getWishlistApi({ page: 1, size: 20 });
+      console.log("Wishlist API Response:", wishlistRes);
+      const wishlistContent = wishlistRes?.items ?? [];
+      console.log("Wishlist Items:", wishlistContent);
       setWishlistItems(Array.isArray(wishlistContent) ? wishlistContent : []);
-      setCategories(categoriesRes ?? []);
-      console.log("Fetched categories:", categoriesRes);
+
     } catch (error) {
       console.error("Failed to fetch data:", error);
     } finally {
@@ -76,7 +71,7 @@ export default function Wishlist() {
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       {/* Header */}
-      <Header title="관심상품" showLogo={false} />
+      <Header title="관심상품" showLogo={false} showBackButton={true} />
 
       {/* Main Content */}
       <div className="pt-[60px]">
@@ -115,16 +110,6 @@ export default function Wishlist() {
                       >
                         <Heart className="w-4 h-4 text-[#F57F7A] fill-[#F57F7A]" />
                       </button>
-                    </div>
-
-                    {/* Product Info */}
-                    <div className="mt-2">
-                      <p className="text-sm font-bold text-[#11181c] truncate">
-                        {item.name}
-                      </p>
-                      <p className="text-base font-bold text-[#54738C] mt-0.5">
-                        {item.price > 0 ? `₩${item.price.toLocaleString()}` : "제안가"}
-                      </p>
                     </div>
                   </div>
                 );

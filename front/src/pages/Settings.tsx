@@ -35,7 +35,6 @@ export default function Settings() {
       <Header 
         title="설정" 
         showBackButton={true} 
-        onBack={() => navigate("/")} 
         showLogo={false}
       />
 
