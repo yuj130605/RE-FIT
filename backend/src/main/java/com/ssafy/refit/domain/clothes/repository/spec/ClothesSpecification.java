@@ -22,7 +22,9 @@ public class ClothesSpecification {
             Integer maxPrice,
             boolean myClothes,
             Integer userId,
-            String sort) {
+            String sort,
+            String priceBasis,
+            String priceOrder) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -76,21 +78,6 @@ public class ClothesSpecification {
                 }
             }
 
-            // 가격 필터: current_bid가 있으면 current_bid , 없으면 price 기준
-            // SalesInfo 없는 옷 : 가격 범위가 있으면 제외, 가격 범위가 없으면 ASC/DESC 모두 맨 뒤에 위치
-            if (minPrice != null || maxPrice != null) {
-                Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
-
-                predicates.add(cb.isNotNull(effectivePrice));
-
-                if (minPrice != null) {
-                    predicates.add(cb.greaterThanOrEqualTo(effectivePrice, minPrice));
-                }
-                if (maxPrice != null) {
-                    predicates.add(cb.lessThanOrEqualTo(effectivePrice, maxPrice));
-                }
-            }
-
             // 내 옷만 보기 (isPrivate = 0)
             if (myClothes) {
                 if (userId == null) {
@@ -102,11 +89,57 @@ public class ClothesSpecification {
                 }
             }
 
-            // 정렬
+            // --- 가격 기준/정렬 UX 로직 시작 ---
+
+            // 가격 모드 활성화 여부 및 유효 기준(Basis)/순서(Order) 결정
+            // priceBasis, priceOrder, minPrice, maxPrice 중 하나라도 존재하면 "가격 모드"로 동작
+            boolean isPriceMode = (StringUtils.hasText(priceBasis) || StringUtils.hasText(priceOrder)
+                    || minPrice != null || maxPrice != null);
+
+            // Defaulting Rule:
+            // - Basis 미지정 -> "PRICE"
+            // - Order 미지정 -> "ASC"
+            String effectiveBasis = (StringUtils.hasText(priceBasis) && "BID".equalsIgnoreCase(priceBasis)) ? "BID"
+                    : "PRICE";
+            String effectiveOrder = (StringUtils.hasText(priceOrder) && "DESC".equalsIgnoreCase(priceOrder)) ? "DESC"
+                    : "ASC";
+
+            // 가격 필터 적용 (Price Mode 일 때만)
+            // min, max가 없더라도 "Basis에 해당하는 값이 IS NOT NULL"이어야 함이 전제
+            if (isPriceMode) {
+                if ("BID".equals(effectiveBasis)) {
+                    // BID 기준: currentBid 존재 + 경매 진행중(isBidding=true)
+                    Expression<Integer> currentBid = salesJoin.get("currentBid");
+                    predicates.add(cb.isNotNull(currentBid));
+                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
+
+                    if (minPrice != null) {
+                        predicates.add(cb.greaterThanOrEqualTo(currentBid, minPrice));
+                    }
+                    if (maxPrice != null) {
+                        predicates.add(cb.lessThanOrEqualTo(currentBid, maxPrice));
+                    }
+                } else {
+                    // PRICE 기준 (기본): price 존재
+                    Expression<Integer> price = salesJoin.get("price");
+                    predicates.add(cb.isNotNull(price));
+
+                    if (minPrice != null) {
+                        predicates.add(cb.greaterThanOrEqualTo(price, minPrice));
+                    }
+                    if (maxPrice != null) {
+                        predicates.add(cb.lessThanOrEqualTo(price, maxPrice));
+                    }
+                }
+            }
+
+            // 정렬 적용
             String s = (sort == null || sort.isBlank()) ? "LATEST" : sort;
 
             switch (s) {
                 case "DEADLINE" -> {
+                    // 마감임박순
+                    // (단, DEADLINE은 경매 관련이므로 isBidding 체크는 필수)
                     predicates.add(cb.isTrue(salesJoin.get("isBidding")));
                     predicates.add(cb.isNotNull(salesJoin.get("auctionEndAt")));
 
@@ -119,53 +152,33 @@ public class ClothesSpecification {
                 }
 
                 case "POPULAR" -> {
-                    // 인기 아이템: wishlist_count 내림차순 (SalesInfo 없어도 포함)
+                    // 인기 아이템: wishlist_count 내림차순
                     query.orderBy(
                             cb.desc(root.get("wishlistCount")),
                             cb.desc(root.get("createdAt")));
                 }
 
-                case "BID_PRICE_DESC" -> {
-                    // 현재 입찰가 높은 순: 입찰가(currentBid)가 있고 + 경매 진행 중(isBidding=true)인 상품만 조회
-                    predicates.add(cb.isNotNull(salesJoin.get("currentBid")));
-                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
-
-                    query.orderBy(
-                            cb.desc(salesJoin.get("currentBid")),
-                            cb.desc(root.get("createdAt")));
-                }
-
-                case "BID_PRICE_ASC" -> {
-                    // 현재 입찰가 낮은 순: 입찰가(currentBid)가 있고 + 경매 진행 중(isBidding=true)인 상품만 조회
-                    predicates.add(cb.isNotNull(salesJoin.get("currentBid")));
-                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
-
-                    query.orderBy(
-                            cb.asc(salesJoin.get("currentBid")),
-                            cb.desc(root.get("createdAt")));
-                }
-
-                case "SALE_PRICE_DESC" -> {
-                    // 판매 희망가 높은 순: 판매가(price)가 있는 상품만 조회
-                    predicates.add(cb.isNotNull(salesJoin.get("price")));
-
-                    query.orderBy(
-                            cb.desc(salesJoin.get("price")),
-                            cb.desc(root.get("createdAt")));
-                }
-
-                case "SALE_PRICE_ASC" -> {
-                    // 판매 희망가 낮은 순: 판매가(price)가 있는 상품만 조회
-                    predicates.add(cb.isNotNull(salesJoin.get("price")));
-
-                    query.orderBy(
-                            cb.asc(salesJoin.get("price")),
-                            cb.desc(root.get("createdAt")));
-                }
-
                 default -> {
-                    // 최신순
-                    query.orderBy(cb.desc(root.get("createdAt")));
+                    // LATEST (기본값) 이거나 그 외
+                    if (isPriceMode) {
+                        // 가격 모드 활성화 시 -> 가격 정렬 우선
+                        Expression<Integer> sortExpression = "BID".equals(effectiveBasis)
+                                ? salesJoin.get("currentBid")
+                                : salesJoin.get("price");
+
+                        if ("DESC".equals(effectiveOrder)) {
+                            query.orderBy(
+                                    cb.desc(sortExpression),
+                                    cb.desc(root.get("createdAt")));
+                        } else {
+                            query.orderBy(
+                                    cb.asc(sortExpression),
+                                    cb.desc(root.get("createdAt")));
+                        }
+                    } else {
+                        // 가격 모드 비활성 -> 최신순
+                        query.orderBy(cb.desc(root.get("createdAt")));
+                    }
                 }
             }
 

@@ -170,8 +170,9 @@ public class ClothesController {
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
      * @param isOwner       내 게시물 여부
-     * @param sort          정렬 기준 (LATEST, DEADLINE, POPULAR, BID_PRICE_DESC,
-     *                      BID_PRICE_ASC, SALE_PRICE_DESC, SALE_PRICE_ASC)
+     * @param sort          정렬 기준 (LATEST, DEADLINE, POPULAR)
+     * @param priceBasis    가격 기준 (PRICE, BID)
+     * @param priceOrder    가격 정렬 (ASC, DESC)
      * @param page          페이지 번호 (1부터 시작)
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)
@@ -186,7 +187,9 @@ public class ClothesController {
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(defaultValue = "false") boolean isOwner,
-            @Parameter(description = "정렬 기준: LATEST(최신순), DEADLINE(마감임박순), POPULAR(인기순), BID_PRICE_DESC(입찰가높은순), BID_PRICE_ASC(입찰가낮은순), SALE_PRICE_DESC(판매가높은순), SALE_PRICE_ASC(판매가낮은순)") @RequestParam(defaultValue = "LATEST") String sort,
+            @Parameter(description = "정렬 기준: LATEST(최신순), DEADLINE(마감임박순), POPULAR(인기순)") @RequestParam(defaultValue = "LATEST") String sort,
+            @Parameter(description = "가격 기준: PRICE(판매가), BID(입찰가) - 미지정 시 PRICE") @RequestParam(required = false) String priceBasis,
+            @Parameter(description = "가격 정렬: ASC(낮은순), DESC(높은순) - 미지정 시 ASC") @RequestParam(required = false) String priceOrder,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
@@ -195,7 +198,7 @@ public class ClothesController {
         PageResponse<ClothesFindAllResponse.ClothesItemResponse> response = clothesService
                 .findAllClothes(
                         keyword, majorCategory, subCategory, styleIds,
-                        minPrice, maxPrice, isOwner, sort, pageable, getUserIdOptional(userId));
+                        minPrice, maxPrice, isOwner, sort, priceBasis, priceOrder, pageable, getUserIdOptional(userId));
 
         return ResponseEntity.ok(response);
     }
