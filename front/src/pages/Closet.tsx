@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
-import { Plus, MessageCircle } from "lucide-react";
+import { Plus, MessageCircle, RefreshCcw, ChevronRight, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi } from "@/api/clothes";
+import { getCategoriesApi } from "@/api/metadata";
 import type { MyClothes } from "@/types/clothes";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
@@ -13,68 +14,159 @@ export default function Closet() {
   const [products, setProducts] = useState<MyClothes.Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState<string>("전체");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
 
-  // Redux에서 userId 가져오기
+  // Redux
   const userId = useSelector((state: RootState) => state.auth.userId);
 
-  // Categories are derived from fetched items. Client-side filtering by majorCategory string.
+  // Categories & Pagination
+  const [allCategories, setAllCategories] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>(["전체"]);
+  
+  // Per-category pagination state for "All" view
+  const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
+  const [categoryHasMore, setCategoryHasMore] = useState<Record<string, boolean>>({});
+  const [isFetchingMore, setIsFetchingMore] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    // userId가 있을 때만 요청
-    if (userId) {
+    const fetchCategories = async () => {
+      try {
+        const data = await getCategoriesApi();
+        setAllCategories(data);
+        const mainNames = data.map((c: any) => c.name);
+        setCategories(["전체", ...mainNames]);
+        
+        // Initialize pagination states
+        const initialPages: Record<string, number> = {};
+        const initialHasMore: Record<string, boolean> = {};
+        mainNames.forEach(name => {
+          initialPages[name] = 0;
+          initialHasMore[name] = true;
+        });
+        setCategoryPages(initialPages);
+        setCategoryHasMore(initialHasMore);
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    if (userId && allCategories.length > 0) {
       fetchMyClothes();
     }
-  }, [filterCategory, userId]);
+  }, [filterCategory, userId, allCategories]);
 
+  // Initial fetch or tab switch
   const fetchMyClothes = async () => {
-    if (!userId) return;
+    if (!userId || allCategories.length === 0) return;
 
     setIsLoading(true);
     try {
-      // fetch user's clothes (paginated). request larger size to get many items for closet view
-      const res = await getMyClothesApi(userId, { page: 0, size: 100 });
-      const items = res.items ?? [];
+      if (filterCategory === "전체") {
+        const fetchPromises = allCategories.map(async (cat: any) => {
+          const ids = [cat.id];
+          if (cat.children) cat.children.forEach((child: any) => ids.push(child.id));
+          
+          const res = await getMyClothesApi(userId, { category: ids, page: 0, size: 20 });
+          const items = res.items || [];
+          
+          setCategoryHasMore(prev => ({ ...prev, [cat.name]: items.length === 20 }));
+          setCategoryPages(prev => ({ ...prev, [cat.name]: 0 }));
+          return items;
+        });
 
-      // derive categories from items
-      const majors = Array.from(new Set(items.map((it) => it.category?.majorCategory || it.category?.subCategory).filter(Boolean))) as string[];
-      setCategories(["전체", ...majors]);
-
-      // client-side filter by major/sub category string
-      const filtered = filterCategory === "전체" ? items : items.filter((it) => (it.category?.majorCategory || it.category?.subCategory) === filterCategory);
-      setProducts(filtered);
+        const results = await Promise.all(fetchPromises);
+        setProducts(results.flat());
+      } else {
+        const target = allCategories.find((c: any) => c.name === filterCategory);
+        if (target) {
+          const ids = [target.id];
+          if (target.children) target.children.forEach((child: any) => ids.push(child.id));
+          const res = await getMyClothesApi(userId, { category: ids, page: 0, size: 200 });
+          setProducts(res.items || []);
+        }
+      }
     } catch (error) {
       console.error("Failed to fetch clothes:", error);
-      // fallback: empty list
       setProducts([]);
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Lazy Load more for a specific category in "All" view
+  const loadMoreForCategory = async (categoryName: string) => {
+    if (!userId || isFetchingMore[categoryName] || !categoryHasMore[categoryName]) return;
+
+    const targetCategory = allCategories.find(c => c.name === categoryName);
+    if (!targetCategory) return;
+
+    setIsFetchingMore(prev => ({ ...prev, [categoryName]: true }));
+    try {
+      const nextPage = (categoryPages[categoryName] || 0) + 1;
+      const ids = [targetCategory.id];
+      if (targetCategory.children) targetCategory.children.forEach((child: any) => ids.push(child.id));
+
+      const res = await getMyClothesApi(userId, { 
+        category: ids, 
+        page: nextPage, 
+        size: 20 
+      });
+
+      const newItems = res.items || [];
+      if (newItems.length > 0) {
+        setProducts(prev => {
+          // Avoid duplicates
+          const existingIds = new Set(prev.map(p => p.clothesId));
+          const uniqueNewItems = newItems.filter(p => !existingIds.has(p.clothesId));
+          return [...prev, ...uniqueNewItems];
+        });
+        setCategoryPages(prev => ({ ...prev, [categoryName]: nextPage }));
+      }
+      setCategoryHasMore(prev => ({ ...prev, [categoryName]: newItems.length === 20 }));
+    } catch (error) {
+      console.error(`Failed to fetch more for ${categoryName}:`, error);
+    } finally {
+      setIsFetchingMore(prev => ({ ...prev, [categoryName]: false }));
+    }
+  };
+
+  const handleHorizontalScroll = (e: React.UIEvent<HTMLDivElement>, categoryName: string) => {
+    if (filterCategory !== "전체") return;
+    
+    const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget;
+    // Reach end (50px threshold)
+    if (scrollLeft + clientWidth >= scrollWidth - 50) {
+      loadMoreForCategory(categoryName);
+    }
+  };
 
   const filteredProducts = products.filter((p) => (p.productName ?? "").toLowerCase().includes(searchQuery.toLowerCase()));
 
+  // Interaction handlers
+  const dragDistanceRef = useRef(0);
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     const slider = e.currentTarget;
     isDraggingRef.current = true;
     startXRef.current = e.pageX - slider.offsetLeft;
     scrollLeftRef.current = slider.scrollLeft;
+    dragDistanceRef.current = 0;
     slider.style.cursor = 'grabbing';
     slider.style.userSelect = 'none';
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     if (!isDraggingRef.current) return;
-    e.preventDefault();
     const slider = e.currentTarget;
     const x = e.pageX - slider.offsetLeft;
-    const walk = (x - startXRef.current) * 2; // 스크롤 속도
+    const walk = (x - startXRef.current) * 2;
+    dragDistanceRef.current = Math.abs(x - startXRef.current);
     slider.scrollLeft = scrollLeftRef.current - walk;
   };
 
@@ -90,42 +182,79 @@ export default function Closet() {
     e.currentTarget.style.removeProperty('user-select');
   };
 
-  const handleCategoryClick = (category: string, e: React.MouseEvent) => {
-    // 드래그 중이 아닐 때만 카테고리 변경
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+      e.currentTarget.scrollLeft += e.deltaY;
+    }
+  };
+
+  const handleCategoryClick = (category: string, e?: React.MouseEvent) => {
     if (!isDraggingRef.current) {
       setFilterCategory(category);
-
-      // 선택한 카테고리를 중앙으로 스크롤 (Tabs Container)
-      const container = scrollContainerRef.current;
-      const button = e.currentTarget as HTMLElement;
-      if (container && button) {
-        const containerWidth = container.offsetWidth;
-        const buttonLeft = button.offsetLeft;
-        const buttonWidth = button.offsetWidth;
-        // Adjust for container scroll position relative to parent? 
-        // offsetLeft is relative to offsetParent. 
-        // For horizontal scroll centering:
-        const scrollPosition = buttonLeft - (containerWidth / 2) + (buttonWidth / 2);
-
-        container.scrollTo({
-          left: scrollPosition,
-          behavior: 'smooth'
-        });
+      if (e) {
+        const container = scrollContainerRef.current;
+        const button = e.currentTarget as HTMLElement;
+        if (container && button) {
+          const containerWidth = container.offsetWidth;
+          const buttonLeft = button.offsetLeft;
+          const buttonWidth = button.offsetWidth;
+          const scrollPosition = buttonLeft - (containerWidth / 2) + (buttonWidth / 2);
+          container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+        }
       }
     }
   };
 
+  // Pull to Refresh
+  const [startY, setStartY] = useState(0);
+  const [pullOffset, setPullOffset] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (window.scrollY === 0) setStartY(e.touches[0].pageY);
+  };
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (startY) {
+      const currentY = e.touches[0].pageY;
+      const offset = currentY - startY;
+      if (offset > 0 && window.scrollY === 0) setPullOffset(Math.min(offset * 0.5, 80));
+    }
+  };
+  const handleTouchEnd = () => {
+    if (pullOffset > 60) onRefresh();
+    setPullOffset(0);
+    setStartY(0);
+  };
+
+  const onRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchMyClothes();
+    setTimeout(() => setIsRefreshing(false), 500);
+  };
+
   return (
-    <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
-      {/* Header */}
+    <div 
+      className="min-h-screen bg-white max-w-md mx-auto pb-20 relative"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
+      <div 
+        className="absolute top-0 left-0 right-0 flex justify-center items-center overflow-hidden transition-all duration-200 pointer-events-none"
+        style={{ height: `${pullOffset}px`, opacity: pullOffset / 80 }}
+      >
+        <div className={`p-2 bg-white rounded-full shadow-md ${isRefreshing ? 'animate-spin' : ''}`}>
+          <RefreshCcw size={20} className="text-[#54738C]" />
+        </div>
+      </div>
+
       <Header title="RE:FIT" showLogo={true} />
 
-      {/* Main Content */}
       <div className="pt-[60px]">
-        {/* Category Tabs */}
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
           <div
             ref={scrollContainerRef}
+            onWheel={handleWheel}
             className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide"
           >
             {categories.map((category) => (
@@ -141,62 +270,52 @@ export default function Closet() {
               </button>
             ))}
           </div>
-
-          {/* Add Button */}
           <button
             onClick={() => navigate("/add-clothes")}
             className="flex-shrink-0 h-10 px-4 bg-[#54738C] rounded-lg flex items-center justify-center gap-2 text-white hover:bg-[#54738C]/90 transition-colors"
           >
             <Plus size={20} />
-            <span className="text-sm font-medium">옷 추가</span>
           </button>
         </div>
 
-        {/* Products Grid */}
         <div className="px-4 py-4">
-          {isLoading ? (
+          {isLoading && !isRefreshing ? (
             <div className="flex items-center justify-center py-20">
-              <div className="text-center">
-                <div className="w-12 h-12 border-4 border-[#54738C] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                <p className="text-gray-500">옷장을 불러오는 중...</p>
-              </div>
+              <div className="w-12 h-12 border-4 border-[#54738C] border-t-transparent rounded-full animate-spin" />
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <div className="w-20 h-20 bg-[#F4F7F8] rounded-full flex items-center justify-center mb-4">
-                <Plus className="w-10 h-10 text-gray-400" />
-              </div>
-              <p className="text-gray-500 text-sm mb-6">등록된 옷이 없습니다</p>
-              <button
-                onClick={() => navigate("/add-clothes")}
-                className="px-6 py-3 bg-[#54738C] text-white rounded-lg text-sm font-medium hover:bg-[#54738C]/90 transition-colors"
-              >
-                첫 옷 등록하기
-              </button>
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <p className="text-gray-500 text-sm mb-4">등록된 옷이 없습니다</p>
+              <button onClick={() => navigate("/add-clothes")} className="px-6 py-3 bg-[#54738C] text-white rounded-lg text-sm">등록하기</button>
             </div>
           ) : (
-            <div className="space-y-4">
-              {/* Category Sections */}
+            <div className="space-y-8">
               {categories.filter((cat) => cat !== "전체").map((category) => {
                 const categoryProducts = filterCategory === "전체"
                   ? filteredProducts.filter((p) => (p.category?.majorCategory || p.category?.subCategory) === category)
-                  : filterCategory === category
-                    ? filteredProducts
-                    : [];
+                  : filterCategory === category ? filteredProducts : [];
 
                 if (categoryProducts.length === 0) return null;
 
                 return (
-                  <div key={category} className="relative group mb-6">
-                    {/* Category Header */}
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-[15px] font-semibold text-[#11181c]">{category}</h3>
-                      <span className="text-xs text-gray-500">{categoryProducts.length}개</span>
+                  <div key={category} className="relative group">
+                    <div 
+                      className="flex items-center justify-between mb-3 px-1 cursor-pointer"
+                      onClick={() => handleCategoryClick(category)}
+                    >
+                      <div className="flex items-center gap-1">
+                        <h3 className="text-[15px] font-semibold">{category}</h3>
+                        <ChevronRight size={16} className="text-gray-400" />
+                      </div>
+                      {filterCategory === "전체" && (
+                        <span className="text-[11px] text-gray-400">옆으로 드래그하여 더보기</span>
+                      )}
                     </div>
 
-                    {/* Horizontal Scroll Container */}
                     <div
-                      className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab"
+                      onWheel={handleWheel}
+                      onScroll={(e) => handleHorizontalScroll(e, category)}
+                      className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing"
                       onMouseDown={handleMouseDown}
                       onMouseMove={handleMouseMove}
                       onMouseUp={handleMouseUp}
@@ -205,16 +324,23 @@ export default function Closet() {
                       {categoryProducts.map((product) => (
                         <div
                           key={product.clothesId}
-                          onClick={() => navigate(`/product/${product.clothesId}`)}
-                          className="flex-shrink-0 w-[120px] h-[120px] bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer"
+                          onClick={() => { if (dragDistanceRef.current < 5) navigate(`/product/${product.clothesId}`); }}
+                          className="flex-shrink-0 w-[120px] h-[120px] bg-gray-50 rounded-xl overflow-hidden shadow-sm"
                         >
-                          <img
-                            src={product.imageUrl}
-                            alt={product.productName}
-                            className="w-full h-full object-cover"
-                          />
+                          <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
                         </div>
                       ))}
+                      
+                      {/* Loading more indicator inside the list */}
+                      {filterCategory === "전체" && categoryHasMore[category] && (
+                        <div className="flex-shrink-0 w-[120px] h-[120px] flex items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-100">
+                          {isFetchingMore[category] ? (
+                            <Loader2 className="w-6 h-6 text-[#54738C] animate-spin" />
+                          ) : (
+                            <span className="text-[10px] text-gray-400 text-center px-2">당겨서 더 보기</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -223,15 +349,13 @@ export default function Closet() {
           )}
         </div>
 
-        {/* Floating Chat Button */}
         <button
           onClick={() => navigate("/chat")}
-          className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#54738C]/90 transition-colors z-50"
+          className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center z-50"
         >
           <MessageCircle className="w-6 h-6 text-white" />
         </button>
 
-        {/* Bottom Navigation */}
         <BottomNav currentPage="closet" />
       </div>
     </div>
