@@ -38,7 +38,7 @@ export default function Closet() {
     setIsLoading(true);
     try {
       // fetch user's clothes (paginated). request larger size to get many items for closet view
-      const res = await getMyClothesApi(userId, { page: 1, size: 100 });
+      const res = await getMyClothesApi(userId, { page: 0, size: 100 });
       const items = res.items ?? [];
 
       // derive categories from items
