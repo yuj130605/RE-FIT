@@ -105,11 +105,6 @@ public class ClothesSpecification {
             // 정렬
             String s = (sort == null || sort.isBlank()) ? "LATEST" : sort;
 
-            // SalesInfo 없는 옷을 뒤로 보내기 위한 key (0 = SalesInfo 있음, 1 = 없음)
-            Expression<Integer> hasSalesInfo = cb.<Integer>selectCase()
-                    .when(cb.isNotNull(salesJoin.get("salesInfoId")), 0)
-                    .otherwise(1);
-
             switch (s) {
                 case "DEADLINE" -> {
                     predicates.add(cb.isTrue(salesJoin.get("isBidding")));
@@ -130,33 +125,41 @@ public class ClothesSpecification {
                             cb.desc(root.get("createdAt")));
                 }
 
-                case "PRICE_ASC" -> {
-                    // 가격 기준: currentBid 있으면 currentBid, 없으면 price
-                    Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"),
-                            salesJoin.get("price"));
-
-                    // effectivePrice가 NULL이면 맨 뒤로 보내기 (NULLS LAST)
-                    Expression<Integer> priceNullLast = cb.<Integer>selectCase()
-                            .when(cb.isNull(effectivePrice), 1)
-                            .otherwise(0);
+                case "BID_PRICE_DESC" -> {
+                    // 현재 입찰가 높은 순: 입찰가(currentBid)가 있고 + 경매 진행 중(isBidding=true)인 상품만 조회
+                    predicates.add(cb.isNotNull(salesJoin.get("currentBid")));
+                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
 
                     query.orderBy(
-                            cb.asc(priceNullLast),
-                            cb.asc(effectivePrice),
+                            cb.desc(salesJoin.get("currentBid")),
                             cb.desc(root.get("createdAt")));
                 }
 
-                case "PRICE_DESC" -> {
-                    Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"),
-                            salesJoin.get("price"));
-
-                    Expression<Integer> priceNullLast = cb.<Integer>selectCase()
-                            .when(cb.isNull(effectivePrice), 1)
-                            .otherwise(0);
+                case "BID_PRICE_ASC" -> {
+                    // 현재 입찰가 낮은 순: 입찰가(currentBid)가 있고 + 경매 진행 중(isBidding=true)인 상품만 조회
+                    predicates.add(cb.isNotNull(salesJoin.get("currentBid")));
+                    predicates.add(cb.isTrue(salesJoin.get("isBidding")));
 
                     query.orderBy(
-                            cb.asc(priceNullLast),
-                            cb.desc(effectivePrice),
+                            cb.asc(salesJoin.get("currentBid")),
+                            cb.desc(root.get("createdAt")));
+                }
+
+                case "SALE_PRICE_DESC" -> {
+                    // 판매 희망가 높은 순: 판매가(price)가 있는 상품만 조회
+                    predicates.add(cb.isNotNull(salesJoin.get("price")));
+
+                    query.orderBy(
+                            cb.desc(salesJoin.get("price")),
+                            cb.desc(root.get("createdAt")));
+                }
+
+                case "SALE_PRICE_ASC" -> {
+                    // 판매 희망가 낮은 순: 판매가(price)가 있는 상품만 조회
+                    predicates.add(cb.isNotNull(salesJoin.get("price")));
+
+                    query.orderBy(
+                            cb.asc(salesJoin.get("price")),
                             cb.desc(root.get("createdAt")));
                 }
 

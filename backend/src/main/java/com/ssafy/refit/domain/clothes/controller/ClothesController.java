@@ -107,7 +107,6 @@ public class ClothesController {
         return ResponseEntity.ok().build();
     }
 
-
     /**
      * 의류의 공개 여부(Public/Private)를 전환합니다.
      *
@@ -141,11 +140,11 @@ public class ClothesController {
      * - 본인: 공개 + 비공개 옷 모두 조회
      * - 타인: 공개 옷만 조회
      *
-     * @param userId   조회할 사용자 ID
+     * @param userId      조회할 사용자 ID
      * @param tokenUserId 인증된 사용자 ID (선택)
-     * @param category 카테고리 ID 리스트
-     * @param page     페이지 번호 (1부터 시작)
-     * @param size     페이지 크기
+     * @param category    카테고리 ID 리스트
+     * @param page        페이지 번호 (1부터 시작)
+     * @param size        페이지 크기
      * @return 사용자의 옷 목록 응답
      */
     @GetMapping("/user/{userId}")
@@ -156,8 +155,8 @@ public class ClothesController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page - 1, size);
-        PageResponse<MyClothesFindAllResponse.ClothesItemResponse> response = 
-            clothesService.findUserClothes(userId, tokenUserId, category, pageable);
+        PageResponse<MyClothesFindAllResponse.ClothesItemResponse> response = clothesService.findUserClothes(userId,
+                tokenUserId, category, pageable);
         return ResponseEntity.ok(response);
     }
 
@@ -171,6 +170,8 @@ public class ClothesController {
      * @param minPrice      최소 가격
      * @param maxPrice      최대 가격
      * @param isOwner       내 게시물 여부
+     * @param sort          정렬 기준 (LATEST, DEADLINE, POPULAR, BID_PRICE_DESC,
+     *                      BID_PRICE_ASC, SALE_PRICE_DESC, SALE_PRICE_ASC)
      * @param page          페이지 번호 (1부터 시작)
      * @param limit         페이지 당 항목 수
      * @param userId        인증된 사용자 ID (선택)
@@ -185,7 +186,7 @@ public class ClothesController {
             @RequestParam(required = false) Integer minPrice,
             @RequestParam(required = false) Integer maxPrice,
             @RequestParam(defaultValue = "false") boolean isOwner,
-            @RequestParam(defaultValue = "LATEST") String sort,
+            @Parameter(description = "정렬 기준: LATEST(최신순), DEADLINE(마감임박순), POPULAR(인기순), BID_PRICE_DESC(입찰가높은순), BID_PRICE_ASC(입찰가낮은순), SALE_PRICE_DESC(판매가높은순), SALE_PRICE_ASC(판매가낮은순)") @RequestParam(defaultValue = "LATEST") String sort,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @AuthenticationPrincipal(errorOnInvalidType = false) String userId) {
