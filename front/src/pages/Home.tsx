@@ -5,7 +5,6 @@ import BottomNav from "@/components/BottomNav";
 import { searchPublicClothesApi } from "@/api/clothes";
 import { getStylesApi } from "@/api/metadata";
 import type { StyleOrBodyTypeResponse } from "@/types/metadata";
-import { Heart } from "lucide-react";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getLocalDate } from "@/utils/dateUtils";
 import heroImage from "@/assets/hero.png";
@@ -56,16 +55,18 @@ export default function Home() {
             try {
                 // Fetch products (Newest & Deadline)
                 const [newProductsRes, deadlineProductsRes, stylesRes] = await Promise.all([
-                    searchPublicClothesApi({ page: 0, limit: 12, sort: "LATEST" }),
+                    searchPublicClothesApi({ page: 0, limit: 20, sort: "LATEST" }),
                     searchPublicClothesApi({ page: 0, limit: 10, sort: "DEADLINE" }),
                     getStylesApi()
                 ]);
 
                 if (!mounted) return;
 
-                // Process New Products
+                // Process New Products - Duplicate for seamless infinite scroll
                 const newContent = newProductsRes?.items ?? [];
-                setNewProducts(Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
+                const processedProducts = Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : [];
+                // Duplicate the array for infinite scroll
+                setNewProducts([...processedProducts, ...processedProducts]);
 
                 // Process Deadline Products
                 const deadlineContent = deadlineProductsRes?.items ?? [];
@@ -87,12 +88,14 @@ export default function Home() {
 
     // Auto-snap for style categories (5 items at a time)
     useEffect(() => {
+        if (totalStylePages <= 1) return;
+
         const intervalId = setInterval(() => {
             setCurrentStylePage((prev) => (prev + 1) % totalStylePages);
-        }, 8000); // Change every 4 seconds
+        }, 8000);
 
         return () => clearInterval(intervalId);
-    }, []);
+    }, [totalStylePages]);
 
     // Scroll to the current style page
     useEffect(() => {
@@ -108,34 +111,40 @@ export default function Home() {
         });
     }, [currentStylePage]);
 
-    // Auto-scroll for new items (both rows)
+    // Auto-scroll for new items (both rows) - Infinite loop
     useEffect(() => {
         const row1Container = newItemsRow1Ref.current;
         const row2Container = newItemsRow2Ref.current;
-        if (!row1Container || !row2Container) return;
+        if (!row1Container || !row2Container || newProducts.length === 0) return;
 
         let scrollPosition = 0;
-        const scrollSpeed = 0.3; // pixels per frame (slower than style categories)
-        const maxScroll = row1Container.scrollWidth - row1Container.clientWidth;
+        const scrollSpeed = 0.5; // pixels per frame
 
         const autoScroll = () => {
             if (row1Container && row2Container) {
+                const maxScroll = row1Container.scrollWidth - row1Container.clientWidth;
+                const halfScroll = maxScroll / 2; // Reset point (middle of duplicated content)
+                
+                if (maxScroll <= 0) return;
+
                 scrollPosition += scrollSpeed;
 
-                // Reset to start when reaching the end
-                if (scrollPosition >= maxScroll) {
+                // Seamless reset when reaching the middle (end of first set)
+                if (scrollPosition >= halfScroll) {
                     scrollPosition = 0;
+                    row1Container.scrollLeft = 0;
+                    row2Container.scrollLeft = 0;
+                } else {
+                    row1Container.scrollLeft = scrollPosition;
+                    row2Container.scrollLeft = scrollPosition;
                 }
-
-                row1Container.scrollLeft = scrollPosition;
-                row2Container.scrollLeft = scrollPosition;
             }
         };
 
         const intervalId = setInterval(autoScroll, 30);
 
         return () => clearInterval(intervalId);
-    }, []);
+    }, [newProducts]);
 
     const getRemainingTime = (auctionEndAt: string) => {
         if (!auctionEndAt) return "";
@@ -257,14 +266,9 @@ export default function Home() {
                                         alt={product.productName || "Product"}
                                         className="w-full h-full object-cover"
                                     />
-                                    {/* Timer Badge */}
                                     <div className="absolute top-2 left-2 bg-gradient-to-br from-[#F57F7A] to-[#F57F7A]/80 text-white px-2 py-1 rounded-md text-[10px] font-bold shadow-lg backdrop-blur-sm">
                                         {getRemainingTime(product.auctionEndAt)}
                                     </div>
-                                    {/* Heart Icon */}
-                                    <button className="absolute top-2 right-2 w-7 h-7 bg-white/95 rounded-full flex items-center justify-center shadow-sm backdrop-blur-sm hover:scale-110 transition-transform">
-                                        <Heart className="w-3.5 h-3.5 text-gray-600" />
-                                    </button>
                                 </div>
                                 {/* Product Info */}
                                 <div className="p-3 bg-gradient-to-b from-white to-gray-50">
@@ -297,23 +301,19 @@ export default function Home() {
                         ref={newItemsRow1Ref}
                         className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 mb-4"
                     >
-                        {newProducts.slice(0, 6).map((product: any) => (
+                        {newProducts.slice(0, 10).map((product: any, index: number) => (
                             <div
-                                key={product.clothesId}
+                                key={`row1-${product.clothesId}-${index}`}
                                 onClick={() => navigate(`/product/${product.clothesId}`)}
-                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer flex flex-col border border-gray-100"
+                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow border border-gray-100"
                             >
-                                {/* Product Image */}
-                                <div className="relative w-full aspect-square bg-white">
+                                {/* Product Image - Fixed 1:1 Ratio */}
+                                <div className="relative w-[140px] h-[140px] bg-gray-50">
                                     <img
                                         src={product.imageUrl}
                                         alt={product.productName || "Product"}
-                                        className="w-full h-full object-cover"
+                                        className="absolute inset-0 w-full h-full object-cover"
                                     />
-                                    {/* Heart Icon */}
-                                    <button className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center">
-                                        <Heart className="w-4 h-4 text-gray-600" />
-                                    </button>
                                 </div>
                             </div>
                         ))}
@@ -324,23 +324,19 @@ export default function Home() {
                         ref={newItemsRow2Ref}
                         className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 pl-[88px]"
                     >
-                        {newProducts.slice(6, 12).map((product: any) => (
+                        {newProducts.slice(10, 20).map((product: any, index: number) => (
                             <div
-                                key={product.clothesId}
+                                key={`row2-${product.clothesId}-${index}`}
                                 onClick={() => navigate(`/product/${product.clothesId}`)}
-                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer flex flex-col shadow-sm border border-gray-100"
+                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow border border-gray-100"
                             >
-                                {/* Product Image */}
-                                <div className="relative w-full aspect-square bg-white">
+                                {/* Product Image - Fixed 1:1 Ratio */}
+                                <div className="relative w-[140px] h-[140px] bg-gray-50">
                                     <img
                                         src={product.imageUrl}
                                         alt={product.productName || "Product"}
-                                        className="w-full h-full object-cover"
+                                        className="absolute inset-0 w-full h-full object-cover"
                                     />
-                                    {/* Heart Icon */}
-                                    <button className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center">
-                                        <Heart className="w-4 h-4 text-gray-600" />
-                                    </button>
                                 </div>
                             </div>
                         ))}

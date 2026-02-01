@@ -1,16 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { ChevronLeft, Plus, X, Search, MessageCircle, Pin } from "lucide-react";
+import { X, MessageCircle, Pin } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
-import { getUserProfileApi } from "@/api/user";
 import { getMyClothesApi, searchPublicClothesApi } from "@/api/clothes";
 import { getWishlistApi } from "@/api/wishlist";
 import { getCategoriesApi } from "@/api/metadata";
-import type { UserProfileResponse } from "@/types/user";
 import type { CategoryResponse } from "@/types/metadata";
-import type { MyClothes, PublicClothes } from "@/types/clothes";
-import avatarImage from "@/assets/avater.png";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
@@ -30,7 +26,6 @@ export default function VirtualFitting() {
   // Redux에서 로그인된 사용자 ID 가져오기 (없으면 1로 fallback or null logic)
   const userId = useSelector((state: RootState) => state.auth?.userId ?? 1);
 
-  const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -52,11 +47,9 @@ export default function VirtualFitting() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [profileRes, categoriesRes] = await Promise.all([
-          getUserProfileApi(userId),
+        const [categoriesRes] = await Promise.all([
           getCategoriesApi(),
         ]);
-        setProfile(profileRes);
         setCategories(categoriesRes);
       } catch (error) {
         console.error("Failed to load initial data", error);
@@ -177,9 +170,59 @@ export default function VirtualFitting() {
     });
   };
 
-  const handleAIRecommendation = () => {
-    // TODO: AI Recommendation API integration
-    alert("AI 조합 추천 기능은 준비 중입니다.");
+  const handleRandomRecommendation = async () => {
+    try {
+      setIsLoading(true);
+      
+      // Fetch all products from all categories
+      const parts: Array<Exclude<BodyPart, null>> = ["head", "top", "bottom", "shoes"];
+      const newSelectedClothes: Record<Exclude<BodyPart, null>, FittingProduct | null> = {
+        head: null,
+        top: null,
+        bottom: null,
+        shoes: null,
+      };
+
+      for (const part of parts) {
+        // Skip pinned categories
+        if (pinnedCategories.has(part)) {
+          newSelectedClothes[part] = selectedClothes[part];
+          continue;
+        }
+
+        const categoryId = getCategoryId(part);
+        if (!categoryId) continue;
+
+        try {
+          // Fetch products from all items
+          const res = await searchPublicClothesApi({
+            majorCategory: categoryId,
+            page: 1,
+            limit: 100
+          });
+
+          if (res.items.length > 0) {
+            // Select random item
+            const randomIndex = Math.floor(Math.random() * res.items.length);
+            const randomItem = res.items[randomIndex];
+            newSelectedClothes[part] = {
+              id: randomItem.clothesId,
+              imageUrl: randomItem.imageUrl,
+              price: randomItem.price
+            };
+          }
+        } catch (error) {
+          console.error(`Failed to load products for ${part}`, error);
+        }
+      }
+
+      setSelectedClothes(newSelectedClothes);
+    } catch (error) {
+      console.error("Failed to generate random recommendation", error);
+      alert("랜덤 추천 생성에 실패했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -197,15 +240,12 @@ export default function VirtualFitting() {
         {/* Avatar Display Area */}
         <div className="px-6 pb-8">
           <div className="relative flex flex-col items-center justify-center">
-            {/* Avatar Image with Clickable Regions */}
-            <div className="relative mb-4">
-              {/* Avatar Image */}
-              <img
-                src={profile?.avatarUrl || avatarImage}
-                alt="User Avatar"
-                className="w-[240px] h-[600px] object-cover object-top rounded-2xl"
-                style={{ objectPosition: 'center top' }}
-              />
+            {/* Virtual Fitting Display - No Avatar Image */}
+            <div className="relative mb-4 w-[240px] h-[600px] bg-gradient-to-b from-[#F4F7F8] to-[#E8EDEF] rounded-2xl flex items-center justify-center">
+              {/* Empty state message when no items selected */}
+              {!selectedClothes.head && !selectedClothes.top && !selectedClothes.bottom && !selectedClothes.shoes && (
+                <p className="text-gray-400 text-center px-8">아이템을 선택하거나<br/>랜덤 추천을 받아보세요</p>
+              )}
 
               {/* Overlayed Clothes & Pins */}
               {(["head", "top", "bottom", "shoes"] as const).map((part) => {
@@ -259,10 +299,11 @@ export default function VirtualFitting() {
                 가상피팅 해보기
               </button>
               <button
-                onClick={handleAIRecommendation}
-                className="flex-1 bg-[#2281B9] text-white py-4 rounded-xl text-base font-bold hover:bg-[#2281B9]/90 transition-colors"
+                onClick={handleRandomRecommendation}
+                disabled={isLoading}
+                className="flex-1 bg-[#2281B9] text-white py-4 rounded-xl text-base font-bold hover:bg-[#2281B9]/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                AI 조합 추천
+                {isLoading ? "추천 중..." : "랜덤 추천"}
               </button>
             </div>
           </div>

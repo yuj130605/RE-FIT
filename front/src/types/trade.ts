@@ -4,9 +4,10 @@ export interface TradeHistoryResponse {
   productName: string;
   price: number;
   imageUrl: string;
-  status: "TRADING" | "COMPLETED" | "CANCELLED";
+  status: "TRADING" | "CONFIRMED" | "CANCELED";
   createdAt: string;
-  counterpartName: string; // buyerName or sellerName
+  counterpartNickname: string;
+  tradeConfirmedAt: string | null;
   sellerConfirmed: boolean;
   buyerConfirmed: boolean;
 }

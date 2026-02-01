@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles, Check, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -95,7 +95,11 @@ interface DraggableCategoryProps {
   toggleProductPin: (categoryId: string, productId: string) => void;
   loadMoreItems: (categoryId: string) => void;
   apiCategories?: CategoryResponse[];
+  isPinningEnabled: boolean;
+  hasAnyPinGlobally: boolean;
 }
+
+
 
 function DraggableCategory({
   category,
@@ -106,7 +110,9 @@ function DraggableCategory({
   updateCategoryFilters,
   toggleProductPin,
   loadMoreItems,
-  apiCategories
+  apiCategories,
+  isPinningEnabled,
+  hasAnyPinGlobally
 }: DraggableCategoryProps) {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -403,15 +409,17 @@ function DraggableCategory({
               >
                 <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
               </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleProductPin(category.id, product.id);
-                }}
-                className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90" : "bg-white/90 hover:bg-white"}`}
-              >
-                <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
-              </button>
+              {(isPinned || (isPinningEnabled && !hasAnyPinGlobally)) && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleProductPin(category.id, product.id);
+                  }}
+                  className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90" : "bg-white/90 hover:bg-white"}`}
+                >
+                  <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
+                </button>
+              )}
             </div>
           );
         })}
@@ -428,7 +436,8 @@ function DraggableCategory({
 
 
 function MarketplaceListingContent() {
-  // const [searchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
   // 로컬 스토리지에서 상태 불러오기
@@ -457,6 +466,20 @@ function MarketplaceListingContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
+  const [isPinningEnabled, setIsPinningEnabled] = useState(false);
+
+  // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
+  useEffect(() => {
+    setCategories(prev => prev.map(cat => ({ 
+      ...cat, 
+      pinnedProductIds: undefined,
+      filters: styleParam 
+        ? { ...cat.filters, styles: [styleParam] } 
+        : cat.filters
+    })));
+    setIsPinningEnabled(false);
+  }, [styleParam]);
+
 
   // 카테고리 상태 변경 시 로컬 스토리지 저장
   useEffect(() => {
@@ -705,22 +728,62 @@ function MarketplaceListingContent() {
   };
 
   const toggleProductPin = (categoryId: string, productId: string) => {
-    setCategories(prevCategories =>
-      prevCategories.map(cat => {
+    setCategories(prevCategories => {
+      // 스타일 탭 전체에서 이미 핀이 한 개라도 꽂혀 있는지 확인
+      const hasAnyPinGlobally = prevCategories.some(cat => cat.pinnedProductIds && cat.pinnedProductIds.size > 0);
+
+      return prevCategories.map(cat => {
         if (cat.id !== categoryId) return cat;
+
+        const isPinned = cat.pinnedProductIds?.has(productId);
         const newPinnedSet = new Set(cat.pinnedProductIds || []);
-        if (newPinnedSet.has(productId)) newPinnedSet.delete(productId);
-        else newPinnedSet.add(productId);
+
+        if (isPinned) {
+          // 이미 핀이 꽂혀 있는 경우, 해제는 언제나 가능합니다.
+          newPinnedSet.delete(productId);
+        } else {
+          // 새로운 핀을 꽂으려 할 때 이미 다른 핀이 어딘가에(현재 카테고리 포함) 있으면 차단합니다.
+          if (hasAnyPinGlobally) {
+            // alert("핀은 한 번에 한 개만 꽂을 수 있습니다. 다른 핀을 꽂으려면 기존 핀을 해제해주세요.");
+            return cat;
+          }
+          newPinnedSet.add(productId);
+        }
+
         return { ...cat, pinnedProductIds: newPinnedSet.size > 0 ? newPinnedSet : undefined };
-      })
-    );
+      });
+    });
   };
 
-  const handleAIRecommendation = async () => {
-    alert("AI 추천 기능은 준비 중입니다.");
+  const hasPinnedItem = categories.some(cat => cat.pinnedProductIds && cat.pinnedProductIds.size > 0);
+  const showAIButton = isPinningEnabled || hasPinnedItem;
+
+  const handleMainButtonClick = async () => {
+    if (!showAIButton) {
+      setIsPinningEnabled(true);
+      return;
+    }
+
+    if (!hasPinnedItem) {
+      alert("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
+      return;
+    }
+
+    // AI recommendation logic (placeholder)
+    alert("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
   };
 
-  const navigate = useNavigate();
+  const handleResetPinning = () => {
+    setCategories(prev => prev.map(cat => ({ 
+      ...cat, 
+      pinnedProductIds: undefined,
+      filters: { ...cat.filters, styles: [] } // 스타일 필터도 함께 초기화
+    })));
+    setIsPinningEnabled(false);
+  };
+
+
+
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20 relative">
@@ -739,13 +802,29 @@ function MarketplaceListingContent() {
             />
           </div>
           <button
-            onClick={handleAIRecommendation}
-            className="h-10 px-4 bg-gradient-to-br from-[#2281B9] to-[#1a6591] text-white rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 flex-shrink-0"
-            title="AI 조합 추천"
+            onClick={handleMainButtonClick}
+            className={`h-10 px-4 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 flex-shrink-0 text-white ${
+              showAIButton 
+                ? "bg-gradient-to-br from-[#2281B9] to-[#1a6591]" 
+                : "bg-gray-800"
+            }`}
+            title={showAIButton ? "AI 조합 추천" : "상품 고정하기"}
           >
-            <Sparkles size={18} />
-            <span className="text-sm font-medium">AI 추천</span>
+            {showAIButton ? <Sparkles size={18} /> : <Pin size={18} />}
+            <span className="text-sm font-medium">
+              {showAIButton ? "AI 추천" : "핀 꽂기"}
+            </span>
           </button>
+
+          {showAIButton && (
+            <button
+              onClick={handleResetPinning}
+              className="h-10 w-10 flex items-center justify-center bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200 transition-colors flex-shrink-0"
+              title="초기화"
+            >
+              <RotateCcw size={18} />
+            </button>
+          )}
         </div>
 
         <div className="pt-4">
@@ -766,6 +845,8 @@ function MarketplaceListingContent() {
                   toggleProductPin={toggleProductPin}
                   loadMoreItems={loadMoreItems}
                   apiCategories={apiCategories ?? undefined}
+                  isPinningEnabled={isPinningEnabled}
+                  hasAnyPinGlobally={hasPinnedItem}
                 />
               </div>
             );

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useSelector } from "react-redux";
-import { Camera, ChevronLeft, Upload } from "lucide-react";
+import { Camera, ChevronLeft, Upload, Info } from "lucide-react";
 import { updateUserAvatarApi } from "@/api/user";
 import refitLogo from "@/assets/REFIT_logo.png";
 import type { RootState } from "@/store";
@@ -13,8 +13,9 @@ export default function CreateAvatar() {
   const isEditMode = location.state?.isEditMode || false;
 
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(0 as any); // Track file
   const [isGenerating, setIsGenerating] = useState(false);
+  const [realismLevel, setRealismLevel] = useState(3); // Default to mid-level
 
   useEffect(() => {
     if (!userId) {
@@ -29,11 +30,11 @@ export default function CreateAvatar() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setUploadedImage(reader.result as string);
-        // Simulate avatar generation
+        // Simulate avatar generation with selected level
         setIsGenerating(true);
         setTimeout(() => {
           setIsGenerating(false);
-        }, 2000);
+        }, 1500);
       };
       reader.readAsDataURL(file);
     }
@@ -47,13 +48,13 @@ export default function CreateAvatar() {
     }
 
     try {
-      if (uploadedFile) {
-        setIsGenerating(true);
-
+      setIsGenerating(true);
+      if (uploadedFile instanceof File) {
         try {
-          await updateUserAvatarApi(userId, uploadedFile);
+          // Send both file and realismLevel to API
+          await updateUserAvatarApi(userId, uploadedFile, realismLevel);
         } catch (apiError) {
-          // API 미연결 시 조용히 진행
+          console.error("API error, but proceeding for UX:", apiError);
         }
       }
 
@@ -105,20 +106,49 @@ export default function CreateAvatar() {
       )}
 
       {/* Header */}
-      <div className={`text-center pb-6 px-6 ${isEditMode ? 'pt-20' : 'pt-4'}`}>
+      <div className={`text-center pb-2 px-6 ${isEditMode ? 'pt-20' : 'pt-4'}`}>
         <img src={refitLogo} alt="RE:FIT" className="h-10 mx-auto mb-3" />
-        <p className="text-gray-500">나만의 아바타를 만들어보세요</p>
+        <h2 className="text-xl font-bold text-gray-900 mb-1">AI 아바타 생성</h2>
+        <p className="text-sm text-gray-500">리얼리즘 단계에 따라 아바타가 생성됩니다</p>
       </div>
 
       {/* Content */}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 py-8">
+      <div className="flex-1 flex flex-col items-center px-6 py-4">
+        
+        {/* Realism Level Selection */}
+        <div className="w-full mb-8 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+          <div className="flex items-center gap-2 mb-4">
+            <Info size={16} className="text-[#54738C]" />
+            <span className="text-sm font-semibold text-gray-700">리얼리즘 단계 선택 (1-5)</span>
+          </div>
+          <div className="flex justify-between items-center gap-2">
+            {[1, 2, 3, 4, 5].map((level) => (
+              <button
+                key={level}
+                onClick={() => setRealismLevel(level)}
+                className={`flex-1 h-12 rounded-xl font-bold transition-all duration-200 ${
+                  realismLevel === level
+                    ? "bg-[#54738C] text-white shadow-md scale-105"
+                    : "bg-white text-gray-400 border border-gray-200 hover:border-[#54738C]/50"
+                }`}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-between mt-2 px-1">
+            <span className="text-[10px] text-gray-400 font-medium">부드럽게</span>
+            <span className="text-[10px] text-gray-400 font-medium">사실적으로</span>
+          </div>
+        </div>
+
         {/* Avatar Display */}
-        <div className="mb-8 relative">
-          <div className="w-64 h-96 bg-gradient-to-b from-gray-50 to-white rounded-3xl overflow-hidden shadow-lg flex items-center justify-center">
+        <div className="mb-8 relative w-full flex justify-center">
+          <div className="w-64 h-80 bg-gradient-to-b from-gray-50 to-white rounded-3xl overflow-hidden shadow-lg flex items-center justify-center border border-gray-100">
             {isGenerating ? (
               <div className="flex flex-col items-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 mb-4"></div>
-                <p className="text-sm text-gray-500">아바타 생성 중...</p>
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#54738C] mb-4"></div>
+                <p className="text-xs text-gray-500 font-medium">{realismLevel}단계로 생성 중...</p>
               </div>
             ) : uploadedImage ? (
               <img
@@ -128,62 +158,61 @@ export default function CreateAvatar() {
               />
             ) : (
               <div className="text-center text-gray-400">
-                <Camera className="w-16 h-16 mx-auto mb-4" />
-                <p className="text-sm">사진을 업로드하면</p>
-                <p className="text-sm">아바타가 생성됩니다</p>
+                <Camera className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p className="text-xs font-medium">사진을 업로드하면</p>
+                <p className="text-xs font-medium">아바타가 생성됩니다</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Upload Button */}
-        <label className="w-full max-w-xs">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleImageUpload}
-            className="hidden"
-          />
-          <div className="w-full bg-gray-900 text-white py-4 rounded-2xl font-medium hover:bg-gray-800 transition-colors cursor-pointer flex items-center justify-center gap-2">
-            <Upload className="w-5 h-5" />
-            사진 업로드
-          </div>
-        </label>
+        {/* Action Buttons */}
+        <div className="w-full space-y-3">
+          <label className="block w-full">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+            <div className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              uploadedImage ? "bg-white border-2 border-gray-900 text-gray-900" : "bg-gray-900 text-white"
+            }`}>
+              <Upload className="w-5 h-5" />
+              {uploadedImage ? "사진 다시 고르기" : "사진 업로드"}
+            </div>
+          </label>
 
-        {/* Camera Button */}
-        <button className="w-full max-w-xs mt-3 bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
-          <Camera className="w-5 h-5" />
-          사진 촬영
-        </button>
+          <button className="w-full bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+            <Camera className="w-5 h-5" />
+            직접 촬영
+          </button>
+        </div>
       </div>
 
-      {/* Bottom Actions */}
-      <div className="px-6 pb-8">
+      {/* Bottom Footer */}
+      <div className="px-6 pb-8 mt-auto">
         {isEditMode ? (
-          // Edit Mode - Save button
           <button
             onClick={handleComplete}
             disabled={isGenerating || !uploadedFile}
-            className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#2281B9] transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+            className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#54738C]/90 transition-colors disabled:bg-gray-300"
           >
             {isGenerating ? "저장 중..." : "저장"}
           </button>
         ) : (
-          // Onboarding Mode - Get Started button and Skip
           <>
             <button
               onClick={handleComplete}
-              disabled={isGenerating}
-              className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#2281B9] transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed mb-4"
+              disabled={isGenerating || !uploadedImage}
+              className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#54738C]/90 transition-colors disabled:bg-gray-300 mb-4"
             >
-              시작하기
+              완료하고 시작하기
             </button>
-
-            {/* Skip Link */}
             <div className="text-center">
               <button
                 onClick={handleSkip}
-                className="text-sm text-gray-500 hover:text-gray-700 underline"
+                className="text-sm text-gray-500 hover:text-gray-700 underline font-medium"
               >
                 나중에 만들기
               </button>
