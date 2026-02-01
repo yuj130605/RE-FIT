@@ -23,6 +23,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 import java.util.Optional;
+import com.ssafy.refit.domain.clothes.event.ClothesUpdatedEvent;
 
 /**
  * AI 분석 이벤트 리스너
@@ -125,6 +126,27 @@ public class AiAnalysisListener {
                     log.warn("무신사 상품을 찾을 수 없음 - musinsaProductId: {}", item.getMusinsaProductId());
                 }
             }
+        }
+    }
+
+    @Async("aiAnalysisExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onClothesUpdated(ClothesUpdatedEvent event) {
+        log.info("AI 메타데이터 수정 요청 - clothesId: {}", event.getClothesId());
+        try {
+            aiClient.updateMarketMetadata(
+                    event.getClothesId(),
+                    com.ssafy.refit.domain.client.dto.MarketMetadataUpdateRequestDto.builder()
+                            .price(event.getPrice())
+                            .isPrivate(event.getIsPrivate())
+                            .size(event.getSize())
+                            .name(event.getName())
+                            .category(event.getCategory())
+                            .subCategory(event.getSubCategory())
+                            .build());
+            log.info("AI 메타데이터 수정 완료 - clothesId: {}", event.getClothesId());
+        } catch (Exception e) {
+            log.error("AI 메타데이터 수정 실패 - clothesId: {}", event.getClothesId(), e);
         }
     }
 }

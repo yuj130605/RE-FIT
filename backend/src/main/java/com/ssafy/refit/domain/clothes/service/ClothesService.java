@@ -23,6 +23,7 @@ import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import com.ssafy.refit.domain.clothes.event.ClothesCreatedEvent;
+import com.ssafy.refit.domain.clothes.event.ClothesUpdatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -133,14 +134,15 @@ public class ClothesService {
                         }
 
                         // 판매 정보(SalesInfo) 요청이 있다면 생성
-                        if (request.getPrice() != null || (request.getDescription() != null && !request.getDescription().isEmpty())) {
+                        if (request.getPrice() != null
+                                        || (request.getDescription() != null && !request.getDescription().isEmpty())) {
                                 SalesInfo salesInfo = SalesInfo.builder()
-                                        .clothes(clothes)
-                                        .price(request.getPrice())
-                                        .description(request.getDescription())
-                                        .isBidding(false)
-                                        .bidCount(0)
-                                        .build();
+                                                .clothes(clothes)
+                                                .price(request.getPrice())
+                                                .description(request.getDescription())
+                                                .isBidding(false)
+                                                .bidCount(0)
+                                                .build();
                                 salesInfoRepository.save(salesInfo);
                         }
 
@@ -237,6 +239,25 @@ public class ClothesService {
                 if (request.getStyleId() != null) {
                         updateStyles(clothes, request.getStyleId());
                 }
+
+                // AI 메타데이터 업데이트 이벤트 발행
+                String majorCategory = null;
+                String subCategory = null;
+                if (category.getParent() != null) {
+                        majorCategory = category.getParent().getCategory();
+                        subCategory = category.getCategory();
+                } else {
+                        majorCategory = category.getCategory();
+                }
+
+                eventPublisher.publishEvent(ClothesUpdatedEvent.builder()
+                                .clothesId(clothesId)
+                                .price(request.getPurchasePrice())
+                                .size(request.getSize())
+                                .name(request.getProductName())
+                                .category(majorCategory)
+                                .subCategory(subCategory)
+                                .build());
         }
 
         /**
@@ -512,6 +533,11 @@ public class ClothesService {
 
                 Boolean current = clothes.getIsPrivate();
                 clothes.changeVisibility(!current);
+
+                eventPublisher.publishEvent(ClothesUpdatedEvent.builder()
+                                .clothesId(clothesId)
+                                .isPrivate(!current)
+                                .build());
         }
 
         @Transactional
@@ -545,6 +571,12 @@ public class ClothesService {
                                         .build();
                         salesInfoRepository.save(newInfo);
                 }
+
+                // AI 메타데이터 업데이트 (가격)
+                eventPublisher.publishEvent(ClothesUpdatedEvent.builder()
+                                .clothesId(clothesId)
+                                .price(request.getPrice())
+                                .build());
         }
 
         @Transactional
