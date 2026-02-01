@@ -5,18 +5,18 @@
 
 -- 1. 테스터 계정 생성
 INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
-VALUES ('test1@test1', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '최인국 컨설턴트님', 'ROLE_USER', NOW());
+VALUES ('test1@test1.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '최인국 컨설턴트님', 'ROLE_USER', NOW());
 
 INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
-VALUES ('test2@test2', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'ROLE_USER', NOW());
+VALUES ('test2@test2,com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'ROLE_USER', NOW());
 
 INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
-VALUES ('test3@test3', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '전아현 실습코치님', 'ROLE_USER', NOW());
+VALUES ('test3@test3.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '전아현 실습코치님', 'ROLE_USER', NOW());
 
 -- 2. 테스터 계정 ID 변수 설정
-SET @test1_id = (SELECT user_id FROM users WHERE email = 'test1@test1');
-SET @test2_id = (SELECT user_id FROM users WHERE email = 'test2@test2');
-SET @test3_id = (SELECT user_id FROM users WHERE email = 'test3@test3');
+SET @test1_id = (SELECT user_id FROM users WHERE email = 'test1@test1.com');
+SET @test2_id = (SELECT user_id FROM users WHERE email = 'test2@test2.com');
+SET @test3_id = (SELECT user_id FROM users WHERE email = 'test3@test3.com');
 
 -- 3. 임시 테이블 생성: 분배 대상 clothes_id 미리 계산
 -- 남성 상/하의 clothes (ROW_NUMBER로 순위 부여)
