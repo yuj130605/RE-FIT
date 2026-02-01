@@ -89,12 +89,24 @@ public class AiAnalysisListener {
         Clothes clothes = clothesRepository.findById(clothesId)
                 .orElseThrow(() -> new RuntimeException("옷을 찾을 수 없습니다: " + clothesId));
 
+        // [DEBUG] AI 응답 정보 로깅
+        log.info("============================================================");
+        log.info("[DEBUG] saveAnalysisResult 시작 - clothesId: {}", clothesId);
+        log.info("[DEBUG] embeddedVector 존재: {}",
+                response.getEmbeddedVector() != null && !response.getEmbeddedVector().isEmpty());
+        log.info("[DEBUG] matchedMusinsaItems 존재: {}", response.getMatchedMusinsaItems() != null);
+        if (response.getMatchedMusinsaItems() != null) {
+            log.info("[DEBUG] matchedMusinsaItems 개수: {}", response.getMatchedMusinsaItems().size());
+        }
+        log.info("============================================================");
+
         // 1. 임베딩 저장
         if (response.getEmbeddedVector() != null && !response.getEmbeddedVector().isEmpty()) {
             try {
                 String embeddingJson = objectMapper.writeValueAsString(response.getEmbeddedVector());
                 clothes.updateEmbedding(embeddingJson);
                 clothesRepository.save(clothes);
+                log.info("[DEBUG] 임베딩 저장 완료 - clothesId: {}", clothesId);
             } catch (JsonProcessingException e) {
                 log.error("임베딩 JSON 변환 실패 - clothesId: {}", clothesId, e);
             }
@@ -102,13 +114,24 @@ public class AiAnalysisListener {
 
         // 2. 무신사 매칭 저장
         if (response.getMatchedMusinsaItems() != null) {
+            log.info("[DEBUG] 무신사 매칭 저장 시작 - 총 {}개 아이템", response.getMatchedMusinsaItems().size());
+
             for (ClosetAnalyzeResponseDto.MatchedMusinsaItem item : response.getMatchedMusinsaItems()) {
+                log.info("[DEBUG] 매칭 아이템 처리 - musinsaProductId(goods_no): {}, similarityScore: {}, rank: {}",
+                        item.getMusinsaProductId(), item.getSimilarityScore(), item.getRank());
+
                 // musinsaProductId로 MusinsaProduct 조회 (goods_no로 조회)
                 Optional<MusinsaProduct> productOpt = musinsaProductRepository
                         .findByGoodsNo(item.getMusinsaProductId());
 
+                log.info("[DEBUG] DB 조회 결과 - goods_no: {}, isPresent: {}",
+                        item.getMusinsaProductId(), productOpt.isPresent());
+
                 if (productOpt.isPresent()) {
                     MusinsaProduct product = productOpt.get();
+                    log.info("[DEBUG] 매칭 성공 - product.id: {}, product.goods_no: {}",
+                            product.getId(), product.getGoodsNo());
+
                     ClothesMusinsaMatchId matchId = new ClothesMusinsaMatchId(
                             clothesId,
                             product.getId());
@@ -122,11 +145,18 @@ public class AiAnalysisListener {
                             .build();
 
                     matchRepository.save(match);
+                    log.info("[DEBUG] 매칭 저장 완료 - clothesId: {}, musinsaProductId: {}",
+                            clothesId, product.getId());
                 } else {
-                    log.warn("무신사 상품을 찾을 수 없음 - musinsaProductId: {}", item.getMusinsaProductId());
+                    log.warn(
+                            "[DEBUG] 무신사 상품을 찾을 수 없음 - musinsaProductId(goods_no): {} (이 번호가 musinsa_products 테이블에 없음!)",
+                            item.getMusinsaProductId());
                 }
             }
         }
+        log.info("============================================================");
+        log.info("[DEBUG] saveAnalysisResult 종료 - clothesId: {}", clothesId);
+        log.info("============================================================");
     }
 
     @Async("aiAnalysisExecutor")
