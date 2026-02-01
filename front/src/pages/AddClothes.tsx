@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ChevronLeft, Plus, X } from "lucide-react";
-import { getCategoriesApi } from "@/api/metadata";
-import { useDispatch } from "react-redux";
-import { addPendingItem } from "@/features/registering/registeringSlice";
-import type { ClothesRegistRequest } from "@/types/clothes";
-import type { CategoryResponse } from "@/types/metadata";
+import { getCategoriesApi, getStylesApi } from "@/api/metadata";
+import { registClothesApi, createSalesInfoApi } from "@/api/clothes";
+import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
+import DatePicker from "@/components/DatePicker";
 
 // Fallback data for UI rendering (will be used if API fails or for initial render)
 const initialCategoryData = {
@@ -23,7 +22,6 @@ export default function AddClothes() {
   const location = useLocation();
   const state = location.state as { fromRegisteringList?: boolean };
   const fromRegisteringList = state?.fromRegisteringList || false;
-  const dispatch = useDispatch();
 
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
@@ -32,13 +30,27 @@ export default function AddClothes() {
   const [name, setName] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
+  const [styleIds, setStyleIds] = useState<number[]>([]);
+  const [size, setSize] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+  
+  // 판매 정보
+  const [salePrice, setSalePrice] = useState("");
+  const [description, setDescription] = useState("");
 
   const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
+  const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // Load categories for ID resolution
-    getCategoriesApi().then(setApiCategories).catch(console.error);
+    // Load categories and styles for ID resolution
+    Promise.all([
+      getCategoriesApi(),
+      getStylesApi()
+    ]).then(([categories, styles]) => {
+      setApiCategories(categories);
+      setApiStyles(styles);
+    }).catch(console.error);
   }, []);
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -71,6 +83,23 @@ export default function AddClothes() {
   const handleMajorCategorySelect = (category: string) => {
     setMajorCategory(category);
     setSubCategory(""); // Reset sub category
+  };
+
+  const handleStyleToggle = (styleId: number) => {
+    setStyleIds((prev) =>
+      prev.includes(styleId)
+        ? prev.filter((id) => id !== styleId)
+        : [...prev, styleId]
+    );
+  };
+
+  const handleSalePriceChange = (value: string) => {
+    const numValue = value.replace(/[^0-9]/g, '');
+    if (numValue === '') {
+      setSalePrice('');
+      return;
+    }
+    setSalePrice(parseInt(numValue).toLocaleString());
   };
 
   const handleComplete = async () => {
@@ -109,20 +138,31 @@ export default function AddClothes() {
 
     setIsSubmitting(true);
     try {
-      const req: ClothesRegistRequest = {
-        categoryId: targetCategoryId,
-        productName: name.trim() || undefined,
-        purchasedPrice: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
-        purchasedAt: purchaseDate || undefined,
-        image: image!,
-      };
+      // 1. 옷 등록
+      const clothesResponse = await registClothesApi({
+        request: [{
+          categoryId: targetCategoryId,
+          productName: name.trim() || undefined,
+          purchasedPrice: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
+          purchasedAt: purchaseDate || undefined,
+          styleId: styleIds.length > 0 ? styleIds : undefined,
+          size: size || undefined,
+          isPrivate: isPrivate,
+          image: image!,
+        }]
+      });
 
-      dispatch(addPendingItem(req));
+      // 2. 판매 정보가 있으면 판매 정보 등록
+      if (salePrice || description) {
+        // TODO: clothesId를 받아야 함 - 백엔드 응답 확인 필요
+        // 임시로 스킵하거나, 백엔드에서 clothesId를 반환하도록 수정 필요
+        console.log("판매 정보 등록 필요:", { salePrice, description });
+      }
 
-      alert("등록 대기 목록에 추가되었습니다.");
-      navigate("/registering-items-list");
+      alert("옷장에 등록되었습니다.");
+      navigate("/closet");
     } catch (error) {
-      console.error("Failed to add pending item", error);
+      console.error("Failed to register clothes", error);
       alert("등록에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
@@ -275,17 +315,122 @@ export default function AddClothes() {
 
           {/* Purchase Date */}
           <div>
+            <DatePicker
+              label="구매 일시"
+              value={purchaseDate}
+              onChange={setPurchaseDate}
+              maxDate={new Date()}
+              placeholder="날짜를 선택하세요"
+            />
+          </div>
+
+          {/* Style */}
+          {apiStyles.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-base font-medium text-gray-900">
+                  스타일
+                </label>
+                <span className="text-sm text-gray-400">선택 (복수 가능)</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {apiStyles.map((style) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    onClick={() => handleStyleToggle(style.id)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                      styleIds.includes(style.id)
+                        ? "bg-[#54738C] text-white shadow-md"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    }`}
+                  >
+                    {style.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Size */}
+          <div>
             <div className="flex items-center justify-between mb-3">
               <label className="text-base font-medium text-gray-900">
-                구매 일시
+                사이즈
               </label>
               <span className="text-sm text-gray-400">선택</span>
             </div>
             <input
-              type="date"
-              value={purchaseDate}
-              onChange={(e) => setPurchaseDate(e.target.value)}
+              type="text"
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+              placeholder="예: M, 95, 270mm 등"
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+            />
+          </div>
+
+          {/* Privacy Toggle */}
+          <div>
+            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+              <div>
+                <label className="text-base font-medium text-gray-900 block mb-1">
+                  비공개로 등록
+                </label>
+                <p className="text-xs text-gray-500">옷장에만 저장되고 다른 사용자에게 보이지 않습니다</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPrivate(!isPrivate)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  isPrivate ? "bg-[#54738C]" : "bg-gray-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    isPrivate ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <div className="border-t border-gray-100"></div>
+
+          {/* Sale Price - Optional */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-base font-medium text-gray-900">
+                판매 희망 가격
+              </label>
+              <span className="text-sm text-gray-400">선택</span>
+            </div>
+            <div className="relative">
+              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
+              <input
+                type="text"
+                value={salePrice}
+                onChange={(e) => handleSalePriceChange(e.target.value)}
+                placeholder="65,000"
+                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+              />
+            </div>
+          </div>
+
+          {/* Description - Optional */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-base font-medium text-gray-900">
+                판매 설명
+              </label>
+              <span className="text-sm text-gray-400">선택</span>
+            </div>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요."
+              rows={4}
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none"
             />
           </div>
 

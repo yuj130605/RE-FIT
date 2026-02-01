@@ -1,0 +1,369 @@
+import { useState, useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight, X, Calendar, Clock } from "lucide-react";
+
+interface DateTimePickerProps {
+  value: string; // ISO string or empty
+  onChange: (value: string) => void;
+  minDate?: Date;
+  label?: string;
+  required?: boolean;
+}
+
+export default function DateTimePicker({
+  value,
+  onChange,
+  minDate = new Date(),
+  label = "날짜 및 시간 선택",
+  required = false,
+}: DateTimePickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"date" | "time">("date");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  
+  // 선택된 날짜/시간 상태
+  const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    if (value) {
+      return new Date(value);
+    }
+    return new Date();
+  });
+  
+  const [currentMonth, setCurrentMonth] = useState<Date>(() => {
+    if (value) {
+      return new Date(value);
+    }
+    return new Date();
+  });
+  
+  const [hours, setHours] = useState<string>(() => {
+    if (value) {
+      return new Date(value).getHours().toString().padStart(2, "0");
+    }
+    return "12";
+  });
+  
+  const [minutes, setMinutes] = useState<string>(() => {
+    if (value) {
+      return new Date(value).getMinutes().toString().padStart(2, "0");
+    }
+    return "00";
+  });
+
+  // value가 변경되면 내부 상태 업데이트
+  useEffect(() => {
+    if (value) {
+      const date = new Date(value);
+      setSelectedDate(date);
+      setCurrentMonth(date);
+      setHours(date.getHours().toString().padStart(2, "0"));
+      setMinutes(date.getMinutes().toString().padStart(2, "0"));
+    }
+  }, [value]);
+
+  // 외부 클릭 감지
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+        setViewMode("date");
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
+
+  // 달력 렌더링을 위한 날짜 배열 생성
+  const getDaysInMonth = (date: Date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+
+    const days: (Date | null)[] = [];
+
+    // 이전 달의 빈 칸
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+
+    // 현재 달의 날짜들
+    for (let i = 1; i <= daysInMonth; i++) {
+      days.push(new Date(year, month, i));
+    }
+
+    return days;
+  };
+
+  const days = getDaysInMonth(currentMonth);
+  const weekDays = ["일", "월", "화", "수", "목", "금", "토"];
+
+  // 이전 달로 이동
+  const goToPreviousMonth = () => {
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1)
+    );
+  };
+
+  // 다음 달로 이동
+  const goToNextMonth = () => {
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1)
+    );
+  };
+
+  // 날짜 선택
+  const handleDateSelect = (date: Date) => {
+    setSelectedDate(date);
+    setViewMode("time");
+  };
+
+  // 날짜가 선택 가능한지 확인 (minDate 이후만 선택 가능)
+  const isDateSelectable = (date: Date | null) => {
+    if (!date) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const checkDate = new Date(date);
+    checkDate.setHours(0, 0, 0, 0);
+    const minDateCheck = new Date(minDate);
+    minDateCheck.setHours(0, 0, 0, 0);
+    return checkDate >= minDateCheck;
+  };
+
+  // 날짜가 오늘인지 확인
+  const isToday = (date: Date | null) => {
+    if (!date) return false;
+    const today = new Date();
+    return (
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear()
+    );
+  };
+
+  // 날짜가 선택된 날짜인지 확인
+  const isSelected = (date: Date | null) => {
+    if (!date || !selectedDate) return false;
+    return (
+      date.getDate() === selectedDate.getDate() &&
+      date.getMonth() === selectedDate.getMonth() &&
+      date.getFullYear() === selectedDate.getFullYear()
+    );
+  };
+
+  // 완료 버튼 클릭
+  const handleConfirm = () => {
+    const finalDate = new Date(selectedDate);
+    finalDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+    
+    // ISO string으로 변환하여 전달
+    onChange(finalDate.toISOString());
+    setIsOpen(false);
+    setViewMode("date");
+  };
+
+  // 표시용 포맷
+  const formatDisplayValue = () => {
+    if (!value) return "";
+    const date = new Date(value);
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, "0");
+    const day = date.getDate().toString().padStart(2, "0");
+    const hour = date.getHours().toString().padStart(2, "0");
+    const minute = date.getMinutes().toString().padStart(2, "0");
+    return `${year}년 ${month}월 ${day}일 ${hour}:${minute}`;
+  };
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      {label && (
+        <label className="block text-sm font-medium text-gray-900 mb-2">
+          {label} {required && <span className="text-[#F57F7A]">*</span>}
+        </label>
+      )}
+      
+      {/* Input Field */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent text-left flex items-center justify-between hover:border-[#54738C] transition-colors"
+      >
+        <span className={value ? "text-gray-900" : "text-gray-400"}>
+          {value ? formatDisplayValue() : "날짜와 시간을 선택하세요"}
+        </span>
+        <Calendar className="w-5 h-5 text-gray-400" />
+      </button>
+
+      {/* Dropdown */}
+      {isOpen && (
+        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-bold text-gray-900">
+              {viewMode === "date" ? "날짜 선택" : "시간 선택"}
+            </h3>
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                setViewMode("date");
+              }}
+              className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-500" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="p-6">
+            {viewMode === "date" ? (
+              <>
+                {/* Month Navigation */}
+                <div className="flex items-center justify-between mb-6">
+                  <button
+                    onClick={goToPreviousMonth}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
+                  >
+                    <ChevronLeft className="w-5 h-5 text-gray-700" />
+                  </button>
+                  <h4 className="text-lg font-bold text-gray-900">
+                    {currentMonth.getFullYear()}년 {currentMonth.getMonth() + 1}월
+                  </h4>
+                  <button
+                    onClick={goToNextMonth}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5 text-gray-700" />
+                  </button>
+                </div>
+
+                {/* Week Days */}
+                <div className="grid grid-cols-7 gap-2 mb-2">
+                  {weekDays.map((day) => (
+                    <div
+                      key={day}
+                      className="text-center text-sm font-medium text-gray-500 py-2"
+                    >
+                      {day}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Calendar Days */}
+                <div className="grid grid-cols-7 gap-2">
+                  {days.map((day, index) => {
+                    const selectable = isDateSelectable(day);
+                    const selected = isSelected(day);
+                    const today = isToday(day);
+
+                    return (
+                      <button
+                        key={index}
+                        onClick={() => day && selectable && handleDateSelect(day)}
+                        disabled={!day || !selectable}
+                        className={`
+                          aspect-square flex items-center justify-center rounded-xl text-sm font-medium transition-all
+                          ${!day ? "invisible" : ""}
+                          ${
+                            selected
+                              ? "bg-[#54738C] text-white font-bold shadow-md"
+                              : today
+                              ? "bg-[#F57F7A]/10 text-[#F57F7A] font-semibold"
+                              : selectable
+                              ? "hover:bg-gray-100 text-gray-900"
+                              : "text-gray-300 cursor-not-allowed"
+                          }
+                        `}
+                      >
+                        {day?.getDate()}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Time Picker */}
+                <div className="space-y-4">
+
+                  {/* Time Input */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-3">
+                      <Clock className="w-4 h-4 text-gray-600" />
+                      <span className="text-sm font-medium text-gray-700">시간 설정</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-3">
+                      {/* Hours */}
+                      <div className="flex flex-col items-center">
+                        <input
+                          type="number"
+                          min="0"
+                          max="23"
+                          value={hours}
+                          onChange={(e) => {
+                            let value = parseInt(e.target.value) || 0;
+                            if (value > 23) value = 23;
+                            if (value < 0) value = 0;
+                            setHours(value.toString().padStart(2, "0"));
+                          }}
+                          className="w-16 h-12 text-center text-xl font-bold border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+                        />
+                        <span className="text-xs text-gray-500 mt-1">시</span>
+                      </div>
+
+                      <span className="text-xl font-bold text-gray-400 mb-5">:</span>
+
+                      {/* Minutes */}
+                      <div className="flex flex-col items-center">
+                        <input
+                          type="number"
+                          min="0"
+                          max="59"
+                          value={minutes}
+                          onChange={(e) => {
+                            let value = parseInt(e.target.value) || 0;
+                            if (value > 59) value = 59;
+                            if (value < 0) value = 0;
+                            setMinutes(value.toString().padStart(2, "0"));
+                          }}
+                          className="w-16 h-12 text-center text-xl font-bold border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+                        />
+                        <span className="text-xs text-gray-500 mt-1">분</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  
+
+                  {/* Buttons */}
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("date")}
+                      className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+                    >
+                      이전
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirm}
+                      className="flex-1 py-3 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
+                    >
+                      완료
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

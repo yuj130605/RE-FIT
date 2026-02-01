@@ -38,7 +38,7 @@ import type { PurchaseRequestDto } from "@/types/purchase";
 // import type { BidDto } from "@/types/auction";
 // import BottomNav from "@/components/BottomNav";
 
-export default function ProductDetail() {
+export default function ClothesDetail() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const clothesId = Number(id);
@@ -391,7 +391,7 @@ export default function ProductDetail() {
                 <button onClick={handleTogglePrivacy} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
                   {isPrivate ? <EyeOff className="w-5 h-5 text-gray-600" /> : <Eye className="w-5 h-5 text-gray-600" />}
                 </button>
-                <button onClick={() => navigate("/editProduct", { state: { productId: clothesId } })} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
+                <button onClick={() => navigate(`/edit-product/${clothesId}`)} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
                   <Edit className="w-5 h-5 text-gray-600" />
                 </button>
                 <button onClick={handleDelete} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
