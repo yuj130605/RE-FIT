@@ -56,7 +56,7 @@ public class ChatStompController {
         ChatRoomSummaryUpdateDto summary =
                 chatRoomService.buildSummaryUpdate(
                         roomId,
-                        senderId,
+                        targetUserId,
                         request.getMessage()
                 );
 
@@ -65,4 +65,15 @@ public class ChatStompController {
                 summary
         );
     }
+    /**
+     * STOMP 메시지 읽음 처리
+     */
+    @MessageMapping("/chats/read")
+    public void markAsRead(Principal principal, @Payload ChatMessageSendRequest request) {
+        Integer loginUserId = Integer.valueOf(principal.getName());
+        Integer roomId = request.getRoomId();
+
+        chatMessageService.markAsRead(loginUserId, roomId);
+    }
+
 }
