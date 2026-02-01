@@ -88,9 +88,26 @@ export const updateClothesApi = async (
     formData.append("description", payload.description);
   if (payload.image) formData.append("image", payload.image);
 
+  if (payload.styleId && payload.styleId.length > 0) {
+    payload.styleId.forEach((sid) => {
+      formData.append("styleId", String(sid));
+    });
+  }
+
   await api.put(`/clothes/${clothesId}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
+};
+
+/**
+ * 판매 정보 생성/수정 (Upsert)
+ * PATCH /api/clothes/{clothesId}/sales-info
+ */
+export const patchSalesInfoApi = async (
+  clothesId: number,
+  payload: SalesInfoUpdateRequest,
+): Promise<void> => {
+  await api.patch(`/clothes/${clothesId}/sales-info`, payload);
 };
 
 /**

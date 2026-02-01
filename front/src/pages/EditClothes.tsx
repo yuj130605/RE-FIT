@@ -1,32 +1,53 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { X, Camera, Loader2, Trash2, MessageCircle } from "lucide-react";
+import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft } from "lucide-react";
 import {
   getClothesDetailApi,
   updateClothesApi,
   deleteClothesApi,
+  registClothesApi,
+  patchSalesInfoApi,
 } from "@/api/clothes";
-import { getCategoriesApi } from "@/api/metadata";
-import type { CategoryResponse } from "@/types/metadata";
+import { getCategoriesApi, getStylesApi } from "@/api/metadata";
+import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
 import type { ClothesDetailResponse } from "@/types/clothes";
+import DatePicker from "@/components/DatePicker";
+
+// Fallback category data (copied from AddClothes for UI when API categories unavailable)
+const initialCategoryData = {
+  "아우터": ["겨울 기타 코트", "겨울 더블 코트", "겨울 싱글 코트", "경량 패딩/패딩 베스트", "기타 아우터", "기타 점퍼/재킷", "나일론/코치 재킷", "레더/라이더스 재킷", "롱패딩/헤비 아우터", "무스탕/퍼", "베스트", "블루종/MA-1", "사파리/헌팅 재킷", "숏 패딩/숏 헤비 아우터", "숏패딩/헤비 아우터", "슈트/블레이저 재킷", "스타디움 재킷", "아노락 재킷", "카디건", "트러커 재킷", "트레이닝 재킷", "플리스", "플리스/뽀글이", "하프 패딩/하프 헤비 아우터", "환절기 코트", "후드 집업"],
+  "상의": ["기타 상의", "긴소매 티셔츠", "나시/민소매 티셔츠", "니트/스웨터", "맨투맨/스웨트", "민소매 티셔츠", "반소매 티셔츠", "브라탑", "셔츠/블라우스", "유니폼", "피케/카라 티셔츠", "후드 티셔츠"],
+  "바지": ["기타 바지", "데님 팬츠", "레깅스", "숏 팬츠", "숏팬츠", "슈트 팬츠/슬랙스", "오버롤", "일자 팬츠", "점프 슈트", "점프 슈트/오버올", "조거 팬츠", "코튼 팬츠", "트레이닝 팬츠", "트레이닝/조거 팬츠"],
+  "원피스/스커트": ["롱스커트", "맥시원피스", "미니스커트", "미니원피스", "미디스커트", "미디원피스"],
+  "가방": ["가방 소품", "골프가방", "기타가방", "라켓가방", "메신저/크로스 백", "백팩", "보스턴/더플백", "브리프 케이스", "숄더백", "에코백", "웨이스트 백", "지갑/머니클립", "캐리어", "클러치 백", "토트백", "파우치 백"],
+  "신발": ["구두", "라이프스타일화", "부츠/워커", "샌들/슬리퍼", "스니커즈", "스포츠화", "신발용품", "패딩/퍼 신발"],
+  "소품": ["머플러", "모자", "벨트", "선글라스/안경테", "시계", "액세서리", "양말/레그웨어", "주얼리"]
+};
 
 export default function EditClothes() {
   const navigate = useNavigate();
   const { id: clothesId } = useParams<{ id: string }>();
   const [product, setProduct] = useState<ClothesDetailResponse | null>(null);
-  const [selectedImage, setSelectedImage] = useState<string>("");
-  const [formData, setFormData] = useState({
-    productName: "",
-    majorCategoryId: 0,
-    subCategoryId: 0,
-    size: "",
-    price: "",
-    description: "",
-  });
+
+  // Mirror AddClothes state shape so UI matches exactly
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
+  const [majorCategory, setMajorCategory] = useState("");
+  const [subCategory, setSubCategory] = useState("");
+  const [name, setName] = useState("");
+  const [purchasePrice, setPurchasePrice] = useState("");
+  const [purchaseDate, setPurchaseDate] = useState("");
+  const [styleIds, setStyleIds] = useState<number[]>([]);
+  const [size, setSize] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [salePrice, setSalePrice] = useState("");
+  const [description, setDescription] = useState("");
+
+  const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
+  const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [categories, setCategories] = useState<Array<{ id: number; name: string; subcategories: { id: number; name: string }[] }>>([]);
 
 
   useEffect(() => {
@@ -35,46 +56,39 @@ export default function EditClothes() {
 
   const fetchData = async () => {
     try {
-      // Fetch categories from metadata API and normalize shape
-      const categoryData: CategoryResponse[] = await getCategoriesApi();
-      const normalized = categoryData.map((c) => ({
-        id: c.id,
-        name: c.name,
-        subcategories: (c.children ?? []).map((ch) => ({ id: ch.id, name: ch.name })),
-      }));
-      setCategories(normalized);
+      // Load categories and styles like AddClothes
+      const [categoriesRes, stylesRes] = await Promise.all([getCategoriesApi(), getStylesApi()]);
+      setApiCategories(categoriesRes);
+      setApiStyles(stylesRes);
 
       if (!clothesId) return;
 
-      // Try to get product from clothes API
       const data = await getClothesDetailApi(Number(clothesId));
       setProduct(data as ClothesDetailResponse);
-      setSelectedImage(data.thumbnail || (data.images && data.images[0]) || "");
 
-      // Find matching category by names
-      const majorCategory = normalized.find((c) => c.name === data.majorCategory);
-      const subCategory = majorCategory?.subcategories.find((s) => s.name === data.subCategory);
+      // image preview
+      setImagePreview(data.thumbnail || (data.images && data.images[0]) || "");
 
-      setFormData({
-        productName: data.productName || "",
-        majorCategoryId: majorCategory?.id || 0,
-        subCategoryId: subCategory?.id || 0,
-        size: data.size || "",
-        price: (data.purchasePrice ?? data.price ?? 0)?.toString() || "",
-        description: data.description || "",
-      });
+      // Find category names from API response
+      const majorNode = categoriesRes.find((c) => c.name === data.majorCategory);
+      const subNode = majorNode?.children?.find((ch) => ch.name === data.subCategory);
+
+      setMajorCategory(data.majorCategory || "");
+      setSubCategory(data.subCategory || "");
+      setName(data.productName || "");
+      setPurchasePrice(data.purchasePrice ? String(data.purchasePrice.toLocaleString()) : (data.price ? String(data.price.toLocaleString()) : ""));
+      setPurchaseDate(data.purchasedAt || "");
+      // Map style names (returned by detail API) to style IDs from stylesRes
+      const mappedStyleIds = (data.styles || []).map((s) => stylesRes.find(st => st.name === s)?.id).filter(Boolean) as number[];
+      setStyleIds(mappedStyleIds || []);
+      setSize(data.size || "");
+      setIsPrivate(data.isPrivate === 1);
+      setSalePrice(data.price ? String(data.price.toLocaleString()) : "");
+      setDescription(data.description || "");
     } catch (error) {
-      // If fetching from API fails, show empty form (no mock fallback)
+      console.error(error);
       setProduct(null);
-      setSelectedImage("");
-      setFormData({
-        productName: "",
-        majorCategoryId: 0,
-        subCategoryId: 0,
-        size: "",
-        price: "",
-        description: "",
-      });
+      setImagePreview("");
     } finally {
       setIsLoading(false);
     }
@@ -82,48 +96,78 @@ export default function EditClothes() {
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+    setImage(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const removeImage = () => {
+    setImage(null);
+    setImagePreview("");
   };
 
   const handleSubmit = async () => {
     if (!clothesId) return;
-    if (!selectedImage) {
+    if (!imagePreview) {
       alert("사진을 등록해주세요");
       return;
     }
-    if (!formData.majorCategoryId) {
+    if (!majorCategory) {
       alert("카테고리를 선택해주세요");
       return;
     }
 
+    // resolve category id
+    const majorNode = apiCategories.find((c) => c.name === majorCategory);
+    const subNode = majorNode?.children?.find((ch) => ch.name === subCategory);
+    if (!majorNode || !subNode) {
+      alert("선택한 카테고리 정보를 찾을 수 없습니다. 다시 시도해주세요.");
+      return;
+    }
+
+    const categoryId = subNode.id || majorNode.id;
+
     setIsSubmitting(true);
-
     try {
-      const majorCategory = categories.find((c) => c.id === formData.majorCategoryId);
-      const subCategory = majorCategory?.subcategories.find((s) => s.id === formData.subCategoryId);
-
-      // prepare payload for updateClothesApi: use selected subcategory id if present, else major id
-      const categoryId = formData.subCategoryId || formData.majorCategoryId || undefined;
+      // Main clothes payload (PUT)
       const payload: any = {};
       if (categoryId) payload.categoryId = categoryId;
-      if (formData.price) payload.price = Number(formData.price);
-      if (formData.description) payload.description = formData.description;
-      // image update skipped unless File object; selectedImage here is data URL string
+      if (name) payload.productName = name.trim();
+      // backend expects `purchasePrice` (no past-tense 'purchased')
+      if (purchasePrice) payload.purchasePrice = Number(purchasePrice.replace(/,/g, ''));
+      if (purchaseDate) {
+        const m = purchaseDate.match(/\d{4}-\d{2}-\d{2}/);
+        payload.purchasedAt = m ? m[0] : purchaseDate;
+      }
+      if (size) payload.size = size;
+      if (image instanceof File) payload.image = image;
+      if (styleIds && styleIds.length > 0) payload.styleId = styleIds;
 
       await updateClothesApi(Number(clothesId), payload);
+
+      // Sales info (price/description) is handled via a separate endpoint (PATCH)
+      if (salePrice || description) {
+        const salesPayload: any = {};
+        if (salePrice) {
+          const p = Number(salePrice.replace(/,/g, ''));
+          if (Number.isFinite(p)) salesPayload.price = p;
+        }
+        if (description) salesPayload.description = description.trim();
+        try {
+          await patchSalesInfoApi(Number(clothesId), salesPayload);
+        } catch (err: any) {
+          console.error("PATCH /sales-info failed:", err.response?.data ?? err.message ?? err);
+          throw err; // rethrow to be caught by outer catch
+        }
+      }
 
       alert("상품이 수정되었습니다!");
       navigate(`/product/${clothesId}`);
     } catch (error) {
-      // API 미연결 시에도 성공으로 처리
-      alert("상품이 수정되었습니다!");
-      navigate(`/product/${clothesId}`);
+      console.error(error);
+      alert("상품 수정에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
     }
@@ -150,7 +194,8 @@ export default function EditClothes() {
     }
   };
 
-  const selectedMajorCategory = categories.find(c => c.id === formData.majorCategoryId);
+  // derive selected major category from API categories and current selection
+  const selectedMajorCategory = apiCategories.find(c => c.name === majorCategory);
 
   if (isLoading) {
     return (
@@ -173,8 +218,8 @@ export default function EditClothes() {
         <h1 className="text-base font-semibold text-gray-900">상품 수정</h1>
         <button
           onClick={handleSubmit}
-          disabled={isSubmitting || !selectedImage || !formData.majorCategoryId}
-          className={`px-3 py-1.5 rounded-lg text-sm font-medium ${isSubmitting || !selectedImage || !formData.majorCategoryId
+          disabled={isSubmitting || !imagePreview || !majorCategory}
+          className={`px-3 py-1.5 rounded-lg text-sm font-medium ${isSubmitting || !imagePreview || !majorCategory
             ? "bg-gray-200 text-gray-400"
             : "bg-[#54738C] text-white hover:bg-[#54738C]/90"
             }`}
@@ -197,13 +242,9 @@ export default function EditClothes() {
               onChange={handleImageChange}
             />
             <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden">
-              {selectedImage ? (
+              {imagePreview ? (
                 <>
-                  <img
-                    src={selectedImage}
-                    alt="Preview"
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
                     <Camera className="w-10 h-10 text-white" />
                   </div>
@@ -219,107 +260,172 @@ export default function EditClothes() {
 
         {/* Major Category */}
         <div>
-          <label className="block text-xs font-medium text-gray-900 mb-1.5">
-            대분류 <span className="text-[#F57F7A]">*</span>
-          </label>
-          <div className="grid grid-cols-4 gap-1.5">
-            {categories.map((category) => (
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">
+              카테고리 <span className="text-[#F57F7A]">*</span>
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {apiCategories.length > 0 ? apiCategories.map((c) => (
               <button
-                key={category.id}
-                onClick={() => setFormData({ ...formData, majorCategoryId: category.id, subCategoryId: 0 })}
-                className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${formData.majorCategoryId === category.id
-                  ? "bg-[#54738C] text-white"
-                  : "bg-white text-gray-700 border border-gray-300 hover:border-[#54738C]"
+                key={c.id}
+                type="button"
+                onClick={() => { setMajorCategory(c.name); setSubCategory(""); }}
+                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === c.name
+                  ? "bg-[#54738C] text-white shadow-md"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                   }`}
               >
-                {category.name}
+                {c.name}
+              </button>
+            )) : Object.keys(initialCategoryData).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => { setMajorCategory(cat); setSubCategory(""); }}
+                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === cat
+                  ? "bg-[#54738C] text-white shadow-md"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+              >
+                {cat}
               </button>
             ))}
           </div>
         </div>
 
         {/* Sub Category */}
-        {selectedMajorCategory && selectedMajorCategory.subcategories.length > 0 && (
+        {majorCategory && (
           <div>
-            <label className="block text-xs font-medium text-gray-900 mb-1.5">
-              소분류 <span className="text-[#F57F7A]">*</span>
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {selectedMajorCategory.subcategories.map((subCategory) => (
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-base font-medium text-gray-900">세부 카테고리 <span className="text-[#F57F7A]">*</span></label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
                 <button
-                  key={subCategory.id}
-                  onClick={() => setFormData({ ...formData, subCategoryId: subCategory.id })}
-                  className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${formData.subCategoryId === subCategory.id
-                    ? "bg-[#54738C] text-white"
-                    : "bg-white text-gray-700 border border-gray-300 hover:border-[#54738C]"
+                  key={sub}
+                  type="button"
+                  onClick={() => setSubCategory(sub)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${subCategory === sub
+                    ? "bg-[#54738C] text-white shadow-md"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                 >
-                  {subCategory.name}
+                  {sub}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Product Name */}
+        <div className="border-t border-gray-100"></div>
+
+        {/* Name */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1.5">
-            상품명
-          </label>
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">상품명</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
           <input
             type="text"
-            value={formData.productName}
-            onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-            placeholder="예: 나이키 에어포스 1"
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="예: 오버핏 후드 집업"
+            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
           />
         </div>
+
+        {/* Purchase Price */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">구매 가격</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
+            <input
+              type="text"
+              value={purchasePrice}
+              onChange={(e) => {
+                const num = e.target.value.replace(/[^0-9]/g, '');
+                setPurchasePrice(num === '' ? '' : parseInt(num).toLocaleString());
+              }}
+              placeholder="89,000"
+              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        {/* Purchase Date */}
+        <div>
+          <DatePicker label="구매 일시" value={purchaseDate} onChange={setPurchaseDate} maxDate={new Date()} placeholder="날짜를 선택하세요" />
+        </div>
+
+        {/* Style */}
+        {apiStyles.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-base font-medium text-gray-900">스타일</label>
+              <span className="text-sm text-gray-400">선택 (복수 가능)</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {apiStyles.map((style) => (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id) ? 'bg-[#54738C] text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                >
+                  {style.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Size */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1.5">
-            사이즈
-          </label>
-          <input
-            type="text"
-            value={formData.size}
-            onChange={(e) => setFormData({ ...formData, size: e.target.value })}
-            placeholder="예: L, 270"
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-          />
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">사이즈</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
+          <input type="text" value={size} onChange={(e) => setSize(e.target.value)} placeholder="예: M, 95, 270mm 등" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
         </div>
 
-        {/* Price */}
+        {/* Privacy Toggle */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1.5">
-            가격
-          </label>
+          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+            <div>
+              <label className="text-base font-medium text-gray-900 block mb-1">비공개로 등록</label>
+              <p className="text-xs text-gray-500">옷장에만 저장되고 다른 사용자에게 보이지 않습니다</p>
+            </div>
+            <button type="button" onClick={() => setIsPrivate(!isPrivate)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? 'bg-[#54738C]' : 'bg-gray-300'}`}>
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
+        </div>
+
+        <div className="border-t border-gray-100"></div>
+
+        {/* Sale Price */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
           <div className="relative">
-            <input
-              type="number"
-              value={formData.price}
-              onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-              placeholder="0"
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
-              원
-            </span>
+            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
+            <input type="text" value={salePrice} onChange={(e) => { const num = e.target.value.replace(/[^0-9]/g,''); setSalePrice(num === '' ? '' : parseInt(num).toLocaleString()); }} placeholder="65,000" className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
           </div>
         </div>
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1.5">
-            설명
-          </label>
-          <textarea
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="상품에 대한 설명을 입력해주세요"
-            rows={3}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none"
-          />
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-base font-medium text-gray-900">판매 설명</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
         </div>
 
         {/* Delete Button */}
