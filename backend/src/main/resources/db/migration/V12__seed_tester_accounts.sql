@@ -8,7 +8,7 @@ INSERT IGNORE INTO users (email, password, nickname, role, created_at)
 VALUES ('test1@test1.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '최인국 컨설턴트님', 'ROLE_USER', NOW());
 
 INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
-VALUES ('test2@test2,com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'ROLE_USER', NOW());
+VALUES ('test2@test2.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '이웅희 실습코치님', 'ROLE_USER', NOW());
 
 INSERT IGNORE INTO users (email, password, nickname, role, created_at) 
 VALUES ('test3@test3.com', '$2a$10$ObHOJbsk884Zyix0FYLcxOcfvNG.97mfoopjbGo9qYo3R1Nj9rBcG', '전아현 실습코치님', 'ROLE_USER', NOW());
