@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 import jakarta.persistence.criteria.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -78,8 +79,7 @@ public class ClothesSpecification {
             // 가격 필터: current_bid가 있으면 current_bid , 없으면 price 기준
             // SalesInfo 없는 옷 : 가격 범위가 있으면 제외, 가격 범위가 없으면 ASC/DESC 모두 맨 뒤에 위치
             if (minPrice != null || maxPrice != null) {
-                Expression<Integer> effectivePrice =
-                        cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+                Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
 
                 predicates.add(cb.isNotNull(effectivePrice));
 
@@ -90,7 +90,6 @@ public class ClothesSpecification {
                     predicates.add(cb.lessThanOrEqualTo(effectivePrice, maxPrice));
                 }
             }
-
 
             // 내 옷만 보기 (isPrivate = 0)
             if (myClothes) {
@@ -116,24 +115,25 @@ public class ClothesSpecification {
                     predicates.add(cb.isTrue(salesJoin.get("isBidding")));
                     predicates.add(cb.isNotNull(salesJoin.get("auctionEndAt")));
 
+                    LocalDateTime now = LocalDateTime.now();
+                    predicates.add(cb.between(salesJoin.get("auctionEndAt"), now, now.plusHours(1)));
+
                     query.orderBy(
                             cb.asc(salesJoin.get("auctionEndAt")),
-                            cb.desc(root.get("createdAt"))
-                    );
+                            cb.desc(root.get("createdAt")));
                 }
 
                 case "POPULAR" -> {
                     // 인기 아이템: wishlist_count 내림차순 (SalesInfo 없어도 포함)
                     query.orderBy(
                             cb.desc(root.get("wishlistCount")),
-                            cb.desc(root.get("createdAt"))
-                    );
+                            cb.desc(root.get("createdAt")));
                 }
 
                 case "PRICE_ASC" -> {
                     // 가격 기준: currentBid 있으면 currentBid, 없으면 price
-                    Expression<Integer> effectivePrice =
-                            cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+                    Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"),
+                            salesJoin.get("price"));
 
                     // effectivePrice가 NULL이면 맨 뒤로 보내기 (NULLS LAST)
                     Expression<Integer> priceNullLast = cb.<Integer>selectCase()
@@ -143,13 +143,12 @@ public class ClothesSpecification {
                     query.orderBy(
                             cb.asc(priceNullLast),
                             cb.asc(effectivePrice),
-                            cb.desc(root.get("createdAt"))
-                    );
+                            cb.desc(root.get("createdAt")));
                 }
 
                 case "PRICE_DESC" -> {
-                    Expression<Integer> effectivePrice =
-                            cb.coalesce(salesJoin.get("currentBid"), salesJoin.get("price"));
+                    Expression<Integer> effectivePrice = cb.coalesce(salesJoin.get("currentBid"),
+                            salesJoin.get("price"));
 
                     Expression<Integer> priceNullLast = cb.<Integer>selectCase()
                             .when(cb.isNull(effectivePrice), 1)
@@ -158,8 +157,7 @@ public class ClothesSpecification {
                     query.orderBy(
                             cb.asc(priceNullLast),
                             cb.desc(effectivePrice),
-                            cb.desc(root.get("createdAt"))
-                    );
+                            cb.desc(root.get("createdAt")));
                 }
 
                 default -> {
@@ -167,7 +165,6 @@ public class ClothesSpecification {
                     query.orderBy(cb.desc(root.get("createdAt")));
                 }
             }
-
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
