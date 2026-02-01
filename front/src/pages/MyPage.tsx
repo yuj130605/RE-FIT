@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, Settings, Heart, ShoppingBag, DollarSign } from "lucide-react";
+import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -110,13 +110,6 @@ export default function MyPage() {
                     </div>
                   )}
                 </div>
-                <button
-                  onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
-                  className="absolute -bottom-1 -right-1 bg-white p-2 rounded-full shadow-md border border-gray-100 hover:scale-105 transition-transform"
-                  title="AI 아바타 생성"
-                >
-                  <Settings className="w-4 h-4 text-[#54738C]" />
-                </button>
               </div>
 
               {/* Profile Edit Button moved here to be below avatar if needed, or I'll keep it on the right? 
@@ -170,42 +163,42 @@ export default function MyPage() {
               {/* Compact Menu List aligned to bottom */}
               <div className="space-y-1.5 mt-auto">
                 <button
-                  onClick={() => navigate("/wishlist")}
-                  className="w-full flex items-center gap-3 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                  onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
+                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
                 >
-                  <div className="p-1.5 bg-pink-50 rounded-lg group-hover:scale-110 transition-transform">
-                    <Heart className="w-3.5 h-3.5 text-pink-500 fill-pink-500" />
-                  </div>
+                  <User className="w-4 h-4 text-gray-600" />
+                  <span className="text-[13px] font-medium text-gray-700">아바타 수정</span>
+                </button>
+
+                <button
+                  onClick={() => navigate("/wishlist")}
+                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                >
+                  <Heart className="w-4 h-4 text-gray-600" />
                   <span className="text-[13px] font-medium text-gray-700">관심상품</span>
                 </button>
 
                 <button
                   onClick={() => navigate("/purchase-bids")}
-                  className="w-full flex items-center gap-3 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
                 >
-                  <div className="p-1.5 bg-blue-50 rounded-lg group-hover:scale-110 transition-transform">
-                    <ShoppingBag className="w-3.5 h-3.5 text-blue-500" />
-                  </div>
+                  <ShoppingCart className="w-4 h-4 text-gray-600" />
                   <span className="text-[13px] font-medium text-gray-700">구매 내역</span>
                 </button>
 
                 <button
                   onClick={() => navigate("/sales-history")}
-                  className="w-full flex items-center gap-3 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
                 >
-                  <div className="p-1.5 bg-green-50 rounded-lg group-hover:scale-110 transition-transform">
-                    <DollarSign className="w-3.5 h-3.5 text-green-600" />
-                  </div>
+                  <TrendingUp className="w-4 h-4 text-gray-600" />
                   <span className="text-[13px] font-medium text-gray-700">판매 내역</span>
                 </button>
 
                 <button
                   onClick={() => navigate("/settings")}
-                  className="w-full flex items-center gap-3 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
                 >
-                  <div className="p-1.5 bg-gray-200 rounded-lg group-hover:rotate-45 transition-transform">
-                    <Settings className="w-3.5 h-3.5 text-gray-600" />
-                  </div>
+                  <Settings className="w-4 h-4 text-gray-600" />
                   <span className="text-[13px] font-medium text-gray-700">설정</span>
                 </button>
               </div>
