@@ -475,9 +475,6 @@ export default function ClothesDetail() {
           <div className="text-sm text-gray-500">{product.majorCategory} · {product.subCategory}</div>
           <div className="flex items-start justify-between mt-2">
             <h1 className="text-2xl font-extrabold text-gray-900">{product.productName}</h1>
-            <button onClick={handleWishlistToggle} className="ml-3 w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-              <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
-            </button>
           </div>
         </div>
 
