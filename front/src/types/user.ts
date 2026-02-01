@@ -31,6 +31,7 @@ export interface DeleteAccountRequest {
 
 export interface AvatarResponse {
   avatarUrl: string;
+  realismLevel: number;
 }
 
 export interface UserPreferenceStylesResponse {
