@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles, Check, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -436,7 +436,8 @@ function DraggableCategory({
 
 
 function MarketplaceListingContent() {
-  // const [searchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
   // 로컬 스토리지에서 상태 불러오기
@@ -467,11 +468,17 @@ function MarketplaceListingContent() {
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
   const [isPinningEnabled, setIsPinningEnabled] = useState(false);
 
-  // 페이지 진입 시 기존 핀 데이터 초기화 (항상 '핀 꽂기' 버튼이 먼저 나오도록)
+  // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
   useEffect(() => {
-    setCategories(prev => prev.map(cat => ({ ...cat, pinnedProductIds: undefined })));
+    setCategories(prev => prev.map(cat => ({ 
+      ...cat, 
+      pinnedProductIds: undefined,
+      filters: styleParam 
+        ? { ...cat.filters, styles: [styleParam] } 
+        : cat.filters
+    })));
     setIsPinningEnabled(false);
-  }, []);
+  }, [styleParam]);
 
 
   // 카테고리 상태 변경 시 로컬 스토리지 저장
@@ -767,7 +774,11 @@ function MarketplaceListingContent() {
   };
 
   const handleResetPinning = () => {
-    setCategories(prev => prev.map(cat => ({ ...cat, pinnedProductIds: undefined })));
+    setCategories(prev => prev.map(cat => ({ 
+      ...cat, 
+      pinnedProductIds: undefined,
+      filters: { ...cat.filters, styles: [] } // 스타일 필터도 함께 초기화
+    })));
     setIsPinningEnabled(false);
   };
 
