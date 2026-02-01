@@ -173,8 +173,8 @@ export const searchPublicClothesApi = async (
     page?: number;
     limit?: number;
     sort?: string;
-    direction?: "ASC" | "DESC";
-    saleType?: string; // "AUCTION" | "FIXED" | "ALL"
+    priceBasis?: string; // PRICE | BID
+    priceOrder?: string; // ASC | DESC
   },
 ): Promise<PageResponse<PublicClothes.Item>> => {
   const { data } = await api.get<
@@ -185,8 +185,8 @@ export const searchPublicClothesApi = async (
       page: (params?.page ?? 0) + 1, // Backend expects 1-based index
       limit: params?.limit ?? 20,
       sort: params?.sort,
-      direction: params?.direction,
-      saleType: params?.saleType,
+      priceBasis: params?.priceBasis,
+      priceOrder: params?.priceOrder,
     },
     paramsSerializer: serializeParams
   });

@@ -8,15 +8,16 @@ import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
 
-import { getCategoriesApi } from '@/api/metadata';
+import { getCategoriesApi, getStylesApi } from '@/api/metadata';
 import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
-import type { CategoryResponse } from '@/types/metadata';
+import type { CategoryResponse, StyleOrBodyTypeResponse } from '@/types/metadata';
 
 interface CategoryFilters {
   styles: string[];
   subCategory: string;
   minPrice?: number;
   maxPrice?: number;
+  priceBasis: 'PRICE' | 'BID'; // PRICE: 판매가, BID: 입찰가
   sort: 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC'; // 4가지 정렬 옵션
   myClosetOnly: boolean;
 }
@@ -53,7 +54,7 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat1',
     name: '아우터',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE' },
     page: 0,
     hasMore: true,
     isLoading: false,
@@ -62,7 +63,7 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat2',
     name: '상의',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE' },
     page: 0,
     hasMore: true,
     isLoading: false,
@@ -71,7 +72,7 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat3',
     name: '바지',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE' },
     page: 0,
     hasMore: true,
     isLoading: false,
@@ -95,6 +96,7 @@ interface DraggableCategoryProps {
   toggleProductPin: (categoryId: string, productId: string) => void;
   loadMoreItems: (categoryId: string) => void;
   apiCategories?: CategoryResponse[];
+  apiStyles?: StyleOrBodyTypeResponse[];
   isPinningEnabled: boolean;
   hasAnyPinGlobally: boolean;
 }
@@ -111,6 +113,7 @@ function DraggableCategory({
   toggleProductPin,
   loadMoreItems,
   apiCategories,
+  apiStyles,
   isPinningEnabled,
   hasAnyPinGlobally
 }: DraggableCategoryProps) {
@@ -200,6 +203,10 @@ function DraggableCategory({
 
   const setSort = (sort: 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC') => {
     updateCategoryFilters(category.id, { ...category.filters, sort });
+  };
+
+  const setPriceBasis = (priceBasis: 'PRICE' | 'BID') => {
+    updateCategoryFilters(category.id, { ...category.filters, priceBasis });
   };
 
   const updateSubCategory = (sub: string) => {
@@ -296,6 +303,28 @@ function DraggableCategory({
 
             {isPriceOpen && (
               <div className="p-3 border-t border-gray-200 space-y-3">
+                {/* Price Basis Selector */}
+                <div className="flex bg-[#F4F7F8] p-1 rounded-lg">
+                  <button
+                    onClick={() => setPriceBasis('PRICE')}
+                    className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${category.filters.priceBasis === 'PRICE'
+                      ? 'bg-white text-[#54738C] shadow-sm'
+                      : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                  >
+                    판매가
+                  </button>
+                  <button
+                    onClick={() => setPriceBasis('BID')}
+                    className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${category.filters.priceBasis === 'BID'
+                      ? 'bg-white text-[#54738C] shadow-sm'
+                      : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                  >
+                    입찰가
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-2">
                   <div className="flex-1">
                     <input
@@ -344,7 +373,7 @@ function DraggableCategory({
               className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 hover:bg-gray-100 transition-colors"
             >
               <div className="flex items-center gap-2 max-w-[80%]">
-                <span className="text-xs font-semibold text-[#11181c] shrink-0">소분류</span>
+                <span className="text-xs font-semibold text-[#11181c] shrink-0">카테고리</span>
                 <span className="text-xs text-gray-500 truncate">
                   {category.filters.subCategory || '전체'}
                 </span>
@@ -382,15 +411,18 @@ function DraggableCategory({
           <div>
             <h4 className="text-xs font-semibold text-[#11181c] mb-2 px-1">스타일</h4>
             <div className="flex flex-wrap gap-2">
-              {STYLES.slice(0, 6).map(style => (
-                <button
-                  key={style}
-                  onClick={() => toggleStyle(style)}
-                  className={`px-2 py-1 rounded-full text-xs font-medium transition-colors ${category.filters.styles.includes(style) ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
-                >
-                  {style}
-                </button>
-              ))}
+              {(apiStyles?.length ? apiStyles : STYLES.map(s => ({ name: s }))).slice(0, 10).map((styleObj) => {
+                const style = styleObj.name;
+                return (
+                  <button
+                    key={style}
+                    onClick={() => toggleStyle(style)}
+                    className={`px-2 py-1 rounded-full text-xs font-medium transition-colors ${category.filters.styles.includes(style) ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
+                  >
+                    {style}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -492,6 +524,7 @@ function MarketplaceListingContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
+  const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isPinningEnabled, setIsPinningEnabled] = useState(false);
 
   // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
@@ -535,11 +568,21 @@ function MarketplaceListingContent() {
     let mounted = true;
     const fetchCats = async () => {
       try {
-        const res = await getCategoriesApi();
+        const [res, styleRes] = await Promise.all([
+          getCategoriesApi(),
+          getStylesApi()
+        ]);
+        
         if (!mounted) return;
 
-        console.log('[MarketplaceListing DEBUG] getCategoriesApi result:', res);
-        setApiCategories(res);
+        if (styleRes) {
+          setApiStyles(styleRes);
+        }
+
+        if (res) {
+          console.log('[MarketplaceListing DEBUG] getCategoriesApi result:', res);
+          setApiCategories(res);
+        }
 
         // 로컬 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
         if (!localStorage.getItem('marketplace_categories')) {
@@ -547,7 +590,7 @@ function MarketplaceListingContent() {
             id: `cat_api_${c.id}`,
             name: c.name,
             items: [],
-            filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+            filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE' },
             page: 0,
             hasMore: true,
             isLoading: false,
@@ -642,11 +685,46 @@ function MarketplaceListingContent() {
         const params: any = {
           page: pageToFetch,
           limit: limit,
-          sort: category.filters.sort,
         };
 
-        if (category.filters.minPrice !== undefined) params.minPrice = category.filters.minPrice;
-        if (category.filters.maxPrice !== undefined) params.maxPrice = category.filters.maxPrice;
+        // Determine Sort & Price Order
+        // 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC'
+        if (category.filters.sort === 'LATEST') {
+          params.sort = 'LATEST';
+        } else if (category.filters.sort === 'POPULAR') {
+          params.sort = 'POPULAR';
+        } else if (category.filters.sort === 'PRICE_ASC') {
+          // Sort is technically still needed if backend requires it, or maybe just priceOrder
+          // Controller default is LATEST, so we might need to send something else or rely on priceOrder
+          params.sort = 'LATEST'; // Default sort
+          params.priceBasis = category.filters.priceBasis;
+          params.priceOrder = 'ASC';
+        } else if (category.filters.sort === 'PRICE_DESC') {
+          params.sort = 'LATEST';
+          params.priceBasis = category.filters.priceBasis;
+          params.priceOrder = 'DESC';
+        }
+
+        // Map Styles: string[] -> number[]
+        if (category.filters.styles.length > 0) {
+          const mappedStyleIds = category.filters.styles
+             .map(sName => apiStyles.find(as => as.name === sName)?.id)
+             .filter((id): id is number => id !== undefined); 
+          
+          if (mappedStyleIds.length > 0) {
+            params.styleIds = mappedStyleIds;
+          }
+        }
+
+        if (category.filters.minPrice !== undefined) {
+          params.minPrice = category.filters.minPrice;
+          // Ensure priceBasis is sent if filtering by price, though sort logic adds it
+          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
+        }
+        if (category.filters.maxPrice !== undefined) {
+          params.maxPrice = category.filters.maxPrice;
+          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
+        }
 
         const selectedSubName = category.filters.subCategory;
         if (selectedSubName) {
@@ -742,7 +820,7 @@ function MarketplaceListingContent() {
       id: `cat${Date.now()}`,
       name: majorCategory,
       items: [],
-      filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+      filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE' },
       page: 0,
       hasMore: true,
       isLoading: false
@@ -871,6 +949,7 @@ function MarketplaceListingContent() {
                   toggleProductPin={toggleProductPin}
                   loadMoreItems={loadMoreItems}
                   apiCategories={apiCategories ?? undefined}
+                  apiStyles={apiStyles}
                   isPinningEnabled={isPinningEnabled}
                   hasAnyPinGlobally={hasPinnedItem}
                 />
