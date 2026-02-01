@@ -91,6 +91,25 @@ export const updateClothesApi = async (
  * 내 옷 목록 조회
  * GET /api/clothes
  */
+// Helper to serialize params like Spring Boot expects (repeat keys for arrays, no brackets)
+const serializeParams = (params: Record<string, any>) => {
+  const searchParams = new URLSearchParams();
+  Object.keys(params).forEach(key => {
+    const value = params[key];
+    if (value === undefined || value === null) return;
+    if (Array.isArray(value)) {
+      value.forEach(v => searchParams.append(key, String(v)));
+    } else {
+      searchParams.append(key, String(value));
+    }
+  });
+  return searchParams.toString();
+};
+
+/**
+ * 내 옷 목록 조회
+ * GET /api/clothes
+ */
 export const getMyClothesApi = async (
   userId: number,
   params?: {
@@ -104,9 +123,10 @@ export const getMyClothesApi = async (
     {
       params: {
         category: params?.category,
-        page: params?.page ?? 1,
+        page: (params?.page ?? 0) + 1, // Backend expects 1-based index
         size: params?.size ?? 10,
       },
+      paramsSerializer: serializeParams
     },
   );
   return data;
@@ -137,12 +157,13 @@ export const searchPublicClothesApi = async (
   >("/clothes/search", {
     params: {
       ...params,
-      page: params?.page ?? 1,
+      page: (params?.page ?? 0) + 1, // Backend expects 1-based index
       limit: params?.limit ?? 20,
       sort: params?.sort,
       direction: params?.direction,
       saleType: params?.saleType,
     },
+    paramsSerializer: serializeParams
   });
   return data;
 };

@@ -19,7 +19,6 @@ import {
 } from "@/api/purchase";
 
 import {
-  getBidHistoryApi,
   placeBidApi
 } from "@/api/auction";
 
@@ -31,8 +30,10 @@ import {
 
 import type { ClothesDetailResponse } from "@/types/clothes";
 import type { PurchaseRequestDto } from "@/types/purchase";
-import type { BidDto } from "@/types/auction";
-import BottomNav from "@/components/BottomNav";
+
+// import type { PurchaseRequestDto } from "@/types/purchase";
+// import type { BidDto } from "@/types/auction";
+// import BottomNav from "@/components/BottomNav";
 
 export default function ProductDetail() {
   const navigate = useNavigate();
@@ -56,12 +57,12 @@ export default function ProductDetail() {
   const [offerPrice, setOfferPrice] = useState("");
   const [showOffersListModal, setShowOffersListModal] = useState(false);
   const [receivedRequests, setReceivedRequests] = useState<PurchaseRequestDto[]>([]);
-  const [isLoadingRequests, setIsLoadingRequests] = useState(false);
+  // const [isLoadingRequests, setIsLoadingRequests] = useState(false);
 
   // Bid States
   const [showBidModal, setShowBidModal] = useState(false);
   const [bidAmount, setBidAmount] = useState("");
-  const [bidHistory, setBidHistory] = useState<BidDto[]>([]); // For owner or specific view
+  // const [bidHistory, setBidHistory] = useState<BidDto[]>([]); // For future implementation
   const [bidError, setBidError] = useState("");
 
 
@@ -122,13 +123,14 @@ export default function ProductDetail() {
 
   const loadReceivedRequests = async () => {
     try {
-      setIsLoadingRequests(true);
+      // setIsLoadingRequests(true);
       const res = await getReceivedRequestsApi(clothesId, { size: 100 });
-      setReceivedRequests(res.content);
+      setReceivedRequests(res.items || []);
     } catch (error) {
       console.error("Failed to load requests", error);
+      setReceivedRequests([]);
     } finally {
-      setIsLoadingRequests(false);
+      // setIsLoadingRequests(false);
     }
   };
 
@@ -819,26 +821,7 @@ export default function ProductDetail() {
               </div>
 
               <button
-                onClick={async () => {
-                  const currentPrice = product.currentBid || product.minimumBid || 0;
-                  const bidValue = parseInt(bidAmount);
-
-                  if (!bidAmount || isNaN(bidValue) || bidValue <= 0) {
-                    setBidError("올바른 입찰 금액을 입력해주세요");
-                    return;
-                  }
-
-                  if (bidValue < currentPrice) {
-                    setBidError(`현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`);
-                    return;
-                  }
-
-                  console.log("입찰:", bidValue);
-                  alert(`₩${bidValue.toLocaleString()}에 입찰했습니다`);
-                  setShowBidModal(false);
-                  setBidAmount("");
-                  setBidError("");
-                }}
+                onClick={handlePlaceBid}
                 className="w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
               >
                 입찰하기

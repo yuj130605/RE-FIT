@@ -20,10 +20,10 @@ public class ClothesFindAllResponse {
 
     @Builder
     public ClothesFindAllResponse(List<ClothesItemResponse> items,
-                                  Integer currentPage,
-                                  Integer itemLimit,
-                                  Integer totalItems,
-                                  Integer totalPages) {
+            Integer currentPage,
+            Integer itemLimit,
+            Integer totalItems,
+            Integer totalPages) {
         this.items = items;
         this.currentPage = currentPage;
         this.itemLimit = itemLimit;
@@ -41,8 +41,8 @@ public class ClothesFindAllResponse {
 
         @Builder
         public ClothesItemResponse(Integer clothesId,
-                                   String imageUrl,
-                                   CategoryResponse category) {
+                String imageUrl,
+                CategoryResponse category) {
             this.clothesId = clothesId;
             this.imageUrl = imageUrl;
             this.category = category;
