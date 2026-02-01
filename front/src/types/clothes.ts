@@ -51,6 +51,7 @@ export namespace PublicClothes {
     bidCount?: number;
     auctionEndAt?: string;
     isBidding?: number;
+    is_bidding?: number;
     createdAt?: string;
   }
 }
@@ -78,6 +79,7 @@ export interface ClothesDetailResponse {
   bidCount?: number;
   auctionEndAt?: string;
   isBidding: number; // 0 or 1
+  is_bidding?: number; // Backend mapped property name
   isHighestBidder?: boolean;
   isOwner?: boolean;
   ownerId?: number;

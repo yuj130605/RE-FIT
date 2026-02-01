@@ -19,7 +19,10 @@ import {
 } from "@/api/purchase";
 
 import {
+  placeBidApi,
+  getBidHistoryApi
 } from "@/api/auction";
+import type { BidDto } from "@/types/auction";
 import {
   createChatRoomApi
 } from "@/api/chat";
@@ -36,6 +39,7 @@ import OffersListModal from "@/components/OffersListModal";
 import TradeTypeModal from "@/components/TradeTypeModal";
 import BidModal from "@/components/BidModal";
 import AuctionRegisterModal from "@/components/AuctionRegisterModal";
+import BidHistoryModal from "@/components/BidHistoryModal";
 
 // import type { PurchaseRequestDto } from "@/types/purchase";
 // import type { BidDto } from "@/types/auction";
@@ -67,7 +71,8 @@ export default function ClothesDetail() {
 
   // Bid States
   const [showBidModal, setShowBidModal] = useState(false);
-  // const [bidHistory, setBidHistory] = useState<BidDto[]>([]); // For future implementation
+  const [showBidHistoryModal, setShowBidHistoryModal] = useState(false);
+  const [bidHistory, setBidHistory] = useState<BidDto[]>([]);
 
 
   // Trade Type Selection States
@@ -95,27 +100,28 @@ export default function ClothesDetail() {
     }
   }, [toastMessage]);
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      if (isNaN(clothesId)) return;
-      try {
-        const data = await getClothesDetailApi(clothesId);
-        setProduct(data);
-        setIsPrivate(data.isPrivate === 1);
+  const loadProduct = async () => {
+    if (isNaN(clothesId)) return;
+    try {
+      const data = await getClothesDetailApi(clothesId);
+      setProduct(data);
+      setIsPrivate(Number(data.isPrivate) === 1 || (data.isPrivate as any) === true);
 
-        // Check wishlist status
-        if (userId) {
-          const wishlistRes = await getWishlistApi({ size: 100 });
-          const isLiked = wishlistRes.items.some(item => item.clothesId === clothesId);
-          setIsWishlisted(isLiked);
-        }
-      } catch (error) {
-        console.error("Failed to load product", error);
-      } finally {
-        setLoading(false);
+      // Check wishlist status
+      if (userId) {
+        const wishlistRes = await getWishlistApi({ size: 100 });
+        const isLiked = wishlistRes.items.some(item => item.clothesId === clothesId);
+        setIsWishlisted(isLiked);
       }
-    };
-    fetchProduct();
+    } catch (error) {
+      console.error("Failed to load product", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProduct();
   }, [clothesId, userId]);
 
   // Load received requests if owner
@@ -149,9 +155,17 @@ export default function ClothesDetail() {
   };
 
     // 입찰하기 제출
-  const handleSubmitBid = (bidValue: number) => {
-    console.log("입찰:", bidValue);
-    alert(`₩${bidValue.toLocaleString()}에 찰했습니다`);
+  const handleSubmitBid = async (bidValue: number) => {
+    try {
+      await placeBidApi(clothesId, { bidPrice: bidValue });
+      alert(`₩${bidValue.toLocaleString()}에 입찰했습니다`);
+      setShowBidModal(false);
+      loadProduct(); // Refresh product data to show new current bid
+    } catch (error: any) {
+      console.error("Failed to place bid", error);
+      const errorMessage = error.response?.data?.message || "입찰에 실패했습니다.";
+      alert(errorMessage);
+    }
   };
   
   const handleDelete = async () => {
@@ -337,6 +351,31 @@ export default function ClothesDetail() {
 
   
 
+  const fetchBidHistory = async () => {
+    if (isNaN(clothesId)) return;
+    
+    // Check if user is owner (as currently required by backend API)
+    // If not owner, the API will likely return 403 Forbidden.
+    if (userId !== product?.ownerId) {
+      console.warn("Only owners can view full bid history currently.");
+      setBidHistory([]);
+      return;
+    }
+
+    try {
+      const res = await getBidHistoryApi(clothesId, { size: 100 });
+      setBidHistory(res.items || []);
+    } catch (error) {
+      console.error("Failed to fetch bid history", error);
+    }
+  };
+
+  useEffect(() => {
+    if (showBidHistoryModal) {
+      fetchBidHistory();
+    }
+  }, [showBidHistoryModal, clothesId]);
+
   // Helper for auction time remaining
   const getTimeRemaining = (endTime?: string) => {
     if (!endTime) return null;
@@ -372,7 +411,10 @@ export default function ClothesDetail() {
   // Derived states
   const isOwner = product.isOwner;
   const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
-  const isAuction = product.isBidding === 1;
+  // Normalize various possible backend representations (isBidding, is_bidding)
+  const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 || 
+                    product.isBidding === true || 
+                    (product.is_bidding as any) === true;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
@@ -441,7 +483,10 @@ export default function ClothesDetail() {
 
         <div className="mb-4">
           {isAuction ? (
-            <div className="rounded-lg p-4 bg-[#F8FAFC]">
+            <div 
+              className="rounded-lg p-4 bg-[#F8FAFC] cursor-pointer hover:bg-gray-100 transition-colors"
+              onClick={() => setShowBidHistoryModal(true)}
+            >
               <div className="flex items-center justify-between mb-2">
                 <span className="px-2 py-1 bg-[#F57F7A] text-white text-xs font-semibold rounded">경매중</span>
                 <span className="text-sm text-gray-500">{getTimeRemaining(product.auctionEndAt)}</span>
@@ -450,7 +495,10 @@ export default function ClothesDetail() {
                 <div className="text-sm text-gray-600">현재가</div>
                 <div className="text-2xl font-extrabold text-[#54738C]">₩{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}</div>
               </div>
-              <div className="text-sm text-gray-500 mt-1">시작가 ₩{product.minimumBid?.toLocaleString()} · {product.bidCount || 0}명 입찰</div>
+              <div className="text-sm text-gray-500 mt-1 flex items-center justify-between">
+                <span>시작가 ₩{product.minimumBid?.toLocaleString()} · {product.bidCount || 0}명 입찰</span>
+                <span className="text-xs text-[#54738C] font-medium underline">내역 보기</span>
+              </div>
             </div>
           ) : (
             // Prefer displayPrice: sale price first, else purchased price
@@ -596,6 +644,20 @@ export default function ClothesDetail() {
         onClose={() => setShowBidModal(false)}
         currentPrice={product.currentBid || product.minimumBid || 0}
         onSubmit={handleSubmitBid}
+      />
+
+      {/* 입찰 내역 모달 */}
+      <BidHistoryModal
+        isOpen={showBidHistoryModal}
+        onClose={() => setShowBidHistoryModal(false)}
+        bids={bidHistory.map(b => ({
+          bidder: b.bidderNickname,
+          bidPrice: b.bidPrice,
+          time: new Date(b.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+        }))}
+        currentPrice={product.currentBid || product.minimumBid || 0}
+        minimumBid={product.minimumBid || 0}
+        bidCount={product.bidCount || 0}
       />
 
       {/* Floating Chat Button */}

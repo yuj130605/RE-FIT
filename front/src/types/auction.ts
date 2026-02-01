@@ -14,10 +14,9 @@ export interface BidDto {
 
 // 공통 페이지 응답
 export interface PageResponse<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
+  items: T[];
+  currentPage: number;
+  itemLimit: number;
+  totalItems: number;
   totalPages: number;
-  hasNext: boolean;
 }
