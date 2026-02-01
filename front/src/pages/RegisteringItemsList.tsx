@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ChevronLeft, Plus, Edit } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
-import { getMyClothesApi, toggleClothesVisibilityApi } from "@/api/clothes";
+import { getMyClothesApi, toggleClothesVisibilityApi, registClothesApi } from "@/api/clothes";
 import type { MyClothes } from "@/types/clothes";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "@/store";
+import { clearPendingItems } from "@/features/registering/registeringSlice";
 
 export default function RegisteringItemsList() {
     const navigate = useNavigate();
@@ -14,6 +15,8 @@ export default function RegisteringItemsList() {
 
     // Redux에서 userId 가져오기
     const userId = useSelector((state: RootState) => state.auth.userId);
+    const pending = useSelector((state: RootState) => state.registering.pending);
+    const dispatch = useDispatch();
 
     useEffect(() => {
         if (userId) {
@@ -60,9 +63,21 @@ export default function RegisteringItemsList() {
         }
     };
 
-    const handleFinalSubmit = () => {
-        // Just navigate to closet as items are already saved
-        navigate("/closet");
+    const handleFinalSubmit = async () => {
+        if (pending && pending.length > 0) {
+            try {
+                await registClothesApi({ request: pending });
+                dispatch(clearPendingItems());
+                alert("옷장에 등록되었습니다.");
+                navigate("/closet");
+            } catch (error) {
+                console.error("Failed to register pending items:", error);
+                alert("등록에 실패했습니다.");
+            }
+        } else {
+            // No pending items, just navigate back
+            navigate("/closet");
+        }
     };
 
     return (
