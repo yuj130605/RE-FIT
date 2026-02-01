@@ -171,7 +171,7 @@ export default function CreateAvatar() {
               <img
                 src={uploadedImage}
                 alt="Avatar"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover object-top"
               />
             ) : (
               <div className="text-center text-gray-400">
