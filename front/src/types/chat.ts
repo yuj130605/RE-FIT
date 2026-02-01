@@ -1,6 +1,6 @@
 // 채팅방 생성 요청
 export interface ChatRoomCreateRequest {
-  targetUserId: number;
+  otherUserId: number;
 }
 
 // 채팅방 생성 응답

@@ -78,6 +78,7 @@ export interface ClothesDetailResponse {
   isBidding: number; // 0 or 1
   isHighestBidder?: boolean;
   isOwner?: boolean;
+  ownerId?: number;
 }
 
 // 옷 정보 수정
