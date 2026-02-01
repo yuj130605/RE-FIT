@@ -167,7 +167,7 @@ export default function Home() {
                             <img
                                 alt=""
                                 className="absolute max-w-none object-cover size-full"
-                                src="https://blog.kakaocdn.net/dna/bqYBgs/dJMcadOjgJY/AAAAAAAAAAAAAAAAAAAAAONg4sE3hXIx5WKeYbfARfaa0l_LA-XXj_is0N-oA-u-/img.png?credential=yqXZFxpELC7KVnFOS48ylbz2pIh7yKj8&expires=1769871599&allow_ip=&allow_referer=&signature=%2B0Q66Kx4D1VwCTFCACLgziQxSKY%3D"
+                                src="/assets/hero.png"
                             />
                         </div>
 
