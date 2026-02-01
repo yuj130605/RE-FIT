@@ -19,6 +19,7 @@ public class ChatMessageResponse {
     private Integer senderId;
     private String senderNickname;
     private String content;
+    private Boolean isRead;
     private LocalDateTime sentAt;
 
     public static ChatMessageResponse from(ChatMessage chatMessage) {
@@ -28,6 +29,7 @@ public class ChatMessageResponse {
               , chatMessage.getSender().getUserId()
               , chatMessage.getSender().getNickname()
               , chatMessage.getMessage()
+              , chatMessage.isRead()
               , chatMessage.getSentAt()
         );
     }
