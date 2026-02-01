@@ -70,6 +70,9 @@ public class ClothesAndSalesInfoDetailResponse {
     /** 본인 옷 여부 */
     private Boolean isOwner;
 
+    /** 옷 주인 사용자 ID */
+    private Integer ownerId;
+
     @Builder
     public ClothesAndSalesInfoDetailResponse(
             String thumbnail,
@@ -92,7 +95,8 @@ public class ClothesAndSalesInfoDetailResponse {
             LocalDateTime auctionEndAt,
             Integer isBidding,
             Boolean isHighestBidder,
-            Boolean isOwner) {
+            Boolean isOwner,
+            Integer ownerId) {
         this.thumbnail = thumbnail;
         this.images = images;
         this.productName = productName;
@@ -114,5 +118,6 @@ public class ClothesAndSalesInfoDetailResponse {
         this.isBidding = isBidding;
         this.isHighestBidder = isHighestBidder;
         this.isOwner = isOwner;
+        this.ownerId = ownerId;
     }
 }
