@@ -1,13 +1,15 @@
 // 옷 등록
 export interface ClothesRegistRequest {
   categoryId: number;
+  image: File;
   productName?: string;
   purchasedPrice?: number;
-  purchasedAt?: string;
-  size?: string;
-  isPrivate?: boolean;
   styleId?: number[];
-  image: File;
+  size?: string;
+  purchasedAt?: string;
+  price?: number; // 판매 희망 가격
+  description?: string; // 판매 설명
+  isPrivate?: boolean; // 공개: false, 비공개: true
 }
 
 // 옷 등록 리스트
@@ -49,6 +51,7 @@ export namespace PublicClothes {
     bidCount?: number;
     auctionEndAt?: string;
     isBidding?: number;
+    is_bidding?: number;
     createdAt?: string;
   }
 }
@@ -76,6 +79,7 @@ export interface ClothesDetailResponse {
   bidCount?: number;
   auctionEndAt?: string;
   isBidding: number; // 0 or 1
+  is_bidding?: number; // Backend mapped property name
   isHighestBidder?: boolean;
   isOwner?: boolean;
   ownerId?: number;
@@ -90,6 +94,8 @@ export interface ClothesUpdateRequest {
   price?: number;
   description?: string;
   image?: File;
+  styleId?: number[];
+  size?: string;
 }
 
 // 판매 정보 생성

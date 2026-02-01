@@ -26,23 +26,29 @@ export const registClothesApi = async (
     formData.append(`request[${index}].categoryId`, String(item.categoryId));
     if (item.productName)
       formData.append(`request[${index}].productName`, item.productName);
-    if (item.purchasedPrice)
+    if (item.purchasedPrice !== undefined && item.purchasedPrice !== null)
       formData.append(`request[${index}].purchasedPrice`, String(item.purchasedPrice));
     if (item.purchasedAt)
       formData.append(`request[${index}].purchasedAt`, item.purchasedAt);
     if (item.size)
       formData.append(`request[${index}].size`, item.size);
     if (item.isPrivate !== undefined)
-      formData.append(`request[${index}].isPrivate`, String(item.isPrivate));
+      formData.append(`request[${index}].isPrivate`, item.isPrivate ? "true" : "false");
+    
     if (item.styleId && item.styleId.length > 0) {
-      item.styleId.forEach(sid => formData.append(`request[${index}].styleId`, String(sid)));
+      item.styleId.forEach((sid, sIndex) => {
+        formData.append(`request[${index}].styleId[${sIndex}]`, String(sid));
+      });
     }
-    formData.append(`request[${index}].image`, item.image);
+    if (item.price !== undefined && item.price !== null)
+      formData.append(`request[${index}].price`, String(item.price));
+    if (item.description)
+      formData.append(`request[${index}].description`, item.description);
+    
+    formData.append(`request[${index}].image`, item.image, item.image.name);
   });
 
-  await api.post("/clothes", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  await api.post("/clothes", formData);
 };
 
 /**
@@ -74,6 +80,8 @@ export const updateClothesApi = async (
     formData.append("productName", payload.productName);
   if (payload.purchasePrice)
     formData.append("purchasePrice", String(payload.purchasePrice));
+  if (payload.size)
+    formData.append("size", payload.size);
   if (payload.purchasedAt)
     formData.append("purchasedAt", payload.purchasedAt);
   if (payload.price)
@@ -82,9 +90,26 @@ export const updateClothesApi = async (
     formData.append("description", payload.description);
   if (payload.image) formData.append("image", payload.image);
 
+  if (payload.styleId && payload.styleId.length > 0) {
+    payload.styleId.forEach((sid) => {
+      formData.append("styleId", String(sid));
+    });
+  }
+
   await api.put(`/clothes/${clothesId}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
+};
+
+/**
+ * 판매 정보 생성/수정 (Upsert)
+ * PATCH /api/clothes/{clothesId}/sales-info
+ */
+export const patchSalesInfoApi = async (
+  clothesId: number,
+  payload: SalesInfoUpdateRequest,
+): Promise<void> => {
+  await api.patch(`/clothes/${clothesId}/sales-info`, payload);
 };
 
 /**

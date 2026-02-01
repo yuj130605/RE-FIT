@@ -35,19 +35,23 @@ export default function DateTimePicker({
     return new Date();
   });
   
-  const [hours, setHours] = useState<string>(() => {
-    if (value) {
-      return new Date(value).getHours().toString().padStart(2, "0");
-    }
-    return "12";
-  });
+  // 시간 상태 (시작 시간을 현재 시간으로 초기화)
+  const now = new Date();
+  const currentHour = now.getHours();
+  const currentMinute = now.getMinutes();
   
-  const [minutes, setMinutes] = useState<string>(() => {
-    if (value) {
-      return new Date(value).getMinutes().toString().padStart(2, "0");
-    }
-    return "00";
-  });
+  // 12시간 형식으로 변환
+  const getPeriodAndHour = (hour24: number): { period: "오전" | "오후"; hour: number } => {
+    if (hour24 === 0) return { period: "오전", hour: 12 };
+    if (hour24 < 12) return { period: "오전", hour: hour24 };
+    if (hour24 === 12) return { period: "오후", hour: 12 };
+    return { period: "오후", hour: hour24 - 12 };
+  };
+  
+  const initialTime = getPeriodAndHour(currentHour);
+  const [period, setPeriod] = useState<"오전" | "오후">(initialTime.period);
+  const [hours, setHours] = useState(initialTime.hour.toString().padStart(2, "0"));
+  const [minutes, setMinutes] = useState(currentMinute.toString().padStart(2, "0"));
 
   // value가 변경되면 내부 상태 업데이트
   useEffect(() => {
@@ -160,8 +164,25 @@ export default function DateTimePicker({
 
   // 완료 버튼 클릭
   const handleConfirm = () => {
+    // 12시간 형식을 24시간 형식으로 변환
+    let hour24 = parseInt(hours);
+    if (period === "오전") {
+      if (hour24 === 12) hour24 = 0; // 오전 12시 = 00시
+    } else {
+      if (hour24 !== 12) hour24 += 12; // 오후 1시 = 13시, 오후 11시 = 23시 (오후 12시는 그대로 12시)
+    }
+    
     const finalDate = new Date(selectedDate);
-    finalDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+    finalDate.setHours(hour24, parseInt(minutes), 0, 0);
+    
+    // 현재 시간으로부터 1시간 이후인지 확인
+    const now = new Date();
+    const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
+    
+    if (finalDate < oneHourLater) {
+      alert("경매 종료 시간은 현재 시간으로부터 최소 1시간 이후로 설정해야 합니다.");
+      return;
+    }
     
     // ISO string으로 변환하여 전달
     onChange(finalDate.toISOString());
@@ -299,41 +320,131 @@ export default function DateTimePicker({
                       <span className="text-sm font-medium text-gray-700">시간 설정</span>
                     </div>
                     <div className="flex items-center justify-center gap-3">
-                      {/* Hours */}
+                      {/* Period Picker (오전/오후) */}
                       <div className="flex flex-col items-center">
-                        <input
-                          type="number"
-                          min="0"
-                          max="23"
-                          value={hours}
-                          onChange={(e) => {
-                            let value = parseInt(e.target.value) || 0;
-                            if (value > 23) value = 23;
-                            if (value < 0) value = 0;
-                            setHours(value.toString().padStart(2, "0"));
-                          }}
-                          className="w-16 h-12 text-center text-xl font-bold border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-                        />
+                        <div className="relative w-20 h-32 overflow-hidden">
+                          {/* Selection indicator */}
+                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                          
+                          <div 
+                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
+                            onScroll={(e) => {
+                              const scrollTop = e.currentTarget.scrollTop;
+                              const itemHeight = 40;
+                              const index = Math.round(scrollTop / itemHeight);
+                              setPeriod(index === 0 ? "오전" : "오후");
+                            }}
+                            ref={(el) => {
+                              if (el && !el.dataset.initialized) {
+                                el.dataset.initialized = "true";
+                                const itemHeight = 40;
+                                el.scrollTop = (period === "오전" ? 0 : 1) * itemHeight;
+                              }
+                            }}
+                          >
+                            <div className="h-11" />
+                            {["오전", "오후"].map((p, i) => (
+                              <div
+                                key={i}
+                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
+                                style={{
+                                  color: period === p ? '#54738C' : undefined,
+                                  fontSize: period === p ? '18px' : '16px',
+                                }}
+                              >
+                                {p}
+                              </div>
+                            ))}
+                            <div className="h-11" />
+                          </div>
+                        </div>
+                        <span className="text-xs text-gray-500 mt-1 opacity-0">시</span>
+                      </div>
+
+                      {/* Hours Picker (1-12) */}
+                      <div className="flex flex-col items-center">
+                        <div className="relative w-20 h-32 overflow-hidden">
+                          {/* Selection indicator */}
+                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                          
+                          <div 
+                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
+                            onScroll={(e) => {
+                              const scrollTop = e.currentTarget.scrollTop;
+                              const itemHeight = 40;
+                              const index = Math.round(scrollTop / itemHeight);
+                              const hour = index === 0 ? 12 : index;
+                              setHours(hour.toString().padStart(2, "0"));
+                            }}
+                            ref={(el) => {
+                              if (el && !el.dataset.initialized) {
+                                el.dataset.initialized = "true";
+                                const itemHeight = 40;
+                                const currentHour = parseInt(hours);
+                                const scrollIndex = currentHour === 12 ? 0 : currentHour;
+                                el.scrollTop = scrollIndex * itemHeight;
+                              }
+                            }}
+                          >
+                            <div className="h-11" />
+                            {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h, i) => (
+                              <div
+                                key={i}
+                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
+                                style={{
+                                  color: parseInt(hours) === h ? '#54738C' : undefined,
+                                  fontSize: parseInt(hours) === h ? '18px' : '16px',
+                                }}
+                              >
+                                {h.toString().padStart(2, "0")}
+                              </div>
+                            ))}
+                            <div className="h-11" />
+                          </div>
+                        </div>
                         <span className="text-xs text-gray-500 mt-1">시</span>
                       </div>
 
                       <span className="text-xl font-bold text-gray-400 mb-5">:</span>
 
-                      {/* Minutes */}
+                      {/* Minutes Picker */}
                       <div className="flex flex-col items-center">
-                        <input
-                          type="number"
-                          min="0"
-                          max="59"
-                          value={minutes}
-                          onChange={(e) => {
-                            let value = parseInt(e.target.value) || 0;
-                            if (value > 59) value = 59;
-                            if (value < 0) value = 0;
-                            setMinutes(value.toString().padStart(2, "0"));
-                          }}
-                          className="w-16 h-12 text-center text-xl font-bold border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-                        />
+                        <div className="relative w-20 h-32 overflow-hidden">
+                          {/* Selection indicator */}
+                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                          
+                          <div 
+                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
+                            onScroll={(e) => {
+                              const scrollTop = e.currentTarget.scrollTop;
+                              const itemHeight = 40;
+                              const index = Math.round(scrollTop / itemHeight);
+                              setMinutes(index.toString().padStart(2, "0"));
+                            }}
+                            ref={(el) => {
+                              if (el && !el.dataset.initialized) {
+                                el.dataset.initialized = "true";
+                                const itemHeight = 40;
+                                el.scrollTop = parseInt(minutes) * itemHeight;
+                              }
+                            }}
+                          >
+                            <div className="h-11" />
+                            {Array.from({ length: 60 }, (_, i) => (
+                              <div
+                                key={i}
+                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
+                                style={{
+                                  color: parseInt(minutes) === i ? '#54738C' : undefined,
+                                  fontSize: parseInt(minutes) === i ? '18px' : '16px',
+                                }}
+                              >
+                                {i.toString().padStart(2, "0")}
+                              </div>
+                            ))}
+                            <div className="h-11" />
+                          </div>
+                        </div>
                         <span className="text-xs text-gray-500 mt-1">분</span>
                       </div>
                     </div>
