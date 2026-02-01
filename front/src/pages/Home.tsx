@@ -87,12 +87,14 @@ export default function Home() {
 
     // Auto-snap for style categories (5 items at a time)
     useEffect(() => {
+        if (totalStylePages <= 1) return;
+
         const intervalId = setInterval(() => {
             setCurrentStylePage((prev) => (prev + 1) % totalStylePages);
-        }, 8000); // Change every 4 seconds
+        }, 8000);
 
         return () => clearInterval(intervalId);
-    }, []);
+    }, [totalStylePages]);
 
     // Scroll to the current style page
     useEffect(() => {
