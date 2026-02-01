@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles, Check, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
@@ -782,14 +783,8 @@ function MarketplaceListingContent() {
       </div>
 
       <BottomNav />
-
-      {/* Write Button */}
-      <button
-        onClick={() => navigate('/sales/create')}
-        className="fixed bottom-24 right-4 bg-[#54738C] text-white p-3 rounded-full shadow-lg hover:bg-[#435c70] transition-colors z-20"
-      >
-        <Plus size={24} />
-      </button>
+            {/* Floating Chat Button */}
+            <FloatingChatButton />
 
 
       {showAddCategoryModal && (
