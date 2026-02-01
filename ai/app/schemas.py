@@ -124,7 +124,7 @@ class AvatarGenerateRequest(CamelModel):
     height: float                                      # DB float 타입과 통일
     weight: float                                      # DB float 타입과 통일
     body_type: BodyType = Field(alias="bodyTypeId")   # Backend 호환
-    realism_level: RealismLevel = RealismLevel.REALISTIC  # 실사도 레벨 (1=픽셀, 2=스타일, 3=실사)
+    realism_level: RealismLevel = RealismLevel.STYLIZED  # 실사도 레벨 (1=픽셀, 2=스타일, 3=실사)
 
 
 class AvatarGenerateResponse(CamelModel):
