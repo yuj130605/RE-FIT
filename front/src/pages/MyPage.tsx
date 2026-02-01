@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, Settings, Heart, ShoppingBag, DollarSign, MessageCircle, Camera, User } from "lucide-react";
+import { ChevronRight, Settings, Heart, ShoppingBag, DollarSign, MessageCircle, User } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { 
@@ -135,23 +135,13 @@ export default function MyPage() {
               {/* Aspect Ratio Container for Avatar */}
               <div className="block w-full max-w-full aspect-[3/4] md:w-48 bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative group mx-auto">
                 {avatarImage ? (
-                  <>
-                    <img
-                      src={avatarImage}
-                      alt="Avatar"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Camera className="w-8 h-8 text-white" />
-                    </div>
-                  </>
+                  <img
+                    src={avatarImage}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                  <>
-                    <User className="w-20 h-20 text-[#54738C]" />
-                    <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <Camera className="w-8 h-8 text-white" />
-                    </div>
-                  </>
+                  <User className="w-20 h-20 text-[#54738C]" />
                 )}
                 {isUploadingAvatar && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
