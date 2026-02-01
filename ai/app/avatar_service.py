@@ -151,7 +151,7 @@ class AvatarService:
         gender: str,
         body_type_id: int,
         user_id: int,
-        realism_level: int = 3
+        realism_level: int = 2
     ) -> str:
         """표준 아바타에 사용자 얼굴 합성
         
