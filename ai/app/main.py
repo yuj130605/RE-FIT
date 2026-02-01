@@ -40,6 +40,15 @@ async def lifespan(app: FastAPI):
     # 2. 파이프라인 초기화 (DB 주입)
     app.state.pipeline = FashionPipeline(db=app.state.vector_store)
     
+    # 3. 모델 및 데이터 프리로딩 (First Request Latency 제거)
+    logger.info("⚡ AI 모델 및 데이터 프리로딩 시작...")
+    try:
+        app.state.pipeline._load_models()
+        app.state.pipeline._load_data()
+        logger.info("⚡ 프리로딩 완료")
+    except Exception as e:
+        logger.error(f"❌ 프리로딩 실패 (서버는 계속 실행됩니다): {e}")
+    
     logger.info("✅ 초기화 완료")
     logger.info("=" * 50)
     
