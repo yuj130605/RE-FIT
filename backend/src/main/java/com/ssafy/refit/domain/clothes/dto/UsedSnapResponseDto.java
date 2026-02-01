@@ -36,6 +36,7 @@ public class UsedSnapResponseDto {
     @Builder
     public static class RecommendedClothesDto {
         private Integer clothesId;      // 옷 ID
+        private Integer ownerId;        // 옷 주인 ID
         private Float similarityScore;  // AI가 계산한 유사도
         private Integer price;          // 판매 희망 가격 (SalesInfo)
         private String imageUrl;        // 옷 이미지 (Clothes)
@@ -45,6 +46,7 @@ public class UsedSnapResponseDto {
         public static RecommendedClothesDto from(Clothes clothes, SalesInfo salesInfo, Float similarityScore) {
             return RecommendedClothesDto.builder()
                     .clothesId(clothes.getClothesId())
+                    .ownerId(clothes.getOwner().getUserId())
                     .similarityScore(similarityScore)
                     .price(salesInfo != null ? salesInfo.getPrice() : null) // 판매 정보가 없으면 null 또는 구매가 대체 가능
                     .imageUrl(clothes.getImageUrl())
