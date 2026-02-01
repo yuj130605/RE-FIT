@@ -442,7 +442,7 @@ export default function EditClothes() {
       {/* Floating Chat Button */}
       <button
         onClick={() => navigate("/chat")}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-[#2281B9] rounded-full shadow-lg flex items-center justify-center hover:bg-[#2281B9]/90 transition-colors z-50"
+        className="fixed bottom-6 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </button>
