@@ -132,6 +132,18 @@ public class ClothesService {
                                 clothesStyleRepository.saveAll(mappings);
                         }
 
+                        // 판매 정보(SalesInfo) 요청이 있다면 생성
+                        if (request.getPrice() != null || (request.getDescription() != null && !request.getDescription().isEmpty())) {
+                                SalesInfo salesInfo = SalesInfo.builder()
+                                        .clothes(clothes)
+                                        .price(request.getPrice())
+                                        .description(request.getDescription())
+                                        .isBidding(false)
+                                        .bidCount(0)
+                                        .build();
+                                salesInfoRepository.save(salesInfo);
+                        }
+
                         // AI 분석 이벤트 발행 (트랜잭션 커밋 후 비동기 실행)
                         String majorCategory = category.getParent() != null
                                         ? category.getParent().getCategory()
@@ -146,6 +158,7 @@ public class ClothesService {
                                         majorCategory,
                                         subCategory,
                                         Boolean.TRUE.equals(clothes.getIsPrivate())));
+
                 }
         }
 
@@ -502,24 +515,36 @@ public class ClothesService {
         }
 
         @Transactional
-        public void updateSalesInfo(Integer salesInfoId, Integer userId, SalesInfoUpdateRequest request) {
-                SalesInfo salesInfo = salesInfoRepository.findById(salesInfoId)
-                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 판매정보입니다."));
-
-                Clothes clothes = clothesRepository.findById(salesInfo.getClothes().getClothesId())
+        public void updateSalesInfo(Integer clothesId, Integer userId, SalesInfoUpdateRequest request) {
+                Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
+                // 권한 체크
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
-                        throw new ForbiddenException("수정할 권한이 없습니다.");
+                        throw new ForbiddenException("권한이 없습니다.");
                 }
 
-                salesInfo.updateInfo(
-                                request.getPrice(),
-                                request.getDescription(),
-                                request.getAuctionEndAt() != null
-                                                ? request.getAuctionEndAt().withSecond(0).withNano(0)
-                                                : null);
+                // Upsert 로직: 있으면 수정, 없으면 생성
+                SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
+                                .orElse(null);
 
+                if (salesInfo != null) {
+                        // 수정
+                        salesInfo.updateInfo(
+                                        request.getPrice(),
+                                        request.getDescription(),
+                                        null);
+                } else {
+                        // Create
+                        SalesInfo newInfo = SalesInfo.builder()
+                                        .clothes(clothes)
+                                        .price(request.getPrice())
+                                        .description(request.getDescription())
+                                        .isBidding(false)
+                                        .bidCount(0)
+                                        .build();
+                        salesInfoRepository.save(newInfo);
+                }
         }
 
         @Transactional

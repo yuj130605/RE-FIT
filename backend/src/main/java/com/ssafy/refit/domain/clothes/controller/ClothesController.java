@@ -215,19 +215,19 @@ public class ClothesController {
     }
 
     /**
-     * 판매 정보를 수정합니다.
+     * 판매 정보를 수정하거나 생성합니다.
      *
-     * @param salesInfoId 수정할 판매 정보 ID
-     * @param userId      인증된 사용자 ID
-     * @param request     수정할 정보를 담은 DTO
+     * @param clothesId 의류 ID
+     * @param userId    인증된 사용자 ID
+     * @param request   판매 정보 (가격, 설명 등)
      * @return 성공 시 200 OK
      */
-    @PutMapping("/sale-info/{salesInfoId}")
-    public ResponseEntity<Void> updateSaleInfo(
-            @PathVariable Integer salesInfoId,
+    @PatchMapping("/{clothesId}/sales-info")
+    public ResponseEntity<Void> updateSalesInfo(
+            @PathVariable Integer clothesId,
             @AuthenticationPrincipal String userId,
             @RequestBody SalesInfoUpdateRequest request) {
-        clothesService.updateSalesInfo(salesInfoId, getUserId(userId), request);
+        clothesService.updateSalesInfo(clothesId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }
 
@@ -265,28 +265,28 @@ public class ClothesController {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * 초기 판매 정보를 등록합니다.
-     *
-     * @param clothesId 의류 ID
-     * @param userId    인증된 사용자 ID
-     * @param request   판매 등록 요청 정보
-     * @return 성공 시 200 OK
-     */
-    @PostMapping("/sales-info")
-    public ResponseEntity<Void> createSalesInfo(
-            @RequestParam Integer clothesId,
-            @AuthenticationPrincipal String userId,
-            @Valid @RequestBody SalesInfoCreateRequest request,
-            BindingResult bindingResult) {
-
-        if (bindingResult.hasErrors()) {
-            throw new IllegalArgumentException(bindingResult.getAllErrors().get(0).getDefaultMessage());
-        }
-
-        clothesService.createSalesInfo(clothesId, getUserId(userId), request);
-        return ResponseEntity.ok().build();
-    }
+//    /**
+//     * 초기 판매 정보를 등록합니다.
+//     *
+//     * @param clothesId 의류 ID
+//     * @param userId    인증된 사용자 ID
+//     * @param request   판매 등록 요청 정보
+//     * @return 성공 시 200 OK
+//     */
+//    @PostMapping("/sales-info")
+//    public ResponseEntity<Void> createSalesInfo(
+//            @RequestParam Integer clothesId,
+//            @AuthenticationPrincipal String userId,
+//            @Valid @RequestBody SalesInfoCreateRequest request,
+//            BindingResult bindingResult) {
+//
+//        if (bindingResult.hasErrors()) {
+//            throw new IllegalArgumentException(bindingResult.getAllErrors().get(0).getDefaultMessage());
+//        }
+//
+//        clothesService.createSalesInfo(clothesId, getUserId(userId), request);
+//        return ResponseEntity.ok().build();
+//    }
 
     private Integer getUserId(String userId) {
         if (userId == null || "anonymousUser".equals(userId)) {
