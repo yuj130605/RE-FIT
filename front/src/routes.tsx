@@ -7,7 +7,7 @@ import BodyInfo from "@/pages/onboarding/BodyInfo";
 import StylePreference from "@/pages/onboarding/StylePreference";
 import Home from "@/pages/Home.tsx";
 import MarketplaceListing from "@/pages/MarketplaceListing";
-import ProductDetail from "@/pages/ProductDetail";
+import ClothesDetail from "@/pages/ClothesDetail";
 import LookDetail from "@/pages/LookDetail";
 import VirtualFitting from "@/pages/VirtualFitting";
 import Fitting from "@/pages/Fitting";
@@ -20,10 +20,8 @@ import Settings from "@/pages/Settings";
 import PurchaseBids from "@/pages/PurchaseBids";
 import SalesHistory from "@/pages/SalesHistory";
 import Closet from "@/pages/Closet";
-import EditProduct from "@/pages/EditProduct";
+import EditClothes from "@/pages/EditClothes";
 import AddClothes from "@/pages/AddClothes";
-import RegisteringItemsList from "@/pages/RegisteringItemsList";
-import EditRegisteringItem from "@/pages/EditRegisteringItem";
 import OAuthCallback from "@/pages/OAuthCallback";
 
 export const router = createBrowserRouter([
@@ -70,7 +68,7 @@ export const router = createBrowserRouter([
     },
     {
         path: "/product/:id",
-        element: <ProductDetail />,
+        element: <ClothesDetail />,
     },
     {
         path: "/look/:id",
@@ -126,19 +124,11 @@ export const router = createBrowserRouter([
     },
     {
         path: "/edit-product/:id",
-        element: <EditProduct />,
+        element: <EditClothes />,
     },
     {
         path: "/add-clothes",
         element: <AddClothes />,
-    },
-    {
-        path: "/registering-items-list",
-        element: <RegisteringItemsList />,
-    },
-    {
-        path: "/edit-registering-item/:id",
-        element: <EditRegisteringItem />,
     },
     {
         path: "/oauth/callback",
