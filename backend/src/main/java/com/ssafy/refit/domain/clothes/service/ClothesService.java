@@ -438,6 +438,7 @@ public class ClothesService {
                                 .isBidding(si != null && Boolean.TRUE.equals(si.getIsBidding()) ? 1 : 0)
                                 .isHighestBidder(isHighestBidder)
                                 .isOwner(isOwner)
+                                .ownerId(clothes.getOwner() != null ? clothes.getOwner().getUserId() : null)
                                 .build();
         }
 

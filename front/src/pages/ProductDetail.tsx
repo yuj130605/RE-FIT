@@ -21,6 +21,9 @@ import {
 import {
   placeBidApi
 } from "@/api/auction";
+import {
+  createChatRoomApi
+} from "@/api/chat";
 
 import {
   getWishlistApi,
@@ -273,9 +276,26 @@ export default function ProductDetail() {
     }
   };
 
-  const handleChat = () => {
-    // TODO: Implement chat room creation/navigation logic
-    navigate("/chat");
+  const handleChat = async () => {
+    if (!product) return;
+    if (!userId) {
+      alert("로그인이 필요합니다.");
+      navigate("/login");
+      return;
+    }
+
+    if (!product.ownerId) {
+      alert("판매자 정보를 찾을 수 없습니다.");
+      return;
+    }
+
+    try {
+      const res = await createChatRoomApi({ otherUserId: product.ownerId });
+      navigate(`/chat/${res.roomId}`);
+    } catch (error) {
+      console.error("Failed to create/get chat room", error);
+      alert("채팅방 연결에 실패했습니다.");
+    }
   };
 
   const handleRejectOffer = async (requestId: number) => {
@@ -763,7 +783,7 @@ export default function ProductDetail() {
                       setBidAmount(value);
 
                       // 현재가 계산
-                      const currentPrice = product.currentBid || product.minimumBid || 0;
+                      const currentPrice = (product?.currentBid || product?.minimumBid || 0);
                       const bidValue = parseInt(value);
 
                       // 검증
@@ -785,7 +805,7 @@ export default function ProductDetail() {
                   <p className="text-red-500 text-sm mt-2">{bidError}</p>
                 )}
                 <p className="text-gray-500 text-sm mt-2">
-                  현재가: ₩{(product.currentBid || product.minimumBid || 0).toLocaleString()}
+                  현재가: ₩{(product?.currentBid || product?.minimumBid || 0).toLocaleString()}
                 </p>
               </div>
 
@@ -805,7 +825,7 @@ export default function ProductDetail() {
                         setBidAmount(newBidValue.toString());
 
                         // 검증
-                        const currentPrice = product.currentBid || product.minimumBid || 0;
+                        const currentPrice = (product?.currentBid || product?.minimumBid || 0);
                         if (newBidValue < currentPrice) {
                           setBidError(`현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`);
                         } else {

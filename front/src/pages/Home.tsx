@@ -8,6 +8,7 @@ import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 import { Heart } from "lucide-react";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getLocalDate } from "@/utils/dateUtils";
+import heroImage from "@/assets/hero.png";
 
 const STYLE_IMAGES: Record<string, string> = {
     "캐주얼": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=200&h=200&fit=crop",
@@ -167,7 +168,7 @@ export default function Home() {
                             <img
                                 alt=""
                                 className="absolute max-w-none object-cover size-full"
-                                src="https://blog.kakaocdn.net/dna/bqYBgs/dJMcadOjgJY/AAAAAAAAAAAAAAAAAAAAAONg4sE3hXIx5WKeYbfARfaa0l_LA-XXj_is0N-oA-u-/img.png?credential=yqXZFxpELC7KVnFOS48ylbz2pIh7yKj8&expires=1769871599&allow_ip=&allow_referer=&signature=%2B0Q66Kx4D1VwCTFCACLgziQxSKY%3D"
+                                src={heroImage}
                             />
                         </div>
 

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
+import { useSelector } from 'react-redux';
 import { X, MessageCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
 import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
 import { getWishlistApi } from '@/api/wishlist';
+import type { RootState } from '@/store';
 
 // Mock avatar image
 const AVATAR_IMAGE = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=600&fit=crop';
@@ -17,6 +19,7 @@ interface FittedItem {
 
 export default function Fitting() {
   const navigate = useNavigate();
+  const { userId } = useSelector((state: RootState) => state.auth);
   const [showSelectionModal, setShowSelectionModal] = useState(false);
   const [currentPosition, setCurrentPosition] = useState<'top' | 'bottom' | 'outer' | 'shoes' | 'accessories' | null>(null);
   const [selectedTab, setSelectedTab] = useState<'all' | 'wishlist' | 'closet'>('all');
@@ -31,15 +34,16 @@ export default function Fitting() {
         if (selectedTab === 'all') {
           const res = await searchPublicClothesApi({ page: 1, limit: 100 });
           if (!mounted) return;
-          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+          setProducts(res.items.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
         } else if (selectedTab === 'closet') {
-          const res = await getMyClothesApi({ page: 1, size: 100 });
+          if (!userId) return;
+          const res = await getMyClothesApi(userId, { page: 1, size: 100 });
           if (!mounted) return;
-          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+          setProducts(res.items.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
         } else if (selectedTab === 'wishlist') {
           const res = await getWishlistApi({ page: 1, size: 100 });
           if (!mounted) return;
-          setProducts(res.content.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
+          setProducts(res.items.map((it: any) => ({ ...it, id: String(it.clothesId), thumnail: it.imageUrl })));
         }
       } catch (err) {
         console.error('Failed to load products', err);

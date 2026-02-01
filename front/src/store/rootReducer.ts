@@ -1,12 +1,10 @@
 import { combineReducers } from "@reduxjs/toolkit";
 import authReducer from "@/features/auth/authSlice";
-// import userReducer from '@/features/user/userSlice';
-// import productReducer from '@/features/product/productSlice';
+import registeringReducer from "@/features/registering/registeringSlice";
 
 const rootReducer = combineReducers({
     auth: authReducer,
-    // user: userReducer,
-    // product: productReducer,
+    registering: registeringReducer,
 });
 
 export default rootReducer;

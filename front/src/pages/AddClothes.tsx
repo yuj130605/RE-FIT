@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ChevronLeft, Plus, X } from "lucide-react";
 import { getCategoriesApi } from "@/api/metadata";
-import { registClothesApi } from "@/api/clothes";
+import { useDispatch } from "react-redux";
+import { addPendingItem } from "@/features/registering/registeringSlice";
+import type { ClothesRegistRequest } from "@/types/clothes";
 import type { CategoryResponse } from "@/types/metadata";
 
-// Fallback data for UI rendering (will be used if API fails or for initial render)
 // Fallback data for UI rendering (will be used if API fails or for initial render)
 const initialCategoryData = {
   "아우터": ["겨울 기타 코트", "겨울 더블 코트", "겨울 싱글 코트", "경량 패딩/패딩 베스트", "기타 아우터", "기타 점퍼/재킷", "나일론/코치 재킷", "레더/라이더스 재킷", "롱패딩/헤비 아우터", "무스탕/퍼", "베스트", "블루종/MA-1", "사파리/헌팅 재킷", "숏 패딩/숏 헤비 아우터", "숏패딩/헤비 아우터", "슈트/블레이저 재킷", "스타디움 재킷", "아노락 재킷", "카디건", "트러커 재킷", "트레이닝 재킷", "플리스", "플리스/뽀글이", "하프 패딩/하프 헤비 아우터", "환절기 코트", "후드 집업"],
@@ -22,6 +23,7 @@ export default function AddClothes() {
   const location = useLocation();
   const state = location.state as { fromRegisteringList?: boolean };
   const fromRegisteringList = state?.fromRegisteringList || false;
+  const dispatch = useDispatch();
 
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
@@ -107,20 +109,20 @@ export default function AddClothes() {
 
     setIsSubmitting(true);
     try {
-      await registClothesApi({
-        request: [{
-          categoryId: targetCategoryId,
-          productName: name.trim() || undefined,
-          purchasedPrice: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
-          purchasedAt: purchaseDate || undefined,
-          image: image,
-        }]
-      });
+      const req: ClothesRegistRequest = {
+        categoryId: targetCategoryId,
+        productName: name.trim() || undefined,
+        purchasedPrice: purchasePrice ? Number(purchasePrice.replace(/,/g, '')) : undefined,
+        purchasedAt: purchaseDate || undefined,
+        image: image!,
+      };
 
-      alert("옷장에 등록되었습니다.");
+      dispatch(addPendingItem(req));
+
+      alert("등록 대기 목록에 추가되었습니다.");
       navigate("/registering-items-list");
     } catch (error) {
-      console.error("Failed to register clothes", error);
+      console.error("Failed to add pending item", error);
       alert("등록에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
