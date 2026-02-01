@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
-import { Plus, MessageCircle, RefreshCcw, ChevronRight, Loader2 } from "lucide-react";
+import { Plus, RefreshCcw, ChevronRight, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi } from "@/api/clothes";
@@ -8,6 +8,7 @@ import { getCategoriesApi } from "@/api/metadata";
 import type { MyClothes } from "@/types/clothes";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
+import FloatingChatButton from "@/components/FloatingChatButton";
 
 export default function Closet() {
   const navigate = useNavigate();
@@ -349,12 +350,7 @@ export default function Closet() {
           )}
         </div>
 
-        <button
-          onClick={() => navigate("/chat")}
-          className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center z-50"
-        >
-          <MessageCircle className="w-6 h-6 text-white" />
-        </button>
+        <FloatingChatButton />
 
         <BottomNav currentPage="closet" />
       </div>
