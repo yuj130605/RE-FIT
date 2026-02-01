@@ -233,15 +233,13 @@ export const makeMainImageApi = async (
 
 /**
  * 판매 정보 생성
- * POST /api/clothes/sales-info
+ * POST /api/clothes/{clothesId}/sales-info
  */
 export const createSalesInfoApi = async (
   clothesId: number,
   payload: SalesInfoCreateRequest,
 ): Promise<void> => {
-  await api.post("/clothes/sales-info", payload, {
-    params: { clothesId },
-  });
+  await api.post(`/clothes/${clothesId}/sales-info`, payload);
 };
 
 /**
