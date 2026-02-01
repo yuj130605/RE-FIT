@@ -93,6 +93,7 @@ export interface ClothesUpdateRequest {
   description?: string;
   image?: File;
   styleId?: number[];
+  size?: string;
 }
 
 // 판매 정보 생성

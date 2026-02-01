@@ -80,6 +80,8 @@ export const updateClothesApi = async (
     formData.append("productName", payload.productName);
   if (payload.purchasePrice)
     formData.append("purchasePrice", String(payload.purchasePrice));
+  if (payload.size)
+    formData.append("size", payload.size);
   if (payload.purchasedAt)
     formData.append("purchasedAt", payload.purchasedAt);
   if (payload.price)
