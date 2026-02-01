@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { Camera, Check, MessageCircle } from "lucide-react";
+import { Check, MessageCircle, User } from "lucide-react";
 import Header from "@/components/Header";
 import { 
   getUserProfileApi, 
@@ -183,10 +183,7 @@ export default function EditProfile() {
                   id="avatar-edit-upload"
                   disabled={isUploadingAvatar}
                 />
-              <label 
-                htmlFor="avatar-edit-upload"
-                className="block w-40 h-[344px] bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative cursor-pointer group"
-              >
+              <div className="block w-40 h-[344px] bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -195,19 +192,16 @@ export default function EditProfile() {
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <Camera className="w-10 h-10 text-[#54738C]" />
-                    <span className="text-[#54738C] text-sm">아바타 등록</span>
+                    <User className="w-10 h-10 text-[#54738C]" />
+                    <span className="text-[#54738C] text-sm">아바타 없음</span>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Camera className="w-8 h-8 text-white" />
-                </div>
                  {isUploadingAvatar && (
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
                     </div>
                  )}
-              </label>
+              </div>
             </div>
 
             <div className="flex-1 flex flex-col justify-between">
