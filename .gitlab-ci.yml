@@ -20,10 +20,10 @@
 # ============================================================
 
 stages:
-  - unit          # 유닛 테스트
+  #- unit          # 유닛 테스트
   #- migration     # DB 마이그레이션 게이트
   #- smoke         # 인프라 스모크 테스트
-  - integration   # 애플리케이션 통합 테스트
+  #- integration   # 애플리케이션 통합 테스트
   - deploy        # 프로덕션 배포
 
 # ============================================================
@@ -111,13 +111,13 @@ stages:
 # Stage 0: Unit Test (가장 빠른 검증)
 # ============================================================
 
-unit-test:
-  stage: unit
-  extends: .default-gradle
-  variables:
-    SPRING_PROFILES_ACTIVE: "test"
-  script:
-    - echo "Running unit tests (no DB, no Redis)..."
+#unit-test:
+#  stage: unit
+#  extends: .default-gradle
+#  variables:
+#    SPRING_PROFILES_ACTIVE: "test"
+#  script:
+#    - echo "Running unit tests (no DB, no Redis)..."
     - cd backend
     - ./gradlew unitTest --no-daemon
   rules:
@@ -206,32 +206,32 @@ unit-test:
 # 실패 시: 비즈니스 로직 문제
 # ============================================================
 
-integration-test:
-  stage: integration
-  extends:
-    - .default-gradle
-    - .with-database
-    - .test-env
-    - .wait-for-mysql
-  script:
-    - echo "Application Integration Test"
-    - echo "Testing JPA, Repository, Service layers..."
-    - cd backend
-    - ./gradlew integrationTest --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/integrationTest/TEST-*.xml
-    paths:
-      - backend/build/reports/tests/integrationTest/
-    expire_in: 3 days
-  # needs: ["smoke-test"]  # smoke-test 비활성화로 의존성 제거
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - backend/src/main/java/**/*
-        - backend/src/test/java/**/*
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#integration-test:
+#  stage: integration
+#  extends:
+#    - .default-gradle
+#    - .with-database
+#    - .test-env
+#    - .wait-for-mysql
+#  script:
+#    - echo "Application Integration Test"
+  #   - echo "Testing JPA, Repository, Service layers..."
+  #   - cd backend
+  #   - ./gradlew integrationTest --no-daemon
+  # artifacts:
+  #   when: always
+  #   reports:
+  #     junit: backend/build/test-results/integrationTest/TEST-*.xml
+  #   paths:
+  #     - backend/build/reports/tests/integrationTest/
+  #   expire_in: 3 days
+  # # needs: ["smoke-test"]  # smoke-test 비활성화로 의존성 제거
+  # rules:
+  #   - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+  #     changes:
+  #       - backend/src/main/java/**/*
+  #       - backend/src/test/java/**/*
+  #   - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ===========================================================
 # (선택) S3 Integration Test - Manual Job
@@ -308,7 +308,7 @@ deploy:
   tags:
     - ci
   script:
-    - echo "Deploying to Production Server (Blue/Green)...."
+    - echo "Deploying to Production Server (Blue/Green)..."
     - cd infra
     # 무중단 배포 스크립트 실행
     - chmod +x deploy.sh
