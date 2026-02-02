@@ -395,13 +395,7 @@ export default function ClothesDetail() {
   const fetchBidHistory = async () => {
     if (isNaN(clothesId)) return;
 
-    // Check if user is owner (as currently required by backend API)
-    // If not owner, the API will likely return 403 Forbidden.
-    if (userId !== product?.ownerId) {
-      console.warn("Only owners can view full bid history currently.");
-      setBidHistory([]);
-      return;
-    }
+
 
     try {
       const res = await getBidHistoryApi(clothesId, { size: 100 });
