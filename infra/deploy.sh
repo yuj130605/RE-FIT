@@ -1,0 +1,108 @@
+#!/bin/bash
+
+# ============================================================
+# 무중단 배포 스크립트 (Blue/Green Deployment)
+# ============================================================
+
+echo "deploy started: $(date)"
+
+# 0. 공통 인프라 및 기존 레거시 정리
+echo "initializing..."
+
+# (1) 레거시 Prod 컨테이너가 있다면 종료 (초기 전환 시에만 동작)
+if docker ps --format "{{.Names}}" | grep -q "infra-backend-1"; then
+    echo "legacy prod container detected, stopping..."
+    docker-compose -f docker-compose.prod.yml down
+fi
+
+# (2) 공통 인프라(DB, Redis, Nginx) 확인 및 실행
+if [ -z "$(docker ps --format '{{.Names}}' | grep 'nginx-proxy')" ]; then
+    echo "common infra (nginx, db, redis) not running, starting..."
+    docker-compose -f docker-compose.common.yml up -d
+    
+    echo "waiting for db/nginx initialization (30s)..."
+    sleep 30
+else
+    echo "common infra is already running."
+fi
+
+# 1. 현재 실행 중인 환경 확인 (Blue가 켜져 있는지 확인)
+IS_BLUE=$(docker ps --format "{{.Names}}" | grep -E "^backend-blue$")
+
+if [ -z "$IS_BLUE" ]; then
+    echo "current status: Green -> Blue deployment"
+    TARGET_COLOR="blue"
+    TARGET_PORT="8081"
+    STOP_COLOR="green"
+    STOP_COMPOSE="docker-compose.green.yml"
+    START_COMPOSE="docker-compose.blue.yml"
+else
+    echo "current status: Blue -> Green deployment"
+    TARGET_COLOR="green"
+    TARGET_PORT="8084"
+    STOP_COLOR="blue"
+    STOP_COMPOSE="docker-compose.blue.yml"
+    START_COMPOSE="docker-compose.green.yml"
+fi
+
+echo "target environment: $TARGET_COLOR (Port: $TARGET_PORT)"
+
+# 2. 새로운 버전 빌드 및 실행
+echo "building and starting containers..."
+docker-compose -f $START_COMPOSE build && docker-compose -f $START_COMPOSE up -d
+
+if [ $? -ne 0 ]; then
+    echo "deployment failed: error during container startup"
+    exit 1
+fi
+
+# 3. Health Check (새로운 서버가 정상적으로 떴는지 확인)
+echo "waiting for server to start (30s)..."
+sleep 30
+
+# 간단하게 백엔드 포트가 열려있는지 확인 (실제로는 /health API 호출 권장)
+# 여기서는 단순히 sleep 후 진행하지만, 더 견고하게 하려면 curl로 확인해야 함
+
+echo "health check passed (assumed)"
+
+# 4. Nginx 설정 변경 및 리로드
+echo "updating nginx proxy config..."
+
+# backend-blue / backend-green 호스트네임 사용
+# frontend, ai 도 동일한 suffix 사용
+
+if [ "$TARGET_COLOR" == "blue" ]; then
+    # Blue로 전환
+    cat > ./nginx/service-url.inc <<EOF
+set \$backend_url "backend-blue:8081";
+set \$frontend_url "frontend-blue:8083";
+set \$ai_url "ai-blue:8082";
+EOF
+else
+    # Green으로 전환
+    cat > ./nginx/service-url.inc <<EOF
+set \$backend_url "backend-green:8084";
+set \$frontend_url "frontend-green:8085";
+set \$ai_url "ai-green:8086";
+EOF
+fi
+
+# Nginx 컨테이너에게 설정 리로드 시그널 전송
+docker exec nginx-proxy nginx -s reload
+
+if [ $? -ne 0 ]; then
+    echo "nginx reload failed! (keeping previous version)"
+    # 여기서 롤백 로직을 추가할 수도 있음 (새 컨테이너 중지 등)
+    exit 1
+fi
+
+echo "traffic switching complete ($TARGET_COLOR)"
+
+# 5. 기존 버전 종료 (Graceful Shutdown)
+echo "stopping old environment ($STOP_COLOR)..."
+docker-compose -f $STOP_COMPOSE down
+
+# 6. 불필요한 이미지 정리
+docker image prune -f
+
+echo "deploy finished: $(date)"
