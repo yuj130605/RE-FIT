@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { Check, MessageCircle, User } from "lucide-react";
+import { Check, MessageCircle, User, Camera } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import {
@@ -231,9 +231,9 @@ export default function EditProfile() {
       />
 
       <div className="pt-[60px] px-6 py-6">
-        {/* Profile Picture & Nickname Section (Side-by-Side) */}
-        <div className="mb-8">
-          <div className="flex gap-4 pt-[20px]">
+        {/* Main Info Section (Avatar + Inputs) */}
+        <div className="mb-10">
+          <div className="flex gap-6 pt-[20px]">
             {/* Left: Avatar Column */}
             <div className="relative flex-shrink-0">
               <input
@@ -246,7 +246,7 @@ export default function EditProfile() {
               />
               <label
                 htmlFor="avatar-edit-upload"
-                className="block w-32 aspect-[2/5.6] bg-[#54738C]/10 rounded-2xl flex items-center justify-center overflow-hidden relative cursor-pointer hover:ring-2 hover:ring-[#54738C] transition-all"
+                className="block w-36 aspect-[2/5.6] bg-[#54738C]/10 rounded-3xl flex items-center justify-center overflow-hidden relative cursor-pointer hover:ring-2 hover:ring-[#54738C] transition-all shadow-inner"
               >
                 {avatarUrl ? (
                   <img
@@ -256,8 +256,8 @@ export default function EditProfile() {
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <User className="w-8 h-8 text-[#54738C]" />
-                    <span className="text-[#54738C] text-[10px]">아바타 없음</span>
+                    <User className="w-10 h-10 text-[#54738C] opacity-50" />
+                    <span className="text-[#54738C] text-[10px] font-medium">아바타 수정</span>
                   </div>
                 )}
                 {isUploadingAvatar && (
@@ -265,17 +265,21 @@ export default function EditProfile() {
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white" />
                   </div>
                 )}
+                <div className="absolute bottom-3 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
+                  <Camera className="w-4 h-4 text-[#54738C]" />
+                </div>
               </label>
             </div>
 
-            {/* Right: Nickname Section */}
-            <div className="flex-1 min-w-0 flex flex-col justify-start pt-2">
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-900 mb-2">
+            {/* Right: Personal Info Column */}
+            <div className="flex-1 min-w-0 flex flex-col gap-5 pt-1">
+              {/* Nickname */}
+              <div>
+                <label className="block text-xs font-bold text-gray-500 mb-2 ml-1">
                   닉네임
                 </label>
                 <div className="flex flex-col gap-2">
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-2">
                     <input
                       type="text"
                       value={nickname}
@@ -285,8 +289,8 @@ export default function EditProfile() {
                         setNicknameError("");
                         setNicknameChecked(val.trim() === initialNickname);
                       }}
-                      placeholder="닉네임 입력"
-                      className={`flex-1 min-w-0 px-3 py-2.5 border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${nicknameError ? "border-red-500" : "border-gray-300"}`}
+                      placeholder="닉네임"
+                      className={`flex-1 min-w-0 px-3 py-2.5 bg-gray-50 border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] transition-all ${nicknameError ? "border-red-500" : "border-transparent"}`}
                     />
                     <Button
                       type="button"
@@ -295,89 +299,80 @@ export default function EditProfile() {
                       size="xs"
                       isLoading={isCheckingNickname}
                       disabled={nickname.trim() === initialNickname}
+                      className="px-3"
                     >
                       중복확인
                     </Button>
                   </div>
-                  {nicknameError && <p className="text-red-500 text-[10px] mt-0.5 ml-1 leading-tight">{nicknameError}</p>}
-                  {nicknameChecked && nickname.trim() !== initialNickname && (
-                    <div className="flex items-center gap-1 mt-0.5 ml-1 text-[10px] text-green-600">
-                      <Check className="w-3 h-3" />
-                      <span>사용 가능</span>
-                    </div>
-                  )}
+                  {nicknameError && <p className="text-red-500 text-[10px] ml-1">{nicknameError}</p>}
+                </div>
+              </div>
+
+              {/* Gender */}
+              <div>
+                <label className="block text-xs font-bold text-gray-500 mb-2 ml-1">
+                  성별
+                </label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => setGender("M")}
+                    variant={gender === "M" ? "primary" : "secondary"}
+                    size="sm"
+                    className="flex-1 rounded-2xl"
+                  >
+                    남성
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => setGender("F")}
+                    variant={gender === "F" ? "primary" : "secondary"}
+                    size="sm"
+                    className="flex-1 rounded-2xl"
+                  >
+                    여성
+                  </Button>
+                </div>
+              </div>
+
+              {/* Height & Weight */}
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 mb-2 ml-1">
+                    키 (cm)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                    placeholder="175.0"
+                    className="w-full px-4 py-2.5 bg-gray-50 border border-transparent rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 mb-2 ml-1">
+                    몸무게 (kg)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={weight}
+                    onChange={(e) => setWeight(e.target.value)}
+                    placeholder="72.0"
+                    className="w-full px-4 py-2.5 bg-gray-50 border border-transparent rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] transition-all"
+                  />
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Body Info */}
-        <div className="space-y-4 mb-6">
-          <h3 className="text-base font-semibold text-gray-900">신체 정보</h3>
-
-          {/* Gender */}
-          <div>
-            <label className="block text-sm font-medium text-gray-900 mb-2">
-              성별 <span className="text-red-500">*</span>
-            </label>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                onClick={() => setGender("M")}
-                variant={gender === "M" ? "primary" : "secondary"}
-                className="flex-1"
-              >
-                남성
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setGender("F")}
-                variant={gender === "F" ? "primary" : "secondary"}
-                className="flex-1"
-              >
-                여성
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Height */}
-            <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
-                키 (cm) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                placeholder="175.0"
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-              />
-            </div>
-
-            {/* Weight */}
-            <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
-                몸무게 (kg) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                placeholder="72.0"
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-              />
-            </div>
-          </div>
-
+        {/* Remaining info sections */}
+        <div className="space-y-8">
           {/* Body Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-900 mb-2">
-              체형 <span className="text-red-500">*</span>
-            </label>
+            <h3 className="text-base font-bold text-gray-900 mb-4 px-1">체형 선택</h3>
             <div className="grid grid-cols-3 gap-2">
               {bodyTypesList.map((type) => (
                 <Button
@@ -385,43 +380,45 @@ export default function EditProfile() {
                   type="button"
                   onClick={() => setBodyTypeId(type.id)}
                   variant={bodyTypeId === type.id ? "primary" : "secondary"}
+                  size="md"
+                  className="rounded-2xl"
                 >
                   {type.name}
                 </Button>
               ))}
             </div>
           </div>
-        </div>
 
-        {/* Style Preference */}
-        <div className="mb-6">
-          <h3 className="text-base font-semibold text-gray-900 mb-3">선호 스타일</h3>
-          <div className="mb-3">
-            <div className="inline-block bg-[#54738C]/10 text-[#54738C] px-3 py-1.5 rounded-full text-sm font-medium">
-              {selectedStyles.length}개 선택됨
+          {/* Style Preference */}
+          <div className="mb-6">
+            <h3 className="text-base font-bold text-gray-900 mb-4 px-1">선호 스타일</h3>
+            <div className="mb-3 px-1">
+              <div className="inline-block bg-[#54738C]/10 text-[#54738C] px-3 py-1.5 rounded-full text-xs font-bold">
+                {selectedStyles.length}개 선택됨
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {stylesList.map((style) => {
-              const isSelected = selectedStyles.includes(style.id);
-              return (
-                <Button
-                  key={style.id}
-                  type="button"
-                  onClick={() => toggleStyle(style.id)}
-                  variant={isSelected ? "primary" : "secondary"}
-                  className="relative py-3"
-                >
-                  {style.name}
-                  {isSelected && (
-                    <div className="absolute top-1 right-1">
-                      <Check className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-              );
-            })}
+            <div className="grid grid-cols-3 gap-2">
+              {stylesList.map((style) => {
+                const isSelected = selectedStyles.includes(style.id);
+                return (
+                  <Button
+                    key={style.id}
+                    type="button"
+                    onClick={() => toggleStyle(style.id)}
+                    variant={isSelected ? "primary" : "secondary"}
+                    className="relative py-3 rounded-2xl"
+                  >
+                    {style.name}
+                    {isSelected && (
+                      <div className="absolute top-1 right-1">
+                        <Check className="w-4 h-4" />
+                      </div>
+                    )}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
