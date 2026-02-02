@@ -1,4 +1,3 @@
-import React from "react";
 import { X, Bell } from "lucide-react";
 import type { PurchaseRequestDto } from "@/types/purchase";
 
