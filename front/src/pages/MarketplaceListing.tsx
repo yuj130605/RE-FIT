@@ -283,10 +283,10 @@ function MarketplaceListingContent() {
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
-  // 로컬 스토리지에서 상태 불러오기
+  // 세션 스토리지에서 상태 불러오기 (브라우저 종료 시 초기화됨)
   const loadFromStorage = (): Category[] | null => {
     try {
-      const stored = localStorage.getItem('marketplace_categories');
+      const stored = sessionStorage.getItem('marketplace_categories');
       if (!stored) return null;
 
       const parsed = JSON.parse(stored);
@@ -324,14 +324,22 @@ function MarketplaceListingContent() {
   }, [styleParam]);
 
 
-  // 카테고리 상태 변경 시 로컬 스토리지 저장
+  // 카테고리 상태 변경 시 세션 스토리지 저장
   useEffect(() => {
     const toStore = categories.map(cat => ({
       ...cat,
       pinnedProductIds: cat.pinnedProductIds ? Array.from(cat.pinnedProductIds) : undefined
     }));
-    localStorage.setItem('marketplace_categories', JSON.stringify(toStore));
+    sessionStorage.setItem('marketplace_categories', JSON.stringify(toStore));
   }, [categories]);
+
+  // 로그아웃 시 (userId가 없어지면) 스토리지 초기화
+  useEffect(() => {
+    if (!userId) {
+      sessionStorage.removeItem('marketplace_categories');
+      // 필요하다면 여기서 카테고리 상태를 초기화할 수도 있음 (하지만 보통 리다이렉트됨)
+    }
+  }, [userId]);
 
   const moveCategory = useCallback((dragIndex: number, hoverIndex: number) => {
     setCategories((prevCategories) => {
@@ -368,8 +376,8 @@ function MarketplaceListingContent() {
           setApiCategories(res);
         }
 
-        // 로컬 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
-        if (!localStorage.getItem('marketplace_categories')) {
+        // 세션 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
+        if (!sessionStorage.getItem('marketplace_categories')) {
           const initialFromApi = (res ?? []).slice(0, 3).map((c) => ({
             id: `cat_api_${c.id}`,
             name: c.name,
@@ -396,7 +404,6 @@ function MarketplaceListingContent() {
 
   // Fetch Logic
   const fetchCategoryItems = async (category: Category, pageToFetch: number): Promise<{ items: any[], hasMore: boolean }> => {
-    // Fallback Map Removed - rely on API
     // 안전한 매칭 (Major Category)
     // apiCategories가 null일 수 있으므로 ?. 사용
     const apiCat = apiCategories?.find(c => c.name === category.name);
@@ -405,7 +412,14 @@ function MarketplaceListingContent() {
 
     // 만약 매칭되는 카테고리 ID를 못 찾았다면 (API 데이터 문제 or 이름 불일치) -> 비정상, fetch 중단하거나 전체조회?
     // 여기서는 안전하게 빈 배열 반환하여 엉뚱한 데이터 노출 방지
+    // FIXED: apiCategories가 아직 로드되지 않았을 때 hasMore를 false로 설정하면 영원히 로딩되지 않음.
+    // 따라서 apiCategories가 없으면 (로딩 중이면) items=[], hasMore=true로 유지하거나, 아예 호출되지 않아야 함.
+    // 여기서는 hasMore=true를 유지하여 재시도 기회를 줌.
     if (majorCategoryId === undefined && !category.filters.myClosetOnly) {
+      if (!apiCategories || apiCategories.length === 0) {
+        // 아직 API 카테고리가 로드되지 않음 -> 나중에 다시 시도해야 하므로 hasMore = true 유지
+        return { items: [], hasMore: true };
+      }
       return { items: [], hasMore: false };
     }
 
