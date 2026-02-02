@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ChevronLeft, Send, Image as ImageIcon, MoreVertical } from "lucide-react";
-import { enterChatRoomApi, getChatMessagesApi } from "@/api/chat";
+import { ChevronLeft, Send, MoreVertical } from "lucide-react";
+import { enterChatRoomApi, getChatMessagesApi, leaveChatRoomApi } from "@/api/chat";
 import type { ChatRoomResponse, ChatMessageResponse } from "@/types/chat";
 import { useSelector } from "react-redux";
 import { Client } from "@stomp/stompjs";
@@ -24,6 +24,8 @@ export default function ChatRoom() {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [otherUserName, setOtherUserName] = useState("채팅 상대");
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -50,7 +52,7 @@ export default function ChatRoom() {
         setMessages(mapped);
         setHasMore(response.messages.length >= 50);
         isInitialLoad.current = true;
-        
+
         let otherName = response.otherUser?.nickname ?? "채팅 상대";
         if (response.otherUser?.userId === currentUserId) {
           const otherFromMessages = response.messages.find(m => m.senderId !== currentUserId);
@@ -67,7 +69,7 @@ export default function ChatRoom() {
     fetchMessages();
 
     const sockEndpoint = "/ws";
-    
+
     const client = new Client({
       webSocketFactory: () => new SockJS(sockEndpoint),
       connectHeaders: {
@@ -86,13 +88,13 @@ export default function ChatRoom() {
         client.subscribe(`/topic/chat/room/${roomId}`, (msg) => {
           try {
             const body = JSON.parse(msg.body);
-            
+
             // 1. 읽음 이벤트 처리 (READ)
             if (body.type === "READ") {
-                if (currentUserId !== null && body.readerId !== currentUserId) {
-                    setMessages(prev => prev.map(m => m.isMine ? { ...m, isRead: true } : m));
-                }
-                return;
+              if (currentUserId !== null && body.readerId !== currentUserId) {
+                setMessages(prev => prev.map(m => m.isMine ? { ...m, isRead: true } : m));
+              }
+              return;
             }
 
             // 2. 일반 메시지 처리
@@ -107,10 +109,10 @@ export default function ChatRoom() {
 
             // 만약 상대방 메시지라면 즉시 읽음 처리 패킷 전송
             if (currentUserId !== null && chatMsg.senderId !== currentUserId) {
-                client.publish({
-                    destination: "/app/chats/read",
-                    body: JSON.stringify({ roomId: Number(roomId) }),
-                });
+              client.publish({
+                destination: "/app/chats/read",
+                body: JSON.stringify({ roomId: Number(roomId) }),
+              });
             }
 
             setMessages((prev) => {
@@ -177,7 +179,7 @@ export default function ChatRoom() {
 
   const loadMoreMessages = async () => {
     if (!roomId || !hasMore || isFetchingOlder) return;
-    
+
     const oldestMessage = messages[0];
     if (!oldestMessage || typeof oldestMessage.messageId === 'string') return;
 
@@ -187,7 +189,7 @@ export default function ChatRoom() {
 
     try {
       const olderMessages = await getChatMessagesApi(Number(roomId), oldestMessage.messageId, 50);
-      
+
       if (olderMessages.length === 0) {
         setHasMore(false);
         return;
@@ -254,6 +256,36 @@ export default function ChatRoom() {
     }
   };
 
+  // 메뉴 외부 클릭 시 닫기
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleLeaveChatRoom = async () => {
+    if (!roomId) return;
+    if (confirm("채팅방을 나가시겠습니까?")) {
+      try {
+        await leaveChatRoomApi(Number(roomId));
+        navigate("/chat");
+      } catch (error) {
+        console.error("Failed to leave chat room", error);
+        alert("채팅방 나가기에 실패했습니다.");
+      }
+    }
+  };
+
+  const handleViewCloset = () => {
+    // TODO: 옷장 보기 기능 구현 예정
+    alert("옷장 보기 기능은 준비 중입니다.");
+    setShowMenu(false);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 max-w-md mx-auto flex items-center justify-center">
@@ -291,14 +323,35 @@ export default function ChatRoom() {
             </div>
           </div>
 
-          <button className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors">
-            <MoreVertical className="w-5 h-5 text-gray-900" />
-          </button>
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setShowMenu(!showMenu)}
+              className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <MoreVertical className="w-5 h-5 text-gray-900" />
+            </button>
+            {showMenu && (
+              <div className="absolute right-0 top-12 bg-white rounded-xl shadow-lg border border-gray-200 py-2 min-w-[160px] z-50">
+                <button
+                  onClick={handleViewCloset}
+                  className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                >
+                  상대 옷장 보기
+                </button>
+                <button
+                  onClick={handleLeaveChatRoom}
+                  className="w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-gray-100 transition-colors"
+                >
+                  채팅방 나가기
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Messages */}
-      <div 
+      <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto pt-[72px] pb-[80px] px-4"
@@ -318,8 +371,8 @@ export default function ChatRoom() {
               >
                 <div
                   className={`max-w-[75%] ${isMyMessage
-                      ? "bg-[#54738C] text-white"
-                      : "bg-white text-gray-900"
+                    ? "bg-[#54738C] text-white"
+                    : "bg-white text-gray-900"
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
                   <p className="text-sm whitespace-pre-wrap break-words">
@@ -333,7 +386,7 @@ export default function ChatRoom() {
                       {formatMessageTime(msg.sentAt)}
                     </span>
                     {isMyMessage && !msg.isRead && (
-                        <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
+                      <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
                     )}
                   </div>
                 </div>
@@ -347,9 +400,6 @@ export default function ChatRoom() {
       {/* Input Area */}
       <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 p-4">
         <div className="flex items-end gap-2">
-          <button className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-[#54738C] transition-colors flex-shrink-0">
-            <ImageIcon className="w-6 h-6" />
-          </button>
 
           <div className="flex-1 relative">
             <textarea
@@ -375,8 +425,8 @@ export default function ChatRoom() {
             onClick={handleSendMessage}
             disabled={!newMessage.trim()}
             className={`w-10 h-10 flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${newMessage.trim()
-                ? "bg-[#54738C] text-white hover:bg-[#435c70]"
-                : "bg-gray-200 text-gray-400"
+              ? "bg-[#54738C] text-white hover:bg-[#435c70]"
+              : "bg-gray-200 text-gray-400"
               }`}
           >
             <Send className="w-5 h-5" />
