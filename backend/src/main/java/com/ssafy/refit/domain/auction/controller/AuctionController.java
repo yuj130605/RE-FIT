@@ -28,7 +28,7 @@ public class AuctionController {
     /**
      * 입찰하기
      *
-     * @param clothesId 의류 ID
+     * @param clothesId 의류 ID.
      * @param userId    인증된 사용자 ID
      * @param dto       입찰 요청 DTO
      * @return 성공 시 200 OK

@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * 프론트엔드에 전달할 최종 응답 DTO입니다.
- * AI가 추천한 정보와 DB에 있는 상세 정보를 합쳐서 구성합니다.
+ * AI가 추천한 정보와 DB에 있는 상세 정보를 합쳐서 구성합니다..
  */
 @Getter
 @Builder
@@ -35,12 +35,12 @@ public class UsedSnapResponseDto {
     @Getter
     @Builder
     public static class RecommendedClothesDto {
-        private Integer clothesId;      // 옷 ID
-        private Integer ownerId;        // 옷 주인 ID
-        private Float similarityScore;  // AI가 계산한 유사도
-        private Integer price;          // 판매 희망 가격 (SalesInfo)
-        private String imageUrl;        // 옷 이미지 (Clothes)
-        private String productName;     // 상품명 (Clothes)
+        private Integer clothesId; // 옷 ID
+        private Integer ownerId; // 옷 주인 ID
+        private Float similarityScore; // AI가 계산한 유사도
+        private Integer price; // 판매 희망 가격 (SalesInfo)
+        private String imageUrl; // 옷 이미지 (Clothes)
+        private String productName; // 상품명 (Clothes)
 
         // 엔티티(Clothes, SalesInfo)와 점수(Score)를 받아서 DTO로 변환하는 메서드
         public static RecommendedClothesDto from(Clothes clothes, SalesInfo salesInfo, Float similarityScore) {

@@ -57,9 +57,9 @@ else
     echo "common infra is already running.."
 fi
 
-# Nginx 설정 변경 적용을 위해 강제 재시작 (무조건 실행)
-echo "restarting nginx to apply configs..."
-docker compose --env-file "$LOCAL_ENV_PATH" -f docker-compose.common.yml restart nginx-proxy
+# Nginx 설정 변경 적용을 위해 강제 재생성 (설정 파일 반영 보장)
+echo "recreating nginx to ensure new config..."
+docker compose --env-file "$LOCAL_ENV_PATH" -f docker-compose.common.yml up -d --force-recreate nginx
 
 # 1. 현재 실행 중인 환경 확인 (Blue가 켜져 있는지 확인)
 IS_BLUE=$(docker ps --format "{{.Names}}" | grep -E "^backend-blue$")
