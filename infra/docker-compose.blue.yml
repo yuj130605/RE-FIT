@@ -15,7 +15,7 @@ services:
     image: refit-backend:blue
     container_name: backend-blue
     env_file:
-      - ./env/.env.prod
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
     environment:
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
@@ -38,7 +38,7 @@ services:
     image: refit-frontend:blue
     container_name: frontend-blue
     env_file:
-      - ./env/.env.prod
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
     environment:
       FRONTEND_SERVER_PORT: 8083
       TZ: Asia/Seoul
@@ -58,7 +58,7 @@ services:
     image: refit-ai:blue
     container_name: ai-blue
     env_file:
-      - ./env/.env.prod
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
     environment:
       AI_SERVER_PORT: 8082
       TZ: Asia/Seoul
