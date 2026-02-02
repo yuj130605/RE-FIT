@@ -54,8 +54,8 @@ export default function Chat() {
                 const existing = updated[found];
                 existing.lastMessage = {
                   messageId: 0,
-                  message: body.lastMessage,
-                  sentAt: body.sentAt,
+                  message: body.lastMessage || existing.lastMessage?.message || "",
+                  sentAt: body.sentAt || existing.lastMessage?.sentAt || new Date().toISOString(),
                 };
                 existing.unreadCount = body.unreadCount;
                 // move to top
