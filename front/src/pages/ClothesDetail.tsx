@@ -447,7 +447,7 @@ export default function ClothesDetail() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center">
         <p>상품을 찾을 수 없습니다.</p>
-        <button onClick={() => navigate(-1)} className="mt-4 text-blue-500">뒤로가기</button>
+        <button onClick={() => navigate("/home", { replace: true })} className="mt-4 text-blue-500">홈으로 가기</button>
       </div>
     );
   }
@@ -458,18 +458,28 @@ export default function ClothesDetail() {
   // Normalize various possible backend representations (isBidding, is_bidding)
   const isAuction = Boolean(product.isBidding ?? product.is_bidding);
 
+  const handleBack = () => {
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/home", { replace: true });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
       {/* Header */}
       <div className="fixed top-0 left-0 right-0 bg-white z-50 max-w-md mx-auto border-b border-gray-100">
         <div className="flex items-center justify-between px-4 py-3">
-          <button onClick={() => navigate(-1)} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
+          <button onClick={handleBack} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div className="flex items-center gap-2">
-            <button onClick={handleWishlistToggle} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-              <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
-            </button>
+            {!isOwner && (
+              <button onClick={handleWishlistToggle} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
+                <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
+              </button>
+            )}
             {isOwner && (
               <>
                 <button onClick={handleTogglePrivacy} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
@@ -647,8 +657,9 @@ export default function ClothesDetail() {
 
       {/* Purchase Request Modal */}
       {showOfferModal && (
-        <div className="fixed inset-0 z-50 flex items-end max-w-md mx-auto">
-          <div className="bg-white w-full rounded-t-3xl p-6 animate-slide-up">
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <div className="absolute inset-0 bg-black/40" onClick={() => { setShowOfferModal(false); setOfferPrice(""); }} />
+          <div className="bg-white w-full max-w-md rounded-t-3xl p-6 animate-slide-up relative z-10" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">구매 요청 보내기</h2>
               <button
@@ -744,10 +755,6 @@ export default function ClothesDetail() {
         minimumBid={product.minimumBid || 0}
         bidCount={product.bidCount || 0}
       />
-
-      {/* Floating Chat Button */}
-      {/* Floating Chat Button */}
-      <FloatingChatButton />
 
       {/* Toast Notification */}
       {
