@@ -262,11 +262,19 @@ export default function ClothesDetail() {
       alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
       setShowOfferModal(false);
       setOfferPrice("");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to submit offer", error);
-      alert("구매 제안 실패");
+      const errorMessage = error.response?.data?.message;
+      if (error.response?.status === 409 || (error.response?.status === 400 && errorMessage === "이미 구매 요청을 보냈습니다.")) {
+        alert("이미 구매 제안을 보낸 상품입니다.");
+        setShowOfferModal(false);
+        setOfferPrice("");
+      } else {
+        alert("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
+      }
     }
   };
+
 
   const handleAcceptOffer = (requestId: number, price: number) => {
     setSelectedOfferId(requestId);
@@ -436,8 +444,7 @@ export default function ClothesDetail() {
   const isOwner = product.isOwner;
   const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
   // Normalize various possible backend representations (isBidding, is_bidding)
-  const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 ||
-    Boolean(product.isBidding ?? product.is_bidding) === true;
+  const isAuction = Boolean(product.isBidding ?? product.is_bidding);
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">

@@ -23,7 +23,7 @@ import Closet from "@/pages/Closet";
 import EditClothes from "@/pages/EditClothes";
 import AddClothes from "@/pages/AddClothes";
 import OAuthCallback from "@/pages/OAuthCallback";
-import ReceivedPurchaseRequests from "@/pages/ReceivedPurchaseRequests";
+import MyPurchaseRequests from "@/pages/MyPurchaseRequests";
 
 export const router = createBrowserRouter([
     {
@@ -133,8 +133,8 @@ export const router = createBrowserRouter([
         element: <OAuthCallback />,
     },
     {
-        path: "/received-requests",
-        element: <ReceivedPurchaseRequests />,
+        path: "/purchase-requests",
+        element: <MyPurchaseRequests />,
     },
     {
         path: "*",

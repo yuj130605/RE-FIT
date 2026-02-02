@@ -48,9 +48,6 @@ public class WishlistSpecification {
                 }
             }
 
-            // 최신순 정렬 (wishlistId 내림차순)
-            query.orderBy(criteriaBuilder.desc(root.get("wishlistId")));
-
             return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
         };
     }

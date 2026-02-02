@@ -5,15 +5,17 @@ export interface PurchaseRequestDto {
   offerPrice: number;
   clothesId: number;
   clothesImageUrl: string;
-  createdAt?: string;
+  receiverNickname: string;
   message?: string;
+  createdAt?: string;
 }
 
 export interface PurchaseRequestCreateDto {
   offerPrice: number;
+  message?: string;
 }
 
 export interface PurchaseRequestAcceptDto {
-  auction: boolean;
-  auctionEndAt?: string; // ISO 8601 format
+  auction?: boolean;
+  auctionEndAt: string; // ISO 8601 format
 }
