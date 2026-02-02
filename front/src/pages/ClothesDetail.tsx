@@ -412,9 +412,7 @@ export default function ClothesDetail() {
   const isOwner = product.isOwner;
   const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
   // Normalize various possible backend representations (isBidding, is_bidding)
-  const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 || 
-                    product.isBidding === true || 
-                    (product.is_bidding as any) === true;
+  const isAuction = Boolean(product.isBidding ?? product.is_bidding);
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
