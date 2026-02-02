@@ -44,7 +44,14 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
           return (
             <button
               key={item.id}
-              onClick={() => navigate(item.path)}
+              onClick={() => {
+                if (isActive) {
+                  // If the active tab is clicked again, refresh the page
+                  window.location.reload();
+                } else {
+                  navigate(item.path);
+                }
+              }}
               className="flex flex-col items-center gap-1 py-1 px-3 min-w-0"
             >
               <Icon
