@@ -4,10 +4,22 @@
 # 무중단 배포 스크립트 (Blue/Green Deployment)
 # ============================================================
 
-# .env 파일 절대 경로
-ENV_PATH="/home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod"
+# .env 파일 절대 경로 (서버 원본)
+SERVER_ENV_PATH="/home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod"
+LOCAL_ENV_PATH="./env/.env.prod"
 
 echo "🚀 배포 시작: $(date)"
+
+# 0. 환경변수 파일 준비 (복사)
+echo "📂 환경변수 파일 로드 중..."
+mkdir -p ./env
+if [ -f "$SERVER_ENV_PATH" ]; then
+    cp "$SERVER_ENV_PATH" "$LOCAL_ENV_PATH"
+    echo "✅ .env 파일 복사 완료"
+else
+    echo "❌ 원본 .env 파일을 찾을 수 없습니다: $SERVER_ENV_PATH"
+    exit 1
+fi
 
 # 0. 공통 인프라 및 기존 레거시 정리
 echo "initializing..."
@@ -15,13 +27,13 @@ echo "initializing..."
 # (1) 레거시 Prod 컨테이너가 있다면 종료 (초기 전환 시에만 동작)
 if docker ps --format "{{.Names}}" | grep -q "infra-backend-1"; then
     echo "legacy prod container detected, stopping..."
-    docker compose --env-file $ENV_PATH -f docker-compose.prod.yml down
+    docker compose -f docker-compose.prod.yml down
 fi
 
 # (2) 공통 인프라(DB, Redis, Nginx) 확인 및 실행
 if [ -z "$(docker ps --format '{{.Names}}' | grep 'nginx-proxy')" ]; then
     echo "common infra (nginx, db, redis) not running, starting..."
-    docker compose --env-file $ENV_PATH -f docker-compose.common.yml up -d
+    docker compose -f docker-compose.common.yml up -d
     
     echo "waiting for db/nginx initialization (30s)..."
     sleep 30
@@ -52,7 +64,8 @@ echo "target environment: $TARGET_COLOR (Port: $TARGET_PORT)"
 
 # 2. 새로운 버전 빌드 및 실행
 echo "building and starting containers..."
-docker compose --env-file $ENV_PATH -f $START_COMPOSE build && docker compose --env-file $ENV_PATH -f $START_COMPOSE up -d
+# 빌드 시 환경변수 주입을 위해 --build-arg 대신 env_file이 동작하도록 함
+docker compose -f $START_COMPOSE build && docker compose -f $START_COMPOSE up -d
 
 if [ $? -ne 0 ]; then
     echo "deployment failed: error during container startup"
@@ -103,7 +116,7 @@ echo "traffic switching complete ($TARGET_COLOR)"
 
 # 5. 기존 버전 종료 (Graceful Shutdown)
 echo "stopping old environment ($STOP_COLOR)..."
-docker compose --env-file $ENV_PATH -f $STOP_COMPOSE down
+docker compose -f $STOP_COMPOSE down
 
 # 6. 불필요한 이미지 정리
 docker image prune -f
