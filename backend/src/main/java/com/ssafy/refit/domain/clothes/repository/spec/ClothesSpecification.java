@@ -28,8 +28,14 @@ public class ClothesSpecification {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // 공개된 옷만 (is_private = 0)
-            predicates.add(cb.isFalse(root.get("isPrivate")));
+            // 공개된 옷 OR 내 옷 (로그인 시)
+            if (userId != null) {
+                predicates.add(cb.or(
+                        cb.isFalse(root.get("isPrivate")),
+                        cb.equal(root.get("owner").get("userId"), userId)));
+            } else {
+                predicates.add(cb.isFalse(root.get("isPrivate")));
+            }
 
             // SalesInfo LEFT JOIN (판매글이 없는 옷도 있을 수 있으므로)
             Join<Clothes, SalesInfo> salesJoin = root.join("salesInfos", JoinType.LEFT);
