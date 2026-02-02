@@ -118,18 +118,18 @@ export default function CreateAvatar() {
 
       {/* Content */}
       <div className="flex-1 flex flex-col items-center px-6 py-4">
-        
+
         {/* Realism Level Selection */}
         <div className="w-full mb-8">
           <div className="flex items-center gap-2 mb-6">
             <Info size={16} className="text-[#54738C]" />
-            <span className="text-sm font-semibold text-gray-700">리얼리즘 단계 선택</span>
+            <span className="text-sm font-semibold text-gray-700">사진과 얼마나 닮게 할까요?</span>
           </div>
-          
+
           <div className="relative px-4">
             {/* Connecting Line */}
             <div className="absolute top-1/2 left-4 right-4 h-0.5 bg-gray-200 -z-10 -translate-y-1/2" />
-            
+
             <div className="flex justify-between items-center">
               {[1, 2, 3].map((level) => (
                 <button
@@ -137,18 +137,16 @@ export default function CreateAvatar() {
                   onClick={() => setRealismLevel(level)}
                   className="group relative flex flex-col items-center justify-center"
                 >
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 z-10 ${
-                    realismLevel === level
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 z-10 ${realismLevel === level
                       ? "bg-[#54738C] border-white shadow-lg scale-110"
                       : "bg-white border-gray-200 hover:border-[#54738C]/50"
-                  }`}>
+                    }`}>
                     {realismLevel === level && (
                       <div className="w-4 h-4 bg-white rounded-full" />
                     )}
                   </div>
-                  <span className={`absolute -bottom-8 text-xs font-medium whitespace-nowrap transition-colors ${
-                    realismLevel === level ? "text-[#54738C]" : "text-gray-400"
-                  }`}>
+                  <span className={`absolute -bottom-8 text-xs font-medium whitespace-nowrap transition-colors ${realismLevel === level ? "text-[#54738C]" : "text-gray-400"
+                    }`}>
                     {level === 1 ? "낮음" : level === 2 ? "보통" : "높음"}
                   </span>
                 </button>
@@ -192,9 +190,8 @@ export default function CreateAvatar() {
               onChange={handleImageUpload}
               className="hidden"
             />
-            <div className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-              uploadedImage ? "bg-white border-2 border-gray-900 text-gray-900" : "bg-gray-900 text-white"
-            }`}>
+            <div className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${uploadedImage ? "bg-white border-2 border-gray-900 text-gray-900" : "bg-gray-900 text-white"
+              }`}>
               <Upload className="w-5 h-5" />
               {uploadedImage ? "사진 다시 고르기" : "사진 업로드"}
             </div>
