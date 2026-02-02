@@ -76,6 +76,9 @@ services:
       - ./env/.env.prod
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
+      TZ: Asia/Seoul
+    expose:
+      - "${AI_SERVER_PORT}"
     volumes:
       - ../ai/chromadb_bgrm:/app/chromadb_bgrm # ChromaDB 데이터 (호스트 경로)
       - ai_cache:/app/.cache # 모델 캐시 볼륨

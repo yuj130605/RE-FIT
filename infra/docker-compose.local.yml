@@ -79,6 +79,8 @@ services:
         BUILDKIT_INLINE_CACHE: 1
     env_file:
       - ./env/.env.local
+    environment:
+      TZ: Asia/Seoul
     volumes:
       - ../ai/app:/app/app
       - ../ai/chromadb_bgrm:/app/chromadb_bgrm # Local Data Bind Mount
