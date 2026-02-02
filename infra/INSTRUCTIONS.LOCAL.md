@@ -27,7 +27,6 @@ docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit 
 # 개별 종료
 ```bash
 cd infra
-docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit down backend 
 ```
 ###################
 
