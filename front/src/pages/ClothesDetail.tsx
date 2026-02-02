@@ -750,6 +750,7 @@ export default function ClothesDetail() {
         onClose={() => setShowBidModal(false)}
         currentPrice={product.currentBid || product.minimumBid || 0}
         onSubmit={handleSubmitBid}
+        isHighestBidder={!!product.isHighestBidder}
       />
 
       {/* 입찰 내역 모달 */}
