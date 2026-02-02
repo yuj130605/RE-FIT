@@ -42,6 +42,16 @@ export default function EditProfile() {
 
   const [bodyTypesList, setBodyTypesList] = useState<StyleOrBodyTypeResponse[]>([]);
   const [stylesList, setStylesList] = useState<StyleOrBodyTypeResponse[]>([]);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   useEffect(() => {
     if (!userId) {
@@ -79,7 +89,7 @@ export default function EditProfile() {
 
       } catch (error) {
         console.error("Failed to fetch profile info", error);
-        alert("정보를 불러오는데 실패했습니다.");
+        setToastMessage("정보를 불러오는데 실패했습니다.");
       } finally {
         setIsFetchingInfo(false);
       }
@@ -108,7 +118,7 @@ export default function EditProfile() {
     }
 
     if (!height || !weight || !gender || !bodyTypeId) {
-      alert("모든 필수 항목을 입력해주세요");
+      setToastMessage("모든 필수 항목을 입력해주세요");
       return;
     }
 
@@ -140,11 +150,11 @@ export default function EditProfile() {
         await Promise.all(stylePromises);
       }
 
-      alert("프로필이 수정되었습니다.");
+      setToastMessage("프로필이 수정되었습니다.");
       navigate(-1);
     } catch (error) {
       console.error("Profile update failed", error);
-      alert("수정 실패");
+      setToastMessage("수정 실패");
     } finally {
       setIsLoading(false);
     }
@@ -165,10 +175,11 @@ export default function EditProfile() {
     setIsCheckingNickname(true);
     try {
       const response = await checkNicknameApi(trimmed);
+
       if (response.available) {
         setNicknameChecked(true);
         setNicknameError("");
-        alert("사용 가능한 닉네임입니다.");
+        setToastMessage("사용 가능한 닉네임입니다.");
       } else {
         setNicknameChecked(false);
         setNicknameError("이미 사용 중인 닉네임입니다.");
@@ -194,10 +205,10 @@ export default function EditProfile() {
         reader.readAsDataURL(file);
 
         await updateUserAvatarApi(userId, file);
-        alert("아바타 생성 요청이 접수되었습니다. 완성이 되면 반영됩니다.");
+        setToastMessage("아바타 생성 요청이 접수되었습니다. 완성이 되면 반영됩니다.");
       } catch (apiError) {
         console.error("Avatar upload failed", apiError);
-        alert("업로드 실패");
+        setToastMessage("업로드 실패");
       } finally {
         setIsUploadingAvatar(false);
       }
@@ -423,6 +434,15 @@ export default function EditProfile() {
         </div>
       </div>
       <BottomNav currentPage="mypage" />
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
 
       <style>{`
         @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }

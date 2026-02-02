@@ -16,6 +16,16 @@ export default function CreateAvatar() {
   const [uploadedFile, setUploadedFile] = useState<File | null>(0 as any); // Track file
   const [isGenerating, setIsGenerating] = useState(false);
   const [realismLevel, setRealismLevel] = useState(3); // Default to mid-level
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   useEffect(() => {
     if (!userId) {
@@ -42,8 +52,8 @@ export default function CreateAvatar() {
 
   const handleComplete = async () => {
     if (!userId) {
-      alert("로그인 정보가 없습니다.");
-      navigate("/login");
+      setToastMessage("로그인 정보가 없습니다.");
+      setTimeout(() => navigate("/login"), 1000);
       return;
     }
 
@@ -54,11 +64,11 @@ export default function CreateAvatar() {
         try {
           // Send both file and realismLevel to API
           const responseMessage = await updateUserAvatarApi(userId, uploadedFile, realismLevel);
-          alert(responseMessage); // Show server response as alert
+          setToastMessage(responseMessage); // Show server response as toast
         } catch (apiError: any) {
           console.error("API error, but proceeding for UX:", apiError);
           const errorMessage = apiError.response?.data || "업로드 중 오류가 발생했지만 진행합니다.";
-          alert(errorMessage);
+          setToastMessage(errorMessage);
         }
       }
 
@@ -68,7 +78,7 @@ export default function CreateAvatar() {
         navigate("/home");
       }
     } catch (error) {
-      alert("아바타 업로드 중 오류가 발생했습니다. 다시 시도해주세요.");
+      setToastMessage("아바타 업로드 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
       setIsGenerating(false);
     }
@@ -234,6 +244,14 @@ export default function CreateAvatar() {
           </>
         )}
       </div>
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

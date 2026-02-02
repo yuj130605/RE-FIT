@@ -20,6 +20,16 @@ export default function BodyInfo() {
   const [isLoading, setIsLoading] = useState(false);
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   useEffect(() => {
     if (!userId) {
@@ -43,13 +53,13 @@ export default function BodyInfo() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) {
-        alert("로그인 정보가 없습니다.");
-        navigate("/login");
+        setToastMessage("로그인 정보가 없습니다.");
+        setTimeout(() => navigate("/login"), 1000);
         return;
     }
 
     if (!gender || !bodyType || !height || !weight) {
-      alert("모든 필수 항목을 입력해주세요.");
+      setToastMessage("모든 필수 항목을 입력해주세요.");
       return;
     }
 
@@ -72,7 +82,7 @@ export default function BodyInfo() {
       navigate("/onboarding/style-preference");
     } catch (error: any) {
       console.error("Failed to update body info", error);
-      alert(error.response?.data?.message || "저장 중 오류가 발생했습니다. 다시 시도해주세요.");
+      setToastMessage(error.response?.data?.message || "저장 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
       setIsLoading(false);
     }
@@ -301,6 +311,14 @@ export default function BodyInfo() {
           </button>
         </form>
       </div>
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

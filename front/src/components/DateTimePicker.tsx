@@ -22,6 +22,16 @@ export default function DateTimePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"date" | "time">("date");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // 선택된 날짜/시간 상태
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
@@ -184,7 +194,7 @@ export default function DateTimePicker({
     const now = new Date();
 
     if (finalDate <= now) {
-      alert("경매 종료 시간은 현재 시간 이후로 설정해야 합니다.");
+      setToastMessage("경매 종료 시간은 현재 시간 이후로 설정해야 합니다.");
       return;
     }
 
@@ -380,6 +390,14 @@ export default function DateTimePicker({
           </div>
         </div>
       )}
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

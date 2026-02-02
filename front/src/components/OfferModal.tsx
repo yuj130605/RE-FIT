@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
 interface OfferModalProps {
@@ -13,6 +13,16 @@ export default function OfferModal({
   onSubmit,
 }: OfferModalProps) {
   const [offerPrice, setOfferPrice] = useState("");
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   if (!isOpen) return null;
 
@@ -34,7 +44,7 @@ export default function OfferModal({
   const handleSubmit = () => {
     const priceValue = parseInt(offerPrice.replace(/,/g, ""));
     if (isNaN(priceValue) || priceValue <= 0) {
-      alert("올바른 가격을 입력해주세요");
+      setToastMessage("올바른 가격을 입력해주세요");
       return;
     }
 
@@ -82,6 +92,14 @@ export default function OfferModal({
           </button>
         </div>
       </div>
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }
