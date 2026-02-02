@@ -127,9 +127,6 @@ backend-build:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
         - backend/**/*
-    - if: '$CI_COMMIT_BRANCH == "master"'
-      changes:
-        - backend/**/*
 
 # 2. Frontend Build Check
 frontend-build:
@@ -146,9 +143,6 @@ frontend-build:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
         - front/**/*
-    - if: '$CI_COMMIT_BRANCH == "master"'
-      changes:
-        - front/**/*
 
 # 3. AI Build Check (Dependency & Syntax)
 ai-build:
@@ -163,9 +157,6 @@ ai-build:
     - python -m compileall .
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - ai/**/*
-    - if: '$CI_COMMIT_BRANCH == "master"'
       changes:
         - ai/**/*
 
