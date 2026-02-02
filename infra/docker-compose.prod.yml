@@ -70,8 +70,9 @@ services:
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
     volumes:
+      - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
       - chroma_data:/app/chromadb_bgrm
-      - ai_cache:/app/.cache
+      - ..ai/ai_cache:/app/.cache # 모델 캐시 볼륨
       - ../ai/data:/app/data
     restart: always
 
@@ -87,6 +88,12 @@ services:
     container_name: refit-mysql
     env_file:
       - ./env/.env.prod
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
     restart: always
 
   # ============================================================
@@ -99,6 +106,7 @@ services:
 
 volumes:
   mysql_data:
+  gradle-cache:
   chroma_data:
   ai_cache:
 
