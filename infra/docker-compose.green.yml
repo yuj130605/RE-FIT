@@ -15,7 +15,7 @@ services:
     image: refit-backend:green
     container_name: backend-green
     env_file:
-      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
+      - ./env/.env.prod
     environment:
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
