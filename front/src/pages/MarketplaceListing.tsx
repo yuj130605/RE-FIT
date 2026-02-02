@@ -3,7 +3,9 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Plus, X, GripVertical, Filter, Pin, Check, RotateCcw, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
+import { HTML5Backend, getEmptyImage } from 'react-dnd-html5-backend';
+import { TouchBackend } from 'react-dnd-touch-backend';
+import { CustomDragLayer } from '@/components/MarketplaceDragLayer';
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
@@ -110,11 +112,15 @@ function DraggableCategory({
 
   const [{ isDragging }, drag, preview] = useDrag({
     type: DRAG_TYPE,
-    item: { index },
+    item: { index, id: category.id, name: category.name },
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
   });
+
+  useEffect(() => {
+    preview(getEmptyImage(), { captureDraggingState: true });
+  }, []);
 
   const [, drop] = useDrop({
     accept: DRAG_TYPE,
@@ -169,22 +175,38 @@ function DraggableCategory({
 
   return (
     <div ref={ref} className="relative group mb-6" style={{ opacity: isDragging ? 0.5 : 1 }}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3 px-4">
-        <div className="flex items-center gap-1">
-          <div ref={(node) => { drag(node); }} className="cursor-grab active:cursor-grabbing touch-none">
-            <GripVertical size={18} className="text-gray-400" />
+      {/* Header - Drag Handle Extended */}
+      <div
+        ref={(node) => { drag(node); }}
+        className="flex items-center justify-between mb-3 px-4 py-2 rounded-lg cursor-grab active:cursor-grabbing touch-none select-none hover:bg-gray-50 transition-colors"
+        style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-1 pointer-events-none">
+          <div className="text-gray-400">
+            <GripVertical size={18} />
           </div>
           <h3 className="text-[15px] font-semibold text-[#11181c]">{category.name}</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`transition-colors ${showFilters ? 'text-[#54738C]' : 'text-gray-400 hover:text-[#54738C]'}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowFilters(!showFilters);
+            }}
+            className={`transition-colors p-1 rounded-full hover:bg-gray-200 ${showFilters ? 'text-[#54738C]' : 'text-gray-400 hover:text-[#54738C]'}`}
           >
             <Filter size={18} />
           </button>
-          <button onClick={() => removeCategory(category.id)} className="text-gray-400 hover:text-red-500 transition-colors">
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              removeCategory(category.id);
+            }}
+            className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-gray-200"
+          >
             <X size={18} />
           </button>
         </div>
@@ -849,15 +871,11 @@ function MarketplaceListingContent() {
           scrollbar-width: none;
         }
         @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
         }
         .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
+          animation: slide-up 0.3s ease-out forwards;
         }
       `}</style>
     </div>
@@ -865,9 +883,19 @@ function MarketplaceListingContent() {
 }
 
 export default function MarketplaceListing() {
+  // 모바일/데스크톱 모두 TouchBackend(enableMouseEvents: true)를 사용하여 동작 통일
+  // TouchBackend는 touch-action: none 설정과 함께 모바일에서 안정적으로 동작하며,
+  // enableMouseEvents: true 옵션으로 데스크톱 마우스 드래그도 지원합니다.
+  const backend = TouchBackend;
+  const options = {
+    enableMouseEvents: true,
+    delayTouchStart: 200, // 모바일 롱프레스 (200ms) 후 드래그 시작 (스크롤 충돌 방지)
+  };
+
   return (
-    <DndProvider backend={HTML5Backend}>
+    <DndProvider backend={backend} options={options}>
       <MarketplaceListingContent />
+      <CustomDragLayer />
     </DndProvider>
   );
 }
