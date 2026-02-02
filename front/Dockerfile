@@ -44,22 +44,21 @@ FROM nginx:alpine AS production
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# 템플릿
-
-# 템플릿 디렉토리 생성 및 설정 파일 작성
+# Nginx 템플릿 생성 (환경 변수 치환용)
 RUN mkdir -p /etc/nginx/templates && \
-  printf 'server {\n\
-  listen ${FRONTEND_SERVER_PORT};\n\
-  root /usr/share/nginx/html;\n\
-  index index.html;\n\
-  location / {\n\
-  try_files $uri $uri/ /index.html;\n\
-  }\n\
-  }\n' > /etc/nginx/templates/default.conf.template
+    cat > /etc/nginx/templates/default.conf.template <<'EOF'
+server {
+    listen ${FRONTEND_SERVER_PORT};
+    root /usr/share/nginx/html;
+    index index.html;
 
-# nginx:alpine에는 /etc/nginx/templates/*.template 을
-# 시작 시 envsubst로 처리해주는 메커니즘이 있는 버전들이 많습니다.
-# (없다면 아래 방법 B로 가세요)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+EOF
 
-EXPOSE ${FRONTEND_SERVER_PORT:-8083}
+# 환경 변수 기본값 설정
+ENV FRONTEND_SERVER_PORT=8083
 
+EXPOSE 8083
