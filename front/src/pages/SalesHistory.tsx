@@ -57,13 +57,13 @@ export default function SalesHistory() {
   const confirmCancel = async () => {
     if (!selectedSale) return;
     try {
-        await cancelTradeApi(selectedSale.tradeId);
-        loadSales();
-        setShowCancelModal(false);
-        setSelectedSale(null);
+      await cancelTradeApi(selectedSale.tradeId);
+      loadSales();
+      setShowCancelModal(false);
+      setSelectedSale(null);
     } catch (error) {
-        console.error("Failed to cancel trade:", error);
-        alert("거래 취소에 실패했습니다.");
+      console.error("Failed to cancel trade:", error);
+      alert("거래 취소에 실패했습니다.");
     }
   };
 
@@ -75,13 +75,13 @@ export default function SalesHistory() {
   const confirmSale = async () => {
     if (!selectedSale) return;
     try {
-        await confirmTradeBySellerApi(selectedSale.tradeId);
-        loadSales();
-        setShowConfirmModal(false);
-        setSelectedSale(null);
+      await confirmTradeBySellerApi(selectedSale.tradeId);
+      loadSales();
+      setShowConfirmModal(false);
+      setSelectedSale(null);
     } catch (error) {
-        console.error("Failed to confirm trade:", error);
-        alert("판매 확정에 실패했습니다.");
+      console.error("Failed to confirm trade:", error);
+      alert("판매 확정에 실패했습니다.");
     }
   };
 
@@ -125,7 +125,7 @@ export default function SalesHistory() {
 
       <div className="p-4 space-y-3">
         {isLoading ? (
-            <div className="text-center py-10 text-gray-500">로딩 중...</div>
+          <div className="text-center py-10 text-gray-500">로딩 중...</div>
         ) : sales && sales.length > 0 ? (
           sales.map((sale) => (
             <div
@@ -141,7 +141,7 @@ export default function SalesHistory() {
                 <div className="flex-1">
                   <div className="flex items-start justify-between mb-1">
                     <h3 className="font-semibold text-gray-900">
-                      {sale.productName}
+                      제품명: {sale.productName}
                     </h3>
                     {sale.status === "TRADING" && (
                       <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
@@ -168,7 +168,7 @@ export default function SalesHistory() {
                   <p className="text-base font-bold text-gray-900">
                     ₩{sale.price.toLocaleString()}
                   </p>
-                  <p className="text-xs text-gray-400 mt-1">{formatFullDate(sale.createdAt)}</p>
+                  <p className="text-xs text-gray-400 mt-1">거래 날짜: {formatFullDate(sale.createdAt)}</p>
                 </div>
               </div>
 

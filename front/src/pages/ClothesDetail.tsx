@@ -311,20 +311,22 @@ export default function ClothesDetail() {
       try {
         const d = new Date(end);
         if (!isNaN(d.getTime())) {
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, "0");
-          const dd = String(d.getDate()).padStart(2, "0");
-          endIso = `${yyyy}-${mm}-${dd}T23:59:59`;
-        } else {
-          const m = String(end).match(/^(\d{4}-\d{2}-\d{2})/);
-          endIso = m ? `${m[1]}T23:59:59` : String(end);
+          // Format as LocalDateTime: yyyy-MM-ddTHH:mm:ss
+          const year = d.getFullYear();
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          const hours = String(d.getHours()).padStart(2, "0");
+          const minutes = String(d.getMinutes()).padStart(2, "0");
+          const seconds = String(d.getSeconds()).padStart(2, "0");
+          endIso = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
         }
       } catch (e) {
         endIso = String(end);
       }
 
-      // Accept as Auction — send only expected field `auctionEndAt`
+      // Accept as Auction — send expected fields `auction` and `auctionEndAt`
       await acceptPurchaseRequestAsAuctionApi(selectedOfferId, {
+        auction: true,
         auctionEndAt: endIso,
       });
       alert("경매가 시작되었습니다!");
@@ -435,8 +437,7 @@ export default function ClothesDetail() {
   const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
   // Normalize various possible backend representations (isBidding, is_bidding)
   const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 ||
-    product.isBidding === true ||
-    (product.is_bidding as any) === true;
+    Boolean(product.isBidding ?? product.is_bidding) === true;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">

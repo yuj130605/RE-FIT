@@ -19,7 +19,7 @@ export default function DateTimePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"date" | "time">("date");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  
+
   // 선택된 날짜/시간 상태
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     if (value) {
@@ -27,19 +27,19 @@ export default function DateTimePicker({
     }
     return new Date();
   });
-  
+
   const [currentMonth, setCurrentMonth] = useState<Date>(() => {
     if (value) {
       return new Date(value);
     }
     return new Date();
   });
-  
+
   // 시간 상태 (시작 시간을 현재 시간으로 초기화)
   const now = new Date();
   const currentHour = now.getHours();
   const currentMinute = now.getMinutes();
-  
+
   // 12시간 형식으로 변환
   const getPeriodAndHour = (hour24: number): { period: "오전" | "오후"; hour: number } => {
     if (hour24 === 0) return { period: "오전", hour: 12 };
@@ -47,7 +47,7 @@ export default function DateTimePicker({
     if (hour24 === 12) return { period: "오후", hour: 12 };
     return { period: "오후", hour: hour24 - 12 };
   };
-  
+
   const initialTime = getPeriodAndHour(currentHour);
   const [period, setPeriod] = useState<"오전" | "오후">(initialTime.period);
   const [hours, setHours] = useState(initialTime.hour.toString().padStart(2, "0"));
@@ -171,19 +171,18 @@ export default function DateTimePicker({
     } else {
       if (hour24 !== 12) hour24 += 12; // 오후 1시 = 13시, 오후 11시 = 23시 (오후 12시는 그대로 12시)
     }
-    
+
     const finalDate = new Date(selectedDate);
     finalDate.setHours(hour24, parseInt(minutes), 0, 0);
-    
-    // 현재 시간으로부터 1시간 이후인지 확인
+
+    // 과거 시간인지 확인
     const now = new Date();
-    const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
-    
-    if (finalDate < oneHourLater) {
-      alert("경매 종료 시간은 현재 시간으로부터 최소 1시간 이후로 설정해야 합니다.");
+
+    if (finalDate <= now) {
+      alert("경매 종료 시간은 현재 시간 이후로 설정해야 합니다.");
       return;
     }
-    
+
     // ISO string으로 변환하여 전달
     onChange(finalDate.toISOString());
     setIsOpen(false);
@@ -209,7 +208,7 @@ export default function DateTimePicker({
           {label} {required && <span className="text-[#F57F7A]">*</span>}
         </label>
       )}
-      
+
       {/* Input Field */}
       <button
         type="button"
@@ -291,14 +290,13 @@ export default function DateTimePicker({
                         className={`
                           aspect-square flex items-center justify-center rounded-xl text-sm font-medium transition-all
                           ${!day ? "invisible" : ""}
-                          ${
-                            selected
-                              ? "bg-[#54738C] text-white font-bold shadow-md"
-                              : today
+                          ${selected
+                            ? "bg-[#54738C] text-white font-bold shadow-md"
+                            : today
                               ? "bg-[#F57F7A]/10 text-[#F57F7A] font-semibold"
                               : selectable
-                              ? "hover:bg-gray-100 text-gray-900"
-                              : "text-gray-300 cursor-not-allowed"
+                                ? "hover:bg-gray-100 text-gray-900"
+                                : "text-gray-300 cursor-not-allowed"
                           }
                         `}
                       >
@@ -325,8 +323,8 @@ export default function DateTimePicker({
                         <div className="relative w-20 h-32 overflow-hidden">
                           {/* Selection indicator */}
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
-                          
-                          <div 
+
+                          <div
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
@@ -366,8 +364,8 @@ export default function DateTimePicker({
                         <div className="relative w-20 h-32 overflow-hidden">
                           {/* Selection indicator */}
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
-                          
-                          <div 
+
+                          <div
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
@@ -412,8 +410,8 @@ export default function DateTimePicker({
                         <div className="relative w-20 h-32 overflow-hidden">
                           {/* Selection indicator */}
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
-                          
-                          <div 
+
+                          <div
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
@@ -450,7 +448,7 @@ export default function DateTimePicker({
                     </div>
                   </div>
 
-                  
+
 
                   {/* Buttons */}
                   <div className="flex gap-3">
