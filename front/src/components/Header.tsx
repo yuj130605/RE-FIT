@@ -125,7 +125,7 @@ export default function Header({
   };
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 max-w-md mx-auto ${transparent ? 'bg-transparent' : 'bg-white border-b border-gray-100'}`}>
+    <header className={`fixed top-0 w-full max-w-md left-1/2 -translate-x-1/2 z-50 ${transparent ? 'bg-transparent' : 'bg-white border-b border-gray-100'}`}>
       <div className="flex items-center justify-between p-[16px] px-[16px] py-[12px]">
         {showLogo ? (
           // Logo aligned to left
