@@ -125,14 +125,14 @@ export default function Settings() {
               <span className="text-sm text-gray-600">버전</span>
               <span className="text-sm font-medium text-gray-900">1.0.0</span>
             </div>
-            <div className="flex items-center justify-between">
+            <button onClick={() => navigate('/terms')} className="w-full flex items-center justify-between text-left">
               <span className="text-sm text-gray-600">서비스 약관</span>
               <ChevronRight className="w-5 h-5 text-gray-400" />
-            </div>
-            <div className="flex items-center justify-between">
+            </button>
+            <button onClick={() => navigate('/privacy-policy')} className="w-full flex items-center justify-between text-left">
               <span className="text-sm text-gray-600">개인정보 처리방침</span>
               <ChevronRight className="w-5 h-5 text-gray-400" />
-            </div>
+            </button>
           </div>
         </div>
       </div>
