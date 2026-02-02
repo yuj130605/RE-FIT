@@ -75,8 +75,8 @@ export default function BidModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
-      <div className="bg-white w-full rounded-t-3xl p-6 animate-slide-up">
+    <div onClick={handleClose} className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
+      <div onClick={(e) => e.stopPropagation()} className="bg-white w-full rounded-t-3xl p-6 animate-slide-up">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">입찰하기</h2>
           <button
@@ -98,9 +98,8 @@ export default function BidModal({
                 value={bidAmount}
                 onChange={(e) => handleAmountChange(e.target.value)}
                 placeholder="입찰 금액을 입력하세요"
-                className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${
-                  bidError ? "border-red-500" : "border-gray-300"
-                }`}
+                className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${bidError ? "border-red-500" : "border-gray-300"
+                  }`}
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
                 원

@@ -16,8 +16,8 @@ export default function TradeTypeModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center max-w-md mx-auto p-6">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
+    <div onClick={onClose} className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center max-w-md mx-auto p-6">
+      <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl p-6 w-full max-w-sm">
         <h2 className="text-xl font-bold text-gray-900 mb-2">거래 방식 선택</h2>
         <p className="text-sm text-gray-600 mb-6">
           제안 금액: <span className="font-bold text-[#54738C]">₩{offerPrice.toLocaleString()}</span>

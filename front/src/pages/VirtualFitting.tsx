@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { X, RotateCcw, Sparkles, ExternalLink } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import FloatingChatButton from "@/components/FloatingChatButton";
 import { getClothesDetailApi, searchPublicClothesApi } from "@/api/clothes";
 import { simulateFittingApi } from "@/api/fitting";
 import { getUserProfileApi } from "@/api/user";
@@ -18,6 +19,51 @@ interface FittingProduct {
   price?: number;
   categoryName?: string;
 }
+
+// Loading Overlay Component
+const LoadingOverlay = () => {
+  const messages = [
+    "AI가 옷을 입히고 있습니다",
+    "열심히 갈아입는 중",
+    "옷을 잘못 입는 경우도 있어요",
+    "그런 경우엔 한 번 더 가상피팅을 진행해주세요"
+  ];
+  const [msgIndex, setMsgIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setMsgIndex((prev) => (prev + 1) % messages.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 bg-white/95 z-50 flex flex-col items-center justify-center animate-fade-in text-center px-6">
+      <div className="w-16 h-16 border-4 border-[#54738C]/30 border-t-[#54738C] rounded-full animate-spin mb-8" />
+
+      <div className="h-12 flex items-center justify-center">
+        <p key={msgIndex} className="text-xl font-bold text-gray-800 animate-slide-up-fade">
+          {messages[msgIndex]}
+        </p>
+      </div>
+
+      <style>{`
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+        
+        @keyframes slideUpFade {
+          0% { opacity: 0; transform: translateY(10px); }
+          20% { opacity: 1; transform: translateY(0); }
+          80% { opacity: 1; transform: translateY(0); }
+          100% { opacity: 0; transform: translateY(-10px); }
+        }
+        .animate-slide-up-fade {
+          animation: slideUpFade 2.5s ease-in-out infinite;
+        }
+      `}</style>
+    </div>
+  );
+};
 
 export default function VirtualFitting() {
   const navigate = useNavigate();
@@ -342,6 +388,10 @@ export default function VirtualFitting() {
 
       </div>
       <BottomNav currentPage="virtualFitting" />
+      <FloatingChatButton />
+
+      {/* Loading Overlay */}
+      {isSimulating && <LoadingOverlay />}
     </div>
   );
 }

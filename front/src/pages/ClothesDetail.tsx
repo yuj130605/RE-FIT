@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ChevronLeft, ChevronDown, X, Bell, Edit, Trash2, MessageCircle, Eye, EyeOff, Heart } from "lucide-react";
+import { ChevronLeft, ChevronDown, X, Bell, Edit, Trash2, Eye, EyeOff, Heart } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
@@ -43,6 +43,7 @@ import TradeTypeModal from "@/components/TradeTypeModal";
 import BidModal from "@/components/BidModal";
 import AuctionRegisterModal from "@/components/AuctionRegisterModal";
 import BidHistoryModal from "@/components/BidHistoryModal";
+import FloatingChatButton from "@/components/FloatingChatButton";
 
 // import type { PurchaseRequestDto } from "@/types/purchase";
 // import type { BidDto } from "@/types/auction";
@@ -175,7 +176,7 @@ export default function ClothesDetail() {
     }
   };
 
-    // 입찰하기 제출
+  // 입찰하기 제출
   const handleSubmitBid = async (bidValue: number) => {
     try {
       await placeBidApi(clothesId, { bidPrice: bidValue });
@@ -188,7 +189,7 @@ export default function ClothesDetail() {
       alert(errorMessage);
     }
   };
-  
+
   const handleDelete = async () => {
     if (confirm("정말 삭제하시겠습니까?")) {
       try {
@@ -370,11 +371,11 @@ export default function ClothesDetail() {
     }
   };
 
-  
+
 
   const fetchBidHistory = async () => {
     if (isNaN(clothesId)) return;
-    
+
     // Check if user is owner (as currently required by backend API)
     // If not owner, the API will likely return 403 Forbidden.
     if (userId !== product?.ownerId) {
@@ -433,9 +434,9 @@ export default function ClothesDetail() {
   const isOwner = product.isOwner;
   const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
   // Normalize various possible backend representations (isBidding, is_bidding)
-  const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 || 
-                    product.isBidding === true || 
-                    (product.is_bidding as any) === true;
+  const isAuction = Number(product.isBidding ?? product.is_bidding) === 1 ||
+    product.isBidding === true ||
+    (product.is_bidding as any) === true;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
@@ -501,7 +502,7 @@ export default function ClothesDetail() {
 
         <div className="mb-4">
           {isAuction ? (
-            <div 
+            <div
               className="rounded-lg p-4 bg-[#F8FAFC] cursor-pointer hover:bg-gray-100 transition-colors"
               onClick={() => setShowBidHistoryModal(true)}
             >
@@ -665,7 +666,7 @@ export default function ClothesDetail() {
         minimumBid={parseInt(auctionData.minimumBid)}
         onSubmit={handleSubmitAuction}
       />
-      
+
       {/* 입찰 모달 */}
       <BidModal
         isOpen={showBidModal}
@@ -689,19 +690,17 @@ export default function ClothesDetail() {
       />
 
       {/* Floating Chat Button */}
-      <button
-        onClick={handleChat}
-        className="fixed bottom-28 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-40"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button>
+      {/* Floating Chat Button */}
+      <FloatingChatButton />
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
-          {toastMessage}
-        </div>
-      )}
-    </div>
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
+    </div >
   );
 }

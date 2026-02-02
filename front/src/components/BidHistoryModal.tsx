@@ -26,8 +26,8 @@ export default function BidHistoryModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
-      <div className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto animate-slide-up">
+    <div onClick={onClose} className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
+      <div onClick={(e) => e.stopPropagation()} className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto animate-slide-up">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">입찰 내역</h2>
           <button
@@ -64,11 +64,10 @@ export default function BidHistoryModal({
             bids.map((bid, index) => (
               <div
                 key={index}
-                className={`flex items-center justify-between p-4 rounded-xl transition-all ${
-                  index === 0
-                    ? "bg-gradient-to-r from-[#F57F7A]/20 to-[#F57F7A]/10 border-2 border-[#F57F7A]"
-                    : "bg-gray-50 border border-gray-200"
-                }`}
+                className={`flex items-center justify-between p-4 rounded-xl transition-all ${index === 0
+                  ? "bg-gradient-to-r from-[#F57F7A]/20 to-[#F57F7A]/10 border-2 border-[#F57F7A]"
+                  : "bg-gray-50 border border-gray-200"
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   {index === 0 && (
@@ -83,9 +82,8 @@ export default function BidHistoryModal({
                   )}
                   <div>
                     <p
-                      className={`text-sm font-semibold ${
-                        index === 0 ? "text-[#F57F7A]" : "text-gray-900"
-                      }`}
+                      className={`text-sm font-semibold ${index === 0 ? "text-[#F57F7A]" : "text-gray-900"
+                        }`}
                     >
                       {bid.bidder}
                     </p>
@@ -93,9 +91,8 @@ export default function BidHistoryModal({
                   </div>
                 </div>
                 <p
-                  className={`text-base font-bold ${
-                    index === 0 ? "text-[#F57F7A]" : "text-gray-900"
-                  }`}
+                  className={`text-base font-bold ${index === 0 ? "text-[#F57F7A]" : "text-gray-900"
+                    }`}
                 >
                   ₩{bid.bidPrice.toLocaleString()}
                 </p>
@@ -110,15 +107,6 @@ export default function BidHistoryModal({
             </div>
           )}
         </div>
-
-        {/* 입찰 팁 */}
-        {bids.length > 0 && (
-          <div className="mt-6 p-4 bg-blue-50 rounded-xl">
-            <p className="text-xs text-gray-600">
-              💡 <span className="font-semibold">팁:</span> 경매가 종료되면 최고 입찰자와 자동으로 채팅방이 생성됩니다.
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );

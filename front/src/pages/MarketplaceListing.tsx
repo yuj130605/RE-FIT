@@ -796,8 +796,8 @@ function MarketplaceListingContent() {
 
 
       {showAddCategoryModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
-          <div className="bg-white w-full max-w-md rounded-t-2xl p-6 pb-8 animate-slide-up">
+        <div onClick={() => setShowAddCategoryModal(false)} className="fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white w-full max-w-md rounded-t-2xl p-6 pb-8 animate-slide-up">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-[#11181c]">대분류 선택</h3>
               <button onClick={() => setShowAddCategoryModal(false)}>
