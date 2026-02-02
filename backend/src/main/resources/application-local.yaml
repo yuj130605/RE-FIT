@@ -41,6 +41,8 @@ spring:
       hibernate:
         format_sql: true
         highlight_sql: true
+        jdbc:
+          time_zone: Asia/Seoul
 
   data:
     redis:

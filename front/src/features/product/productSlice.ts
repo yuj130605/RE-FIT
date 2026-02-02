@@ -1,5 +1,8 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import type { Product } from '@/types';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
+import type { ClothesDetailResponse } from '@/types/clothes';
+
+type Product = ClothesDetailResponse;
 
 interface ProductState {
   items: Product[];

@@ -10,9 +10,9 @@ import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
-import com.ssafy.refit.domain.purchase.dto.PurchaseRequestAcceptDto;
-import com.ssafy.refit.domain.purchase.dto.PurchaseRequestCreateDto;
-import com.ssafy.refit.domain.purchase.dto.PurchaseRequestDto;
+import com.ssafy.refit.domain.purchase.dto.PurchaseOfferAcceptRequest;
+import com.ssafy.refit.domain.purchase.dto.PurchaseOfferCreateRequest;
+import com.ssafy.refit.domain.purchase.dto.PurchaseOfferResponse;
 import com.ssafy.refit.domain.purchase.entity.PurchaseRequest;
 import com.ssafy.refit.domain.purchase.repository.PurchaseRequestRepository;
 import com.ssafy.refit.domain.trade.entity.Trade;
@@ -51,7 +51,7 @@ public class PurchaseRequestService {
          * 구매 요청 생성
          */
         @Transactional
-        public void createPurchaseRequest(Integer clothesId, Integer userId, PurchaseRequestCreateDto dto) {
+        public void createPurchaseRequest(Integer clothesId, Integer userId, PurchaseOfferCreateRequest dto) {
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
@@ -95,8 +95,8 @@ public class PurchaseRequestService {
         /**
          * 의류 소유자가 받은 구매 요청 목록 조회
          */
-        public PageResponse<PurchaseRequestDto> getReceivedRequestsByClothes(Integer clothesId,
-                        Integer userId, Pageable pageable) {
+        public PageResponse<PurchaseOfferResponse> getReceivedRequestsByClothes(Integer clothesId,
+                                                                                Integer userId, Pageable pageable) {
                 // 의류 존재 여부 확인
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("해당 의류를 찾을 수 없습니다."));
@@ -111,8 +111,8 @@ public class PurchaseRequestService {
                                 .findByClothes_ClothesId(clothesId, pageable);
 
                 // DTO 변환 및 PageResponse 생성
-                Page<PurchaseRequestDto> dtoPage = requestPage
-                                .map(PurchaseRequestDto::from);
+                Page<PurchaseOfferResponse> dtoPage = requestPage
+                                .map(PurchaseOfferResponse::from);
 
                 return PageResponse.of(dtoPage);
         }
@@ -120,14 +120,29 @@ public class PurchaseRequestService {
         /**
          * 사용자가 받은 모든 구매 요청 목록 조회 (내 의류 전체)
          */
-        public PageResponse<PurchaseRequestDto> getReceivedRequestsByUser(Integer userId, Pageable pageable) {
+        public PageResponse<PurchaseOfferResponse> getReceivedRequestsByUser(Integer userId, Pageable pageable) {
                 // 구매 요청 목록 조회 (페이징)
                 Page<PurchaseRequest> requestPage = purchaseRequestRepository
                                 .findByClothes_Owner_UserId(userId, pageable);
 
                 // DTO 변환 및 PageResponse 생성
-                Page<PurchaseRequestDto> dtoPage = requestPage
-                                .map(PurchaseRequestDto::from);
+                Page<PurchaseOfferResponse> dtoPage = requestPage
+                                .map(PurchaseOfferResponse::from);
+
+                return PageResponse.of(dtoPage);
+        }
+
+        /**
+         * 사용자가 보낸 모든 구매 요청 목록 조회
+         */
+        public PageResponse<PurchaseOfferResponse> getSentRequests(Integer userId, Pageable pageable) {
+                // 구매 요청 목록 조회 (페이징)
+                Page<PurchaseRequest> requestPage = purchaseRequestRepository
+                                .findByOfferer_UserId(userId, pageable);
+
+                // DTO 변환 및 PageResponse 생성
+                Page<PurchaseOfferResponse> dtoPage = requestPage
+                                .map(PurchaseOfferResponse::from);
 
                 return PageResponse.of(dtoPage);
         }
@@ -136,7 +151,7 @@ public class PurchaseRequestService {
          * 구매 요청 수락 (경매 시작)
          */
         @Transactional
-        public void acceptPurchaseRequestAsAuction(Long requestId, Integer userId, PurchaseRequestAcceptDto dto) {
+        public void acceptPurchaseRequestAsAuction(Long requestId, Integer userId, PurchaseOfferAcceptRequest dto) {
                 PurchaseRequest request = purchaseRequestRepository.findById(requestId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
 

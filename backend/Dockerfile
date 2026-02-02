@@ -19,7 +19,7 @@ RUN ./gradlew dependencies --no-daemon || return 0
 COPY src ./src
 
 # 실행 포트 오픈
-EXPOSE 8080
+EXPOSE 8081
 
 # gradlew 실행권한 부여
 RUN chmod +x ./gradlew
