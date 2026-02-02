@@ -14,6 +14,7 @@ export const simulateFittingApi = async (
   const { data } = await api.post<FittingResponse>(
     "/fittings/simulate",
     payload,
+    { timeout: 0 } // Wait indefinitely for AI response
   );
   return data;
 };

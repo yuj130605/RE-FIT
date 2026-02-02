@@ -238,12 +238,17 @@ export default function VirtualFitting() {
           </div>
 
           {/* Avatar Center */}
+          {/* Avatar Center */}
           <div className="flex-1 flex justify-center mx-6 h-[380px] relative">
-            {fittingResultUrl ? (
-              <img src={fittingResultUrl} className="h-full object-contain" alt="Fitting Result" />
-            ) : (
-              <div className="h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm">
-                {avatarUrl ? (
+            <div className="h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm">
+              {fittingResultUrl ? (
+                <img
+                  src={fittingResultUrl}
+                  className="w-full h-full object-cover object-top"
+                  alt="Fitting Result"
+                />
+              ) : (
+                avatarUrl ? (
                   <img
                     src={avatarUrl}
                     alt="Avatar"
@@ -256,9 +261,9 @@ export default function VirtualFitting() {
                     </div>
                     <span className="text-[10px] text-gray-400 font-medium">No Avatar</span>
                   </div>
-                )}
-              </div>
-            )}
+                )
+              )}
+            </div>
           </div>
 
           {/* Right Column */}
