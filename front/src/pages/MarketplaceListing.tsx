@@ -354,9 +354,10 @@ function MarketplaceListingContent() {
       return parsed.map((cat: any) => ({
         ...cat,
         pinnedProductIds: cat.pinnedProductIds ? new Set(cat.pinnedProductIds) : undefined,
-        items: cat.items || [],
-        page: cat.page || 0,
-        hasMore: cat.hasMore ?? true,
+        // 새로고침/재진입 시 아이템 리스트는 초기화하여 최신 데이터 fetch 유도
+        items: [],
+        page: 0,
+        hasMore: true,
         isLoading: false
       }));
     } catch (e) {
