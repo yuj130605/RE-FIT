@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, X, Calendar, Clock, ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Calendar, Clock } from "lucide-react";
+
+import { Button } from "@/components/button";
+import ScrollPicker from "@/components/ScrollPicker";
 
 interface DateTimePickerProps {
   value: string; // ISO string or empty
@@ -19,9 +22,6 @@ export default function DateTimePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"date" | "time">("date");
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const hourPickerRef = useRef<HTMLDivElement>(null);
-  const minutePickerRef = useRef<HTMLDivElement>(null);
-  const periodPickerRef = useRef<HTMLDivElement>(null);
 
   // 선택된 날짜/시간 상태
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
@@ -53,8 +53,8 @@ export default function DateTimePicker({
 
   const initialTime = getPeriodAndHour(currentHour);
   const [period, setPeriod] = useState<"오전" | "오후">(initialTime.period);
-  const [hours, setHours] = useState(initialTime.hour.toString().padStart(2, "0"));
-  const [minutes, setMinutes] = useState(currentMinute.toString().padStart(2, "0"));
+  const [hours, setHours] = useState(initialTime.hour);
+  const [minutes, setMinutes] = useState(currentMinute);
 
   useEffect(() => {
     if (value) {
@@ -64,30 +64,10 @@ export default function DateTimePicker({
 
       const { period: p, hour: h } = getPeriodAndHour(date.getHours());
       setPeriod(p);
-      setHours(h.toString().padStart(2, "0"));
-      setMinutes(date.getMinutes().toString().padStart(2, "0"));
+      setHours(h);
+      setMinutes(date.getMinutes());
     }
   }, [value]);
-
-  // Sync scroll positions when opening time view
-  useEffect(() => {
-    if (isOpen && viewMode === "time") {
-      // Small timeout to ensure DOM is ready
-      setTimeout(() => {
-        if (hourPickerRef.current) {
-          const h = parseInt(hours);
-          const scrollIndex = h === 12 ? 0 : h;
-          hourPickerRef.current.scrollTop = scrollIndex * 40;
-        }
-        if (minutePickerRef.current) {
-          minutePickerRef.current.scrollTop = parseInt(minutes) * 40;
-        }
-        if (periodPickerRef.current) {
-          periodPickerRef.current.scrollTop = (period === "오전" ? 0 : 1) * 40;
-        }
-      }, 50);
-    }
-  }, [isOpen, viewMode, hours, minutes, period]);
 
   // 외부 클릭 감지
   useEffect(() => {
@@ -190,7 +170,7 @@ export default function DateTimePicker({
   // 완료 버튼 클릭
   const handleConfirm = () => {
     // 12시간 형식을 24시간 형식으로 변환
-    let hour24 = parseInt(hours);
+    let hour24 = hours;
     if (period === "오전") {
       if (hour24 === 12) hour24 = 0; // 오전 12시 = 00시
     } else {
@@ -198,7 +178,7 @@ export default function DateTimePicker({
     }
 
     const finalDate = new Date(selectedDate);
-    finalDate.setHours(hour24, parseInt(minutes), 0, 0);
+    finalDate.setHours(hour24, minutes, 0, 0);
 
     // 과거 시간인지 확인
     const now = new Date();
@@ -335,190 +315,64 @@ export default function DateTimePicker({
               <>
                 {/* Time Picker */}
                 <div className="space-y-4">
-
                   {/* Time Input */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <Clock className="w-4 h-4 text-gray-600" />
                       <span className="text-sm font-medium text-gray-700">시간 설정</span>
                     </div>
-                    <div className="flex items-center justify-center gap-3">
-                      {/* Period Picker (오전/오후) */}
-                      <div className="flex flex-col items-center">
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                    <div className="flex items-center justify-center relative">
+                      {/* Unified Selection Band Background */}
+                      <div className="absolute left-0 right-0 h-[44px] bg-gray-100/80 rounded-xl -z-10 top-1/2 -translate-y-1/2 mx-2" />
 
-                          <div
-                            ref={periodPickerRef}
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              setPeriod(index === 0 ? "오전" : "오후");
-                            }}
-                          >
-                            <div className="h-11" />
-                            {["오전", "오후"].map((p, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: period === p ? '#54738C' : undefined,
-                                  fontSize: period === p ? '18px' : '16px',
-                                }}
-                              >
-                                {p}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                      </div>
+                      <div className="flex items-center gap-1">
+                        {/* Period Picker */}
+                        <ScrollPicker
+                          items={["오전", "오후"]}
+                          value={period}
+                          onChange={setPeriod}
+                          className="w-16"
+                        />
 
-                      {/* Hours Picker (1-12) */}
-                      <div className="flex flex-col items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const current = parseInt(hours);
-                            const next = current === 11 ? 12 : (current % 12) + 1;
-                            setHours(next.toString().padStart(2, "0"));
-                            if (hourPickerRef.current) hourPickerRef.current.scrollTop = (next === 12 ? 0 : next) * 40;
-                          }}
-                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
-                        >
-                          <ChevronUp size={20} />
-                        </button>
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                        {/* Hours Picker */}
+                        <ScrollPicker
+                          items={[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+                          value={hours}
+                          onChange={setHours}
+                          className="w-16"
+                        />
 
-                          <div
-                            ref={hourPickerRef}
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              const hour = index === 0 ? 12 : index;
-                              setHours(hour.toString().padStart(2, "0"));
-                            }}
-                            onMouseEnter={() => { }} // dummy to avoid build optimization if any
-                            onFocus={() => { }}
-                            {...({ "data-picker": "hour" } as any)}
-                          >
-                            <div className="h-11" />
-                            {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: parseInt(hours) === h ? '#54738C' : undefined,
-                                  fontSize: parseInt(hours) === h ? '18px' : '16px',
-                                }}
-                              >
-                                {h.toString().padStart(2, "0")}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const current = parseInt(hours);
-                            const prev = current === 1 ? 12 : current - 1;
-                            setHours(prev.toString().padStart(2, "0"));
-                            if (hourPickerRef.current) hourPickerRef.current.scrollTop = (prev === 12 ? 0 : prev) * 40;
-                          }}
-                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
-                        >
-                          <ChevronDown size={20} />
-                        </button>
-                      </div>
+                        <div className="text-xl font-bold text-gray-400 self-center px-1 mb-1">:</div>
 
-                      <span className="text-xl font-bold text-gray-300 mb-6">:</span>
-
-                      {/* Minutes Picker */}
-                      <div className="flex flex-col items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const current = parseInt(minutes);
-                            const next = (current + 1) % 60;
-                            setMinutes(next.toString().padStart(2, "0"));
-                            if (minutePickerRef.current) minutePickerRef.current.scrollTop = next * 40;
-                          }}
-                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
-                        >
-                          <ChevronUp size={20} />
-                        </button>
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
-
-                          <div
-                            ref={minutePickerRef}
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              setMinutes(index.toString().padStart(2, "0"));
-                            }}
-                          >
-                            <div className="h-11" />
-                            {Array.from({ length: 60 }, (_, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: parseInt(minutes) === i ? '#54738C' : undefined,
-                                  fontSize: parseInt(minutes) === i ? '18px' : '16px',
-                                }}
-                              >
-                                {i.toString().padStart(2, "0")}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const current = parseInt(minutes);
-                            const prev = (current - 1 + 60) % 60;
-                            setMinutes(prev.toString().padStart(2, "0"));
-                            if (minutePickerRef.current) minutePickerRef.current.scrollTop = prev * 40;
-                          }}
-                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
-                        >
-                          <ChevronDown size={20} />
-                        </button>
+                        {/* Minutes Picker */}
+                        <ScrollPicker
+                          items={Array.from({ length: 60 }, (_, i) => i)}
+                          value={minutes}
+                          onChange={setMinutes}
+                          className="w-16"
+                        />
                       </div>
                     </div>
                   </div>
 
-
-
                   {/* Buttons */}
                   <div className="flex gap-3">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setViewMode("date")}
-                      className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+                      variant="secondary"
+                      className="flex-1 !rounded-2xl shadow-sm"
                     >
                       이전
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={handleConfirm}
-                      className="flex-1 py-3 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
+                      variant="primary"
+                      className="flex-1 !rounded-2xl shadow-md"
                     >
                       완료
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </>

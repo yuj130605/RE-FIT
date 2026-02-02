@@ -592,7 +592,7 @@ export default function ClothesDetail() {
 
       {/* Purchase Request Modal */}
       {showOfferModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
+        <div className="fixed inset-0 z-50 flex items-end max-w-md mx-auto">
           <div className="bg-white w-full rounded-t-3xl p-6 animate-slide-up">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">구매 요청 보내기</h2>
