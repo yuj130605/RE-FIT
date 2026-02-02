@@ -16,7 +16,7 @@ pip-wheel-metadata/
 
 # Build/Distribution
 # app/ 폴더는 제외 (Docker Compose에서 볼륨 마운트로 처리)
-app/
+#app/
 
 
 # OS
