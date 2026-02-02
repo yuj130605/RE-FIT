@@ -94,7 +94,13 @@ export default function PurchaseBids() {
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between sticky top-0 z-10">
-        <button onClick={() => navigate(-1)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+        <button onClick={() => {
+          if (window.history.state && window.history.state.idx > 0) {
+            navigate(-1);
+          } else {
+            navigate("/my-page", { replace: true });
+          }
+        }} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <ChevronLeft className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="flex-1 text-center text-lg font-bold text-gray-900 pr-10">

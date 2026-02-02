@@ -7,7 +7,13 @@ export default function TermsOfService() {
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto pb-20">
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+        <button onClick={() => {
+          if (window.history.state && window.history.state.idx > 0) {
+            navigate(-1);
+          } else {
+            navigate("/home", { replace: true });
+          }
+        }} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <X className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="text-base font-semibold text-gray-900">서비스 약관</h1>

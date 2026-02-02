@@ -225,7 +225,7 @@ export default function EditProfile() {
       <Header
         title="프로필 수정"
         showBackButton={true}
-        onBack={() => navigate(-1)}
+
         onSave={handleSave}
         isLoading={isLoading}
       />

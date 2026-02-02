@@ -173,7 +173,7 @@ export default function EditClothes() {
       }
 
       alert("상품이 수정되었습니다!");
-      navigate(`/product/${clothesId}`);
+      navigate(`/product/${clothesId}`, { replace: true });
     } catch (error) {
       console.error(error);
       alert("상품 수정에 실패했습니다.");
@@ -193,11 +193,11 @@ export default function EditClothes() {
     try {
       await deleteClothesApi(Number(clothesId));
       alert("상품이 삭제되었습니다!");
-      navigate("/closet");
+      navigate("/closet", { replace: true });
     } catch (error) {
       // API 미연결 시에도 성공으로 처리
       alert("상품이 삭제되었습니다!");
-      navigate("/closet");
+      navigate("/closet", { replace: true });
     } finally {
       setIsDeleting(false);
     }
@@ -221,7 +221,10 @@ export default function EditClothes() {
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto pb-20">
       {/* Header */}
         <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
-        <button onClick={() => navigate(`/product/${clothesId}`)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+        <button onClick={() => {
+            if (window.history.state && window.history.state.idx > 0) navigate(-1);
+            else navigate(`/product/${clothesId}`, { replace: true });
+        }} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <X className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="text-base font-semibold text-gray-900">상품 수정</h1>
