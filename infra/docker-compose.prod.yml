@@ -51,8 +51,10 @@ services:
       BACKEND_SERVER_PORT: ${BACKEND_SERVER_PORT}
       SPRING_PROFILES_ACTIVE: prod
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: always
 
   # ============================================================
@@ -70,9 +72,8 @@ services:
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
     volumes:
-      - chroma_data:/app/chromadb_bgrm
-      - ai_cache:/app/.cache
-      - ../ai/data:/app/data
+      - ../ai/chromadb_bgrm:/app/chromadb_bgrm # Local Data Bind Mount
+      - ai_cache:/app/.cache # 모델 캐시 볼륨
     restart: always
 
   # ============================================================
@@ -87,6 +88,12 @@ services:
     container_name: refit-mysql
     env_file:
       - ./env/.env.prod
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
     restart: always
 
   # ============================================================
@@ -99,7 +106,7 @@ services:
 
 volumes:
   mysql_data:
-  chroma_data:
+  gradle-cache:
   ai_cache:
 
 

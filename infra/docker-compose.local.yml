@@ -80,9 +80,8 @@ services:
     env_file:
       - ./env/.env.local
     volumes:
-      - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
-      # - chroma_data:/app/chromadb_bgrm
-      - ../ai/chromadb_bgrm:/app/chromadb_bgrm # 임시[../ai/chromadb_bgrm](삭제해야해요): 로컬 테스트용
+      - ../ai/app:/app/app
+      - ../ai/chromadb_bgrm:/app/chromadb_bgrm # Local Data Bind Mount
       - ai_cache:/app/.cache # 모델 캐시 볼륨
       - ../ai/data:/app/data
     ports:
@@ -126,5 +125,3 @@ volumes:
   gradle-cache:
   backend-build:
   ai_cache:
-    # 임시 ai_cache(삭제해야해요): 로컬 테스트용
-    # chroma_data: 
