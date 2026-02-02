@@ -154,11 +154,7 @@ public class AuctionService {
         SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
 
-        // 의류 소유자 확인
-        Integer ownerId = salesInfo.getClothes().getOwner().getUserId();
-        if (!ownerId.equals(userId)) {
-            throw new ForbiddenException("해당 의류의 소유자만 입찰 내역을 조회할 수 있습니다.");
-        }
+
 
         // 페이징 조회 및 DTO 변환
         Page<BidDto> bidPage = bidsRepository.findAllBySalesInfo(salesInfo, pageable)
