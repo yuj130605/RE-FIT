@@ -324,9 +324,32 @@ public class ClothesService {
          * 의류 엔티티를 목록 조회 응답용 DTO로 변환합니다.
          */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
+                SalesInfo salesInfo = clothes.getSalesInfos().stream()
+                        .reduce((first, second) -> second)
+                        .orElse(null);
+
+                Integer currentBid = (salesInfo != null) ? salesInfo.getCurrentBid() : null;
+                Integer bidCount = (salesInfo != null) ? salesInfo.getBidCount() : null;
+                
+                if (salesInfo != null && Boolean.TRUE.equals(salesInfo.getIsBidding())) {
+                     AuctionCacheDto cached = auctionCacheService.getCachedAuctionInfo(clothes.getClothesId());
+                     if (cached != null) {
+                         currentBid = cached.getCurrentBid();
+                         bidCount = cached.getBidCount();
+                     }
+                }
+
+                LocalDateTime auctionEndAt = (salesInfo != null) ? salesInfo.getAuctionEndAt() : null;
+                if (auctionEndAt != null) {
+                    auctionEndAt = auctionEndAt.minusHours(9);
+                }
+
                 return ClothesFindAllResponse.ClothesItemResponse.builder()
                                 .clothesId(clothes.getClothesId())
                                 .imageUrl(clothes.getImageUrl())
+                                .currentBid(currentBid)
+                                .bidCount(bidCount)
+                                .auctionEndAt(auctionEndAt)
                                 .build();
         }
 
