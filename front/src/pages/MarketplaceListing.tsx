@@ -43,6 +43,8 @@ interface Category {
 
 const DRAG_TYPE = 'CATEGORY';
 
+type MarketplaceMode = 'NONE' | 'AI_RECOMMEND' | 'VIRTUAL_FITTING';
+
 const INITIAL_CATEGORIES: Category[] = [
   {
     id: 'cat1',
@@ -87,7 +89,11 @@ interface DraggableCategoryProps {
   loadMoreItems: (categoryId: string) => void;
   apiCategories?: CategoryResponse[];
   apiStyles?: StyleOrBodyTypeResponse[];
-  isPinningEnabled: boolean;
+  // New Mode Props
+  mode: MarketplaceMode;
+  selectedItems: Set<string>;
+  onItemClick: (productId: string) => void;
+  isPinningEnabled?: boolean;
 }
 
 
@@ -99,11 +105,16 @@ function DraggableCategory({
   moveCategory,
   removeCategory,
   updateCategoryFilters,
-  toggleProductPin,
+  // New props
+  mode,
+  selectedItems,
+  onItemClick,
+
   loadMoreItems,
   apiCategories,
   apiStyles,
-  isPinningEnabled
+  isPinningEnabled = true, // Default to true or logic
+  toggleProductPin,
 }: DraggableCategoryProps) {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -261,28 +272,51 @@ function DraggableCategory({
           <ChevronRight size={20} className="text-gray-700" />
         </button>
 
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory px-4 min-h-[120px]">
+        <div className="flex gap-3 overflow-x-auto py-3 scrollbar-hide snap-x snap-mandatory px-4 min-h-[120px]">
           {category.items.map((product) => {
-            const isPinned = category.pinnedProductIds?.has(product.id);
+            const isSelected = selectedItems.has(product.id);
+            const isModeActive = mode !== 'NONE';
+
             return (
               <div key={product.id} className="relative flex-shrink-0 w-[120px] h-[120px] snap-center">
                 <div
-                  onClick={() => navigate(`/product/${product.id}`)}
-                  className="w-full h-full bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer"
+                  onClick={() => onItemClick(product.id)}
+                  className={`w-full h-full bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer relative transition-all duration-300 ${isSelected ? 'ring-2 ring-[#BC7F78] scale-105 shadow-md' : isModeActive ? 'opacity-80 hover:opacity-100' : ''
+                    }`}
                 >
                   <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
+
+                  {isModeActive && !isSelected && (
+                    <div className="absolute inset-0 bg-black/5 transition-opacity hover:bg-transparent" />
+                  )}
+
+                  {isSelected && (
+                    <div className="absolute inset-0 bg-[#BC7F78]/10 flex items-center justify-center transition-opacity duration-300">
+                      {/* Overlay for selection */}
+                    </div>
+                  )}
                 </div>
-                {(isPinned || isPinningEnabled) && (
+
+                {/* Selection Pin Button */}
+                {(isModeActive || isSelected) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      toggleProductPin(category.id, product.id);
+                      onItemClick(product.id);
                     }}
-                    className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90" : "bg-white/90 hover:bg-white"}`}
+                    className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 shadow-md z-10 ${isSelected
+                      ? "bg-[#BC7F78] scale-110"
+                      : "bg-white hover:bg-gray-50 scale-100" // Unselected: visible white button
+                      }`}
                   >
-                    <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
+                    <Pin
+                      size={16}
+                      className={`transition-colors duration-300 ${isSelected ? "text-white fill-white" : "text-gray-700"
+                        }`}
+                    />
                   </button>
                 )}
+
               </div>
             );
           })}
@@ -304,6 +338,10 @@ function MarketplaceListingContent() {
   const [searchParams] = useSearchParams();
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
+
+  // States
+  const [mode, setMode] = useState<MarketplaceMode>('NONE');
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
 
   // 세션 스토리지에서 상태 불러오기 (브라우저 종료 시 초기화됨)
   const loadFromStorage = (): Category[] | null => {
@@ -331,18 +369,84 @@ function MarketplaceListingContent() {
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
-  const [isPinningEnabled, setIsPinningEnabled] = useState(false);
+
+  // Mode Logic
+  const toggleMode = (targetMode: MarketplaceMode) => {
+    if (mode === targetMode) {
+      setMode('NONE');
+      setSelectedItems(new Set());
+    } else {
+      setMode(targetMode);
+      setSelectedItems(new Set());
+    }
+  };
+
+  const handleExitMode = () => {
+    setMode('NONE');
+    setSelectedItems(new Set());
+  };
+
+  const handleItemClick = (productId: string) => {
+    if (mode === 'NONE') {
+      navigate(`/product/${productId}`);
+      return;
+    }
+
+    setSelectedItems(prev => {
+      const next = new Set(prev);
+      if (mode === 'AI_RECOMMEND') {
+        // AI 추천 모드: 1개만 선택 (Radio 방식 + Toggle 해제)
+        if (next.has(productId)) {
+          next.clear(); // 이미 선택된 거 누르면 해제
+        } else {
+          next.clear();
+          next.add(productId);
+        }
+      } else {
+        // 가상 피팅 모드: 다중 선택 (Toggle 방식)
+        if (next.has(productId)) {
+          next.delete(productId);
+        } else {
+          next.add(productId);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleExecuteAction = () => {
+    if (mode === 'AI_RECOMMEND') {
+      if (selectedItems.size !== 1) return;
+      alert("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
+      // TODO: Implement AI Action
+    } else if (mode === 'VIRTUAL_FITTING') {
+      if (selectedItems.size === 0) return;
+      const params = new URLSearchParams();
+      // Map selected items to category types
+      selectedItems.forEach(pid => {
+        for (const cat of categories) {
+          if (cat.items.find(i => i.id === pid)) {
+            if (cat.name === '상의') params.set('topId', pid);
+            else if (cat.name === '바지') params.set('bottomId', pid);
+            else if (cat.name === '원피스/스커트') params.set('onepieceId', pid);
+            else if (cat.name === '신발') params.set('shoesId', pid);
+            else if (cat.name === '소품' || cat.name === '모자') params.set('accId', pid);
+            else if (cat.name === '가방') params.set('bagId', pid);
+            else if (cat.name === '아우터') params.set('outerId', pid);
+            break;
+          }
+        }
+      });
+      navigate(`/virtual-fitting?${params.toString()}`);
+    }
+  };
 
   // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
   useEffect(() => {
     setCategories(prev => prev.map(cat => ({
       ...cat,
-      pinnedProductIds: undefined,
-      filters: styleParam
-        ? { ...cat.filters, styles: [styleParam] }
-        : cat.filters
+      filters: styleParam ? { ...cat.filters, styles: [styleParam] } : cat.filters
     })));
-    setIsPinningEnabled(false);
   }, [styleParam]);
 
 
@@ -653,86 +757,88 @@ function MarketplaceListingContent() {
   };
 
   const toggleProductPin = (categoryId: string, productId: string) => {
-    setCategories(prevCategories => {
-      return prevCategories.map(cat => {
-        if (cat.id !== categoryId) return cat;
-
-        const isPinned = cat.pinnedProductIds?.has(productId);
-        // Radio Behavior: clear others in this category
-        const newPinnedSet = new Set<string>();
-
-        if (isPinned) {
-          // Toggle off is allowed
-        } else {
-          // Add new one (others implicitly cleared by starting with empty set)
-          newPinnedSet.add(productId);
-        }
-
-        return {
-          ...cat,
-          pinnedProductIds: newPinnedSet.size > 0 ? newPinnedSet : undefined
-        };
-      });
-    });
+    setCategories(prev => prev.map(cat => {
+      if (cat.id !== categoryId) return cat;
+      const newPinned = new Set(cat.pinnedProductIds || []);
+      if (newPinned.has(productId)) newPinned.delete(productId);
+      else newPinned.add(productId);
+      return { ...cat, pinnedProductIds: newPinned };
+    }));
   };
 
-  const totalPinnedCount = categories.reduce((acc, cat) => acc + (cat.pinnedProductIds?.size || 0), 0);
-  const hasPinnedItem = totalPinnedCount > 0;
-  const showAIButton = isPinningEnabled || hasPinnedItem;
+  const renderStickyHeader = () => {
+    const isModeActive = mode !== 'NONE';
 
-  const handleAIRec = () => {
-    if (!isPinningEnabled) {
-      setIsPinningEnabled(true);
-      return;
-    }
+    // Status Bar Props
+    const count = selectedItems.size;
+    const isRefit = mode === 'AI_RECOMMEND';
+    const isValid = isRefit ? count === 1 : count > 0;
+    const title = mode === 'VIRTUAL_FITTING' ? '가상 피팅 모드' : 'AI 추천 모드';
+    const countText = mode === 'VIRTUAL_FITTING' ? `${count}개 선택됨` : `${count}/1 선택됨`;
+    const actionText = mode === 'VIRTUAL_FITTING' ? '가상 피팅 시작' : 'AI 추천 실행';
+    const actionIcon = mode === 'VIRTUAL_FITTING' ? <Shirt size={16} /> : <Sparkles size={16} />;
 
-    if (totalPinnedCount === 0) {
-      alert("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
-      return;
-    }
+    return (
+      <div className="sticky top-[60px] z-30 h-[62px] w-full bg-white relative">
+        {/* 1. Mode Toggles (Default State) */}
+        <div
+          className={`absolute inset-0 px-4 flex items-center justify-between border-b border-gray-100 transition-all duration-300 ${isModeActive ? 'opacity-0 pointer-events-none transform translate-y-2' : 'opacity-100 transform translate-y-0'
+            }`}
+        >
+          <div className="flex flex-col">
+            <h2 className="text-sm font-bold text-gray-800">마켓플레이스</h2>
+            <p className="text-[10px] text-gray-500">원하는 스타일을 찾아보세요</p>
+          </div>
 
-    if (totalPinnedCount > 1) {
-      alert("AI 조합 추천은 핀을 한 개만 선택한 경우에만 가능합니다.");
-      return;
-    }
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => toggleMode('AI_RECOMMEND')}
+              className="h-9 px-3.5 rounded-lg shadow-md shadow-[#54738C]/20 hover:shadow-lg hover:shadow-[#54738C]/30 bg-[#54738C] hover:bg-[#45617a] flex items-center gap-1.5 transition-all active:scale-95 text-white"
+            >
+              <Sparkles size={14} className="text-white" />
+              <span className="text-xs font-semibold">AI 추천</span>
+            </button>
+            <button
+              onClick={() => toggleMode('VIRTUAL_FITTING')}
+              className="h-9 px-3.5 rounded-lg shadow-md shadow-[#54738C]/20 hover:shadow-lg hover:shadow-[#54738C]/30 bg-[#54738C] hover:bg-[#45617a] flex items-center gap-1.5 transition-all active:scale-95 text-white"
+            >
+              <Shirt size={14} className="text-white" />
+              <span className="text-xs font-semibold">가상 피팅</span>
+            </button>
+          </div>
+        </div>
 
-    alert("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
-  };
-
-  const handleFitting = () => {
-    if (!isPinningEnabled) {
-      setIsPinningEnabled(true);
-      return;
-    }
-
-    if (totalPinnedCount === 0) {
-      alert("피팅하고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
-      return;
-    }
-
-    const params = new URLSearchParams();
-    categories.forEach(cat => {
-      if (cat.pinnedProductIds) {
-        const productId = Array.from(cat.pinnedProductIds)[0];
-        if (cat.name === '상의') params.set('topId', productId);
-        else if (cat.name === '바지') params.set('bottomId', productId);
-        else if (cat.name === '원피스/스커트') params.set('onepieceId', productId);
-        else if (cat.name === '신발') params.set('shoesId', productId);
-        else if (cat.name === '소품' || cat.name === '모자') params.set('accId', productId);
-        else if (cat.name === '가방') params.set('bagId', productId);
-        else if (cat.name === '아우터') params.set('outerId', productId);
-      }
-    });
-    navigate(`/virtual-fitting?${params.toString()}`);
-  };
-
-  const handleResetPinning = () => {
-    setCategories(prev => prev.map(cat => ({
-      ...cat,
-      pinnedProductIds: undefined,
-      filters: { ...cat.filters, styles: [] } // 스타일 필터도 함께 초기화
-    })));
-    setIsPinningEnabled(false);
+        {/* 2. Status Bar (Active State) */}
+        <div
+          className={`absolute inset-0 bg-[#2F3541] text-white px-4 flex items-center justify-between shadow-md transition-all duration-300 ${isModeActive ? 'opacity-100 transform translate-y-0 pointer-events-auto' : 'opacity-0 transform -translate-y-2 pointer-events-none'
+            }`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-sm text-white">{title}</span>
+            <span className="text-xs text-[#C7CDD6]">· {countText}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleExitMode}
+              className="p-2 text-[#C7CDD6] hover:text-white transition-colors text-xs"
+            >
+              취소
+            </button>
+            <button
+              onClick={handleExecuteAction}
+              disabled={!isValid}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all ${isValid
+                ? 'bg-white text-[#2F3541] hover:bg-gray-100 shadow-lg scale-105'
+                : 'bg-white/10 text-white/40 cursor-not-allowed'
+                }`}
+            >
+              {actionIcon}
+              {actionText}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
 
@@ -743,77 +849,30 @@ function MarketplaceListingContent() {
       <Header title="RE:FIT" showLogo={true} />
 
       <div className="pt-[60px]">
-        <div className="sticky top-[60px] z-20 bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 flex items-center justify-between border-b border-gray-100 transition-all">
-          <div className="flex flex-col">
-            <h2 className="text-sm font-bold text-gray-800">
-              {isPinningEnabled ? "아이템을 선택해주세요" : "마켓플레이스 탐색 중"}
-            </h2>
-            <p className="text-[10px] text-gray-500">
-              {isPinningEnabled
-                ? (totalPinnedCount > 0 ? `${totalPinnedCount}개의 아이템 선택됨` : "의류에 핀을 꽂아보세요")
-                : "카테고리별 상품을 둘러보세요"
-              }
-            </p>
-          </div>
+        {/* Unified Sticky Header */}
+        {renderStickyHeader()}
 
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={handleAIRec}
-              className={`h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white ${isPinningEnabled
-                ? "bg-gradient-to-br from-[#54738C] to-[#3d5669]"
-                : "bg-gray-800"
-                }`}
-            >
-              <Sparkles size={14} />
-              <span className="text-xs font-bold whitespace-nowrap">AI 추천</span>
-            </button>
-
-            <button
-              onClick={handleFitting}
-              className={`h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white ${isPinningEnabled
-                ? "bg-gradient-to-br from-[#54738C] to-[#3d5669]"
-                : "bg-gray-800"
-                }`}
-            >
-              <Shirt size={14} />
-              <span className="text-xs font-bold whitespace-nowrap">가상 피팅</span>
-            </button>
-
-            {showAIButton && (
-              <button
-                onClick={handleResetPinning}
-                className="h-10 w-10 flex items-center justify-center bg-gray-100 text-gray-500 rounded-lg hover:bg-gray-200 transition-colors flex-shrink-0"
-                title="초기화"
-              >
-                <RotateCcw size={18} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="pt-4">
-          {categories.map((category, index) => {
-            const apiCat = apiCategories?.find(c => c.name === category.name);
-            const subCats = apiCat?.children?.map(child => child.name) || [];
-
-            return (
-              <div key={category.id} className="mb-4">
-                <DraggableCategory
-                  index={index}
-                  category={category}
-                  subCategories={subCats}
-                  moveCategory={moveCategory}
-                  removeCategory={removeCategory}
-                  updateCategoryFilters={updateCategoryFilters}
-                  toggleProductPin={toggleProductPin}
-                  loadMoreItems={loadMoreItems}
-                  apiCategories={apiCategories ?? undefined}
-                  apiStyles={apiStyles}
-                  isPinningEnabled={isPinningEnabled}
-                />
-              </div>
-            );
-          })}
+        <div className="pt-2">
+          {categories.map((category, index) => (
+            <div key={category.id} className="mb-4">
+              <DraggableCategory
+                key={category.id}
+                index={index}
+                category={category}
+                subCategories={apiCategories?.find(c => c.name === category.name)?.children?.map(c => c.name) || []}
+                moveCategory={moveCategory}
+                removeCategory={removeCategory}
+                updateCategoryFilters={updateCategoryFilters}
+                toggleProductPin={toggleProductPin}
+                loadMoreItems={loadMoreItems}
+                apiCategories={apiCategories ?? undefined}
+                apiStyles={apiStyles}
+                mode={mode}
+                selectedItems={selectedItems}
+                onItemClick={handleItemClick}
+              />
+            </div>
+          ))}
 
           <div className="px-4 pb-8">
             <button
