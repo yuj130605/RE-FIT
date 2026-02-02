@@ -724,7 +724,7 @@ function MarketplaceListingContent() {
             <button
               onClick={handleAIRec}
               className={`h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white ${isPinningEnabled
-                ? "bg-gradient-to-br from-[#FF9D6C] to-[#F57F7A]"
+                ? "bg-gradient-to-br from-[#54738C] to-[#3d5669]"
                 : "bg-gray-800"
                 }`}
             >
