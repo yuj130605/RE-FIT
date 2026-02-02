@@ -581,7 +581,10 @@ export default function ClothesDetail() {
 
         {product.description && (
           <div className="mb-4">
-            <div className="text-gray-700 whitespace-pre-wrap">{product.description}</div>
+            <div className="border border-gray-200 bg-white rounded-xl p-4">
+              <div className="text-sm font-medium text-gray-700 mb-2">설명</div>
+              <div className="text-gray-700 whitespace-pre-wrap text-sm">{product.description}</div>
+            </div>
           </div>
         )}
 
