@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
 import { ChevronLeft, Send, Image as ImageIcon, MoreVertical } from "lucide-react";
-import { enterChatRoomApi } from "@/api/chat";
+import { enterChatRoomApi, getChatMessagesApi } from "@/api/chat";
 import type { ChatRoomResponse, ChatMessageResponse } from "@/types/chat";
 import { useSelector } from "react-redux";
 import { Client } from "@stomp/stompjs";
@@ -25,6 +25,12 @@ export default function ChatRoom() {
   const [loading, setLoading] = useState(true);
   const [otherUserName, setOtherUserName] = useState("채팅 상대");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const [hasMore, setHasMore] = useState(true);
+  const [isFetchingOlder, setIsFetchingOlder] = useState(false);
+  const isInitialLoad = useRef(true);
+  const lastMessageIdRef = useRef<number | string | null>(null);
 
   const currentUserId = useSelector((s: any) => s.auth?.userId) as number | null;
 
@@ -37,13 +43,14 @@ export default function ChatRoom() {
           isMine: currentUserId !== null && m.senderId === currentUserId,
           content: m.content,
           sentAt: m.sentAt,
-          isRead: true, // treat loaded messages as read locally
+          isRead: m.isRead,
         }));
         // sort by sentAt ascending
         mapped.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
         setMessages(mapped);
-        // Determine other user's name: backend may return current user as otherUser in some cases,
-        // so prefer a message-based lookup when needed.
+        setHasMore(response.messages.length >= 50);
+        isInitialLoad.current = true;
+        
         let otherName = response.otherUser?.nickname ?? "채팅 상대";
         if (response.otherUser?.userId === currentUserId) {
           const otherFromMessages = response.messages.find(m => m.senderId !== currentUserId);
@@ -51,7 +58,6 @@ export default function ChatRoom() {
         }
         setOtherUserName(otherName);
       } catch (error) {
-        // API 실패 시 빈 메시지 목록으로 처리
         setMessages([]);
       } finally {
         setLoading(false);
@@ -63,25 +69,50 @@ export default function ChatRoom() {
     const sockEndpoint = "/ws";
     
     const client = new Client({
-      // use webSocketFactory to support SockJS endpoint too. SockJS expects an http(s) URL.
       webSocketFactory: () => new SockJS(sockEndpoint),
       connectHeaders: {
         Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
       },
       reconnectDelay: 5000,
       onConnect: () => {
-        // subscribe to room topic
         if (!roomId) return;
+
+        // 입장 시 읽음 처리 요청
+        client.publish({
+          destination: "/app/chats/read",
+          body: JSON.stringify({ roomId: Number(roomId) }),
+        });
+
         client.subscribe(`/topic/chat/room/${roomId}`, (msg) => {
           try {
-            const body = JSON.parse(msg.body) as ChatMessageResponse;
+            const body = JSON.parse(msg.body);
+            
+            // 1. 읽음 이벤트 처리 (READ)
+            if (body.type === "READ") {
+                if (currentUserId !== null && body.readerId !== currentUserId) {
+                    setMessages(prev => prev.map(m => m.isMine ? { ...m, isRead: true } : m));
+                }
+                return;
+            }
+
+            // 2. 일반 메시지 처리
+            const chatMsg = body as ChatMessageResponse;
             const incoming: LocalMessage = {
-              messageId: body.messageId,
-              isMine: currentUserId !== null && body.senderId === currentUserId,
-              content: body.content,
-              sentAt: body.sentAt,
-              isRead: body.senderId === currentUserId,
+              messageId: chatMsg.messageId,
+              isMine: currentUserId !== null && chatMsg.senderId === currentUserId,
+              content: chatMsg.content,
+              sentAt: chatMsg.sentAt,
+              isRead: chatMsg.isRead || (currentUserId !== null && chatMsg.senderId !== currentUserId),
             };
+
+            // 만약 상대방 메시지라면 즉시 읽음 처리 패킷 전송
+            if (currentUserId !== null && chatMsg.senderId !== currentUserId) {
+                client.publish({
+                    destination: "/app/chats/read",
+                    body: JSON.stringify({ roomId: Number(roomId) }),
+                });
+            }
+
             setMessages((prev) => {
               const next = [...prev, incoming];
               next.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
@@ -92,14 +123,10 @@ export default function ChatRoom() {
           }
         });
       },
-      // handle low-level websocket errors
       onWebSocketError: (evt) => {
-        // show console and allow reconnect attempts
-        // eslint-disable-next-line no-console
         console.warn('WebSocket error', evt);
       },
       onStompError: (frame) => {
-        // eslint-disable-next-line no-console
         console.warn('STOMP error', frame);
       },
     });
@@ -108,39 +135,107 @@ export default function ChatRoom() {
     try {
       client.activate();
     } catch (e) {
-      // ignore activation errors in dev
+      // ignore
     }
 
     return () => {
-      // cleanup stomp
       try {
         stompRef.current?.deactivate();
       } catch (e) {
-        /* ignore */
+        // ignore
       }
     };
   }, [roomId, currentUserId]);
 
   useEffect(() => {
-    // Scroll to bottom when messages change
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (messages.length === 0) return;
+
+    if (isInitialLoad.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      isInitialLoad.current = false;
+      lastMessageIdRef.current = messages[messages.length - 1].messageId;
+      return;
+    }
+
+    const currentLastMessage = messages[messages.length - 1];
+    const isNewMessageAdded = currentLastMessage && currentLastMessage.messageId !== lastMessageIdRef.current;
+
+    // 새 메시지가 추가되었을 때만 하단 스크롤 판단
+    if (isNewMessageAdded && !isFetchingOlder) {
+      const container = scrollContainerRef.current;
+      if (container) {
+        const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 150;
+        const isMine = currentLastMessage.isMine;
+
+        if (isMine || isNearBottom) {
+          messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+      }
+      lastMessageIdRef.current = currentLastMessage.messageId;
+    }
+  }, [messages, isFetchingOlder]);
+
+  const loadMoreMessages = async () => {
+    if (!roomId || !hasMore || isFetchingOlder) return;
+    
+    const oldestMessage = messages[0];
+    if (!oldestMessage || typeof oldestMessage.messageId === 'string') return;
+
+    setIsFetchingOlder(true);
+    const container = scrollContainerRef.current;
+    const previousScrollHeight = container?.scrollHeight || 0;
+
+    try {
+      const olderMessages = await getChatMessagesApi(Number(roomId), oldestMessage.messageId, 50);
+      
+      if (olderMessages.length === 0) {
+        setHasMore(false);
+        return;
+      }
+
+      const mapped = olderMessages.map((m: ChatMessageResponse) => ({
+        messageId: m.messageId,
+        isMine: currentUserId !== null && m.senderId === currentUserId,
+        content: m.content,
+        sentAt: m.sentAt,
+        isRead: m.isRead,
+      }));
+
+      setMessages(prev => {
+        const existingIds = new Set(prev.map((m: LocalMessage) => m.messageId));
+        const newOnes = mapped.filter((m: LocalMessage) => !existingIds.has(m.messageId));
+        const combined = [...newOnes, ...prev];
+        combined.sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
+        return combined;
+      });
+
+      setHasMore(olderMessages.length >= 50);
+
+      requestAnimationFrame(() => {
+        if (container) {
+          const newScrollHeight = container.scrollHeight;
+          container.scrollTop = newScrollHeight - previousScrollHeight;
+        }
+      });
+
+    } catch (error) {
+      console.error("Failed to load older messages", error);
+    } finally {
+      setIsFetchingOlder(false);
+    }
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    if (target.scrollTop <= 50 && hasMore && !isFetchingOlder && messages.length > 0) {
+      loadMoreMessages();
+    }
+  };
 
   const handleSendMessage = async () => {
     if (!newMessage.trim()) return;
-
-    // const tempMessage: LocalMessage = {
-    //   messageId: Date.now(),
-    //   isMine: true,
-    //   content: newMessage,
-    //   sentAt: new Date().toISOString(),
-    //   isRead: false,
-    // };
-
-    // setMessages((prev) => [...prev, tempMessage]);
     setNewMessage("");
 
-    // Sending over STOMP
     try {
       const client = stompRef.current;
       if (client && client.connected) {
@@ -148,7 +243,7 @@ export default function ChatRoom() {
         client.publish({ destination: "/app/chats/send", body: payload });
       }
     } catch (e) {
-      // ignore send errors; optimistic UI already added
+      // ignore
     }
   };
 
@@ -171,7 +266,7 @@ export default function ChatRoom() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 max-w-md mx-auto flex flex-col">
+    <div className="h-screen bg-gray-50 max-w-md mx-auto flex flex-col overflow-hidden">
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 max-w-md mx-auto bg-white border-b border-gray-100">
         <div className="flex items-center justify-between p-4">
@@ -203,8 +298,17 @@ export default function ChatRoom() {
       </header>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto pt-[72px] pb-[80px] px-4">
+      <div 
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto pt-[72px] pb-[80px] px-4"
+      >
         <div className="space-y-4 py-4">
+          {isFetchingOlder && (
+            <div className="flex justify-center py-2">
+              <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin" />
+            </div>
+          )}
           {messages.map((msg) => {
             const isMyMessage = msg.isMine;
             return (
@@ -228,6 +332,9 @@ export default function ChatRoom() {
                     >
                       {formatMessageTime(msg.sentAt)}
                     </span>
+                    {isMyMessage && !msg.isRead && (
+                        <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -279,4 +386,3 @@ export default function ChatRoom() {
     </div>
   );
 }
-

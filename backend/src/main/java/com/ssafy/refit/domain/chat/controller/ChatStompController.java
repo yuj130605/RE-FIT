@@ -4,6 +4,7 @@ import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryDto;
 import com.ssafy.refit.domain.chat.dto.ChatRoomSummaryUpdateDto;
 import com.ssafy.refit.domain.chat.dto.request.ChatMessageSendRequest;
 import com.ssafy.refit.domain.chat.dto.response.ChatMessageResponse;
+import com.ssafy.refit.domain.chat.dto.response.ChatReadEventResponse;
 import com.ssafy.refit.domain.chat.service.ChatMessageService;
 import com.ssafy.refit.domain.chat.service.ChatRoomService;
 import lombok.RequiredArgsConstructor;
@@ -74,6 +75,25 @@ public class ChatStompController {
         Integer roomId = request.getRoomId();
 
         chatMessageService.markAsRead(loginUserId, roomId);
+
+        // 안 읽은 메시지 수 갱신을 위해 요약 정보 push
+        ChatRoomSummaryUpdateDto summary =
+                chatRoomService.buildSummaryUpdate(
+                        roomId,
+                        loginUserId,
+                        "" 
+                );
+
+        messagingTemplate.convertAndSend(
+                "/topic/chat/rooms/" + loginUserId,
+                summary
+        );
+
+        // 해당 채팅방 구독자들에게 읽음 이벤트 전송 (실시간 UI 반영용)
+        messagingTemplate.convertAndSend(
+                TOPIC_PREFIX + roomId,
+                new ChatReadEventResponse(roomId, loginUserId)
+        );
     }
 
 }
