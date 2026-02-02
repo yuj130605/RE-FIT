@@ -59,7 +59,7 @@ public class PurchaseRequestController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        log.info("구매 요청 목록 조회: clothesId={}, userId={}, page={}, size={}", clothesId, userId, page, size);
+        log.debug("구매 요청 목록 조회: clothesId={}, userId={}, page={}, size={}", clothesId, userId, page, size);
         Pageable pageable = PageRequest.of(page - 1,
                 size);
 
