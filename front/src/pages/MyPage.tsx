@@ -180,14 +180,14 @@ export default function MyPage() {
         <div className="mt-2 bg-white px-5 py-2">
           <div className="space-y-1">
             <button
-              onClick={() => navigate("/received-requests")}
+              onClick={() => navigate("/purchase-requests")}
               className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
                   <Inbox size={18} />
                 </div>
-                <span className="text-sm font-medium text-gray-900">요청받은 구매요청</span>
+                <span className="text-sm font-medium text-gray-900">구매요청 목록</span>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
             </button>

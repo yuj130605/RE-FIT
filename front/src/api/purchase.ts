@@ -1,7 +1,7 @@
 import { api } from "@/api/axios";
 import type { PageResponse } from "@/types/common";
 import type {
-  PurchaseRequestDto,
+  PurchaseOfferResponse,
   PurchaseRequestCreateDto,
   PurchaseRequestAcceptDto,
 } from "@/types/purchase";
@@ -27,8 +27,8 @@ export const getReceivedRequestsApi = async (
     page?: number;
     size?: number;
   }
-): Promise<PageResponse<PurchaseRequestDto>> => {
-  const { data } = await api.get<PageResponse<PurchaseRequestDto>>(
+): Promise<PageResponse<PurchaseOfferResponse>> => {
+  const { data } = await api.get<PageResponse<PurchaseOfferResponse>>(
     `/purchase-requests/${clothesId}`,
     {
       params: {
@@ -49,9 +49,31 @@ export const getReceivedRequestsAllApi = async (
     page?: number;
     size?: number;
   }
-): Promise<PageResponse<PurchaseRequestDto>> => {
-  const { data } = await api.get<PageResponse<PurchaseRequestDto>>(
+): Promise<PageResponse<PurchaseOfferResponse>> => {
+  const { data } = await api.get<PageResponse<PurchaseOfferResponse>>(
     `/purchase-requests/received`,
+    {
+      params: {
+        page: params?.page ?? 1,
+        size: params?.size ?? 10,
+      },
+    }
+  );
+  return data;
+};
+
+/**
+ * 사용자가 보낸 모든 구매 요청 목록 조회
+ * GET /api/purchase-requests/sent
+ */
+export const getSentRequestsApi = async (
+  params?: {
+    page?: number;
+    size?: number;
+  }
+): Promise<PageResponse<PurchaseOfferResponse>> => {
+  const { data } = await api.get<PageResponse<PurchaseOfferResponse>>(
+    `/purchase-requests/sent`,
     {
       params: {
         page: params?.page ?? 1,

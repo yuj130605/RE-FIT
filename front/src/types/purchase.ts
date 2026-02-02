@@ -1,10 +1,11 @@
-export interface PurchaseRequestDto {
+export interface PurchaseOfferResponse {
   requestId: number;
   offererId: number;
   offererNickname: string;
   offerPrice: number;
   clothesId: number;
   clothesImageUrl: string;
+  receiverNickname: string;
 }
 
 export interface PurchaseRequestCreateDto {
