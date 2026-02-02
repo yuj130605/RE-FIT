@@ -5,6 +5,8 @@ export interface PurchaseRequestDto {
   offerPrice: number;
   clothesId: number;
   clothesImageUrl: string;
+  createdAt?: string;
+  message?: string;
 }
 
 export interface PurchaseRequestCreateDto {
