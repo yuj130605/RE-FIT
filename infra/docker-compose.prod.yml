@@ -34,6 +34,7 @@ services:
       - ./env/.env.prod
     environment:
       FRONTEND_SERVER_PORT: ${FRONTEND_SERVER_PORT}
+      TZ: Asia/Seoul
     expose:
       - "${FRONTEND_SERVER_PORT}"
     restart: always
@@ -51,6 +52,8 @@ services:
     env_file:
       - ./env/.env.prod
     environment:
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
       BACKEND_SERVER_PORT: ${BACKEND_SERVER_PORT}
       SPRING_PROFILES_ACTIVE: prod
     expose:
@@ -76,6 +79,9 @@ services:
       - ./env/.env.prod
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
+      TZ: Asia/Seoul
+    expose:
+      - "${AI_SERVER_PORT}"
     volumes:
       - ../ai/chromadb_bgrm:/app/chromadb_bgrm # ChromaDB 데이터 (호스트 경로)
       - ai_cache:/app/.cache # 모델 캐시 볼륨
