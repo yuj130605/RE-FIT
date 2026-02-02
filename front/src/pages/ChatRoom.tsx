@@ -214,6 +214,40 @@ export default function ChatRoom() {
     }
   }, [messages, isFetchingOlder]);
 
+  // Visual Viewport & Focus Logic
+  useEffect(() => {
+    const handleVisualViewportResize = () => {
+      const currentVisualViewport = window.visualViewport;
+      if (!currentVisualViewport) return;
+
+      // 키보드가 올라오거나 내려갈 때 스크롤 조정
+      // 특히 키보드가 올라올 때 마지막 메시지가 보이도록 함
+      // 약간의 지연을 주어 레이아웃 변경이 완료된 후 스크롤
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleVisualViewportResize);
+      window.visualViewport.addEventListener("scroll", handleVisualViewportResize);
+    }
+
+    return () => {
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", handleVisualViewportResize);
+        window.visualViewport.removeEventListener("scroll", handleVisualViewportResize);
+      }
+    };
+  }, []);
+
+  const handleInputFocus = () => {
+    // 키보드 애니메이션 시간을 고려하여 지연 실행
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 300);
+  };
+
   const loadMoreMessages = async () => {
     if (!roomId || !hasMore || isFetchingOlder) return;
 
@@ -563,6 +597,8 @@ export default function ChatRoom() {
                 target.style.height = "44px";
                 target.style.height = `${Math.min(target.scrollHeight, 96)}px`;
               }}
+              onFocus={handleInputFocus}
+              onClick={handleInputFocus}
             />
           </div>
 
