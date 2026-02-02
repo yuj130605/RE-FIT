@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PurchaseRequestDto {
+public class PurchaseOfferResponse {
 
     /**
      * 구매 요청 ID
@@ -46,16 +46,22 @@ public class PurchaseRequestDto {
     private String clothesImageUrl;
 
     /**
+     * 요청 받은 사용자(의류 소유자) 닉네임
+     */
+    private String receiverNickname;
+
+    /**
      * 엔티티를 DTO로 변환
      */
-    public static PurchaseRequestDto from(PurchaseRequest request) {
-        return PurchaseRequestDto.builder()
+    public static PurchaseOfferResponse from(PurchaseRequest request) {
+        return PurchaseOfferResponse.builder()
                 .requestId(request.getRequestId())
                 .offererId(request.getOfferer().getUserId())
                 .offererNickname(request.getOfferer().getNickname())
                 .offerPrice(request.getOfferPrice())
                 .clothesId(request.getClothes().getClothesId())
                 .clothesImageUrl(request.getClothes().getImageUrl())
+                .receiverNickname(request.getClothes().getOwner().getNickname())
                 .build();
     }
 }

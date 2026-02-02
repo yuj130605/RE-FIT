@@ -154,7 +154,7 @@ export default function ClothesDetail() {
     }
   };
 
-    // 입찰하기 제출
+  // 입찰하기 제출
   const handleSubmitBid = async (bidValue: number) => {
     try {
       await placeBidApi(clothesId, { bidPrice: bidValue });
@@ -167,7 +167,7 @@ export default function ClothesDetail() {
       alert(errorMessage);
     }
   };
-  
+
   const handleDelete = async () => {
     if (confirm("정말 삭제하시겠습니까?")) {
       try {
@@ -240,11 +240,19 @@ export default function ClothesDetail() {
       alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
       setShowOfferModal(false);
       setOfferPrice("");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to submit offer", error);
-      alert("구매 제안 실패");
+      const errorMessage = error.response?.data?.message;
+      if (error.response?.status === 409 || (error.response?.status === 400 && errorMessage === "이미 구매 요청을 보냈습니다.")) {
+        alert("이미 구매 제안을 보낸 상품입니다.");
+        setShowOfferModal(false);
+        setOfferPrice("");
+      } else {
+        alert("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
+      }
     }
   };
+
 
   const handleAcceptOffer = (requestId: number, price: number) => {
     setSelectedOfferId(requestId);
@@ -349,11 +357,11 @@ export default function ClothesDetail() {
     }
   };
 
-  
+
 
   const fetchBidHistory = async () => {
     if (isNaN(clothesId)) return;
-    
+
     // Check if user is owner (as currently required by backend API)
     // If not owner, the API will likely return 403 Forbidden.
     if (userId !== product?.ownerId) {
@@ -478,7 +486,7 @@ export default function ClothesDetail() {
 
         <div className="mb-4">
           {isAuction ? (
-            <div 
+            <div
               className="rounded-lg p-4 bg-[#F8FAFC] cursor-pointer hover:bg-gray-100 transition-colors"
               onClick={() => setShowBidHistoryModal(true)}
             >
@@ -632,7 +640,7 @@ export default function ClothesDetail() {
         minimumBid={parseInt(auctionData.minimumBid)}
         onSubmit={handleSubmitAuction}
       />
-      
+
       {/* 입찰 모달 */}
       <BidModal
         isOpen={showBidModal}
