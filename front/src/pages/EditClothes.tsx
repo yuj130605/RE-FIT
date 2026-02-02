@@ -410,9 +410,9 @@ export default function EditClothes() {
         {/* Sale Price */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
-            <span className="text-sm text-gray-400">선택</span>
-          </div>
+              <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
+              <span className="text-sm text-gray-400">선택</span>
+            </div>
           <div className="relative">
             <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
             <input type="text" value={salePrice} onChange={(e) => { const num = e.target.value.replace(/[^0-9]/g,''); setSalePrice(num === '' ? '' : parseInt(num).toLocaleString()); }} placeholder="65,000" className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />

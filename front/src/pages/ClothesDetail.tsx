@@ -568,6 +568,13 @@ export default function ClothesDetail() {
             {ownerNickname || "정보 없음"}
           </div>
 
+          {isOwner && (
+            <>
+              <div className="text-gray-500">구매가</div>
+              <div className="text-gray-900 text-right">{product.purchasePrice ? `₩${product.purchasePrice.toLocaleString()}` : '-'}</div>
+            </>
+          )}
+
           <div className="text-gray-500">구매 일시</div>
           <div className="text-gray-900 text-right">{product.purchasedAt ? new Date(product.purchasedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '-'}</div>
         </div>
