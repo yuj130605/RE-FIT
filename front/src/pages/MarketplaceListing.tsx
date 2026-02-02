@@ -672,10 +672,12 @@ function MarketplaceListingContent() {
       if (cat.pinnedProductIds) {
         const productId = Array.from(cat.pinnedProductIds)[0];
         if (cat.name === '상의') params.set('topId', productId);
-        else if (cat.name === '바지' || cat.name === '원피스/스커트') params.set('bottomId', productId);
+        else if (cat.name === '바지') params.set('bottomId', productId);
+        else if (cat.name === '원피스/스커트') params.set('onepieceId', productId);
         else if (cat.name === '신발') params.set('shoesId', productId);
-        else if (cat.name === '소품') params.set('headId', productId);
-        else if (cat.name === '아우터') params.set('topId', productId);
+        else if (cat.name === '소품' || cat.name === '모자') params.set('accId', productId);
+        else if (cat.name === '가방') params.set('bagId', productId);
+        else if (cat.name === '아우터') params.set('outerId', productId);
       }
     });
     navigate(`/virtual-fitting?${params.toString()}`);
