@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, X, Calendar, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Calendar, Clock, ChevronUp, ChevronDown } from "lucide-react";
 
 interface DateTimePickerProps {
   value: string; // ISO string or empty
@@ -19,6 +19,9 @@ export default function DateTimePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"date" | "time">("date");
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const hourPickerRef = useRef<HTMLDivElement>(null);
+  const minutePickerRef = useRef<HTMLDivElement>(null);
+  const periodPickerRef = useRef<HTMLDivElement>(null);
 
   // 선택된 날짜/시간 상태
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
@@ -53,16 +56,38 @@ export default function DateTimePicker({
   const [hours, setHours] = useState(initialTime.hour.toString().padStart(2, "0"));
   const [minutes, setMinutes] = useState(currentMinute.toString().padStart(2, "0"));
 
-  // value가 변경되면 내부 상태 업데이트
   useEffect(() => {
     if (value) {
       const date = new Date(value);
       setSelectedDate(date);
       setCurrentMonth(date);
-      setHours(date.getHours().toString().padStart(2, "0"));
+
+      const { period: p, hour: h } = getPeriodAndHour(date.getHours());
+      setPeriod(p);
+      setHours(h.toString().padStart(2, "0"));
       setMinutes(date.getMinutes().toString().padStart(2, "0"));
     }
   }, [value]);
+
+  // Sync scroll positions when opening time view
+  useEffect(() => {
+    if (isOpen && viewMode === "time") {
+      // Small timeout to ensure DOM is ready
+      setTimeout(() => {
+        if (hourPickerRef.current) {
+          const h = parseInt(hours);
+          const scrollIndex = h === 12 ? 0 : h;
+          hourPickerRef.current.scrollTop = scrollIndex * 40;
+        }
+        if (minutePickerRef.current) {
+          minutePickerRef.current.scrollTop = parseInt(minutes) * 40;
+        }
+        if (periodPickerRef.current) {
+          periodPickerRef.current.scrollTop = (period === "오전" ? 0 : 1) * 40;
+        }
+      }, 50);
+    }
+  }, [isOpen, viewMode, hours, minutes, period]);
 
   // 외부 클릭 감지
   useEffect(() => {
@@ -325,19 +350,13 @@ export default function DateTimePicker({
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
 
                           <div
+                            ref={periodPickerRef}
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
                               const itemHeight = 40;
                               const index = Math.round(scrollTop / itemHeight);
                               setPeriod(index === 0 ? "오전" : "오후");
-                            }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                el.scrollTop = (period === "오전" ? 0 : 1) * itemHeight;
-                              }
                             }}
                           >
                             <div className="h-11" />
@@ -356,16 +375,28 @@ export default function DateTimePicker({
                             <div className="h-11" />
                           </div>
                         </div>
-                        <span className="text-xs text-gray-500 mt-1 opacity-0">시</span>
                       </div>
 
                       {/* Hours Picker (1-12) */}
-                      <div className="flex flex-col items-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const current = parseInt(hours);
+                            const next = current === 11 ? 12 : (current % 12) + 1;
+                            setHours(next.toString().padStart(2, "0"));
+                            if (hourPickerRef.current) hourPickerRef.current.scrollTop = (next === 12 ? 0 : next) * 40;
+                          }}
+                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
+                        >
+                          <ChevronUp size={20} />
+                        </button>
                         <div className="relative w-20 h-32 overflow-hidden">
                           {/* Selection indicator */}
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
 
                           <div
+                            ref={hourPickerRef}
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
@@ -374,15 +405,9 @@ export default function DateTimePicker({
                               const hour = index === 0 ? 12 : index;
                               setHours(hour.toString().padStart(2, "0"));
                             }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                const currentHour = parseInt(hours);
-                                const scrollIndex = currentHour === 12 ? 0 : currentHour;
-                                el.scrollTop = scrollIndex * itemHeight;
-                              }
-                            }}
+                            onMouseEnter={() => { }} // dummy to avoid build optimization if any
+                            onFocus={() => { }}
+                            {...({ "data-picker": "hour" } as any)}
                           >
                             <div className="h-11" />
                             {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h, i) => (
@@ -400,31 +425,48 @@ export default function DateTimePicker({
                             <div className="h-11" />
                           </div>
                         </div>
-                        <span className="text-xs text-gray-500 mt-1">시</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const current = parseInt(hours);
+                            const prev = current === 1 ? 12 : current - 1;
+                            setHours(prev.toString().padStart(2, "0"));
+                            if (hourPickerRef.current) hourPickerRef.current.scrollTop = (prev === 12 ? 0 : prev) * 40;
+                          }}
+                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
+                        >
+                          <ChevronDown size={20} />
+                        </button>
                       </div>
 
-                      <span className="text-xl font-bold text-gray-400 mb-5">:</span>
+                      <span className="text-xl font-bold text-gray-300 mb-6">:</span>
 
                       {/* Minutes Picker */}
-                      <div className="flex flex-col items-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const current = parseInt(minutes);
+                            const next = (current + 1) % 60;
+                            setMinutes(next.toString().padStart(2, "0"));
+                            if (minutePickerRef.current) minutePickerRef.current.scrollTop = next * 40;
+                          }}
+                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
+                        >
+                          <ChevronUp size={20} />
+                        </button>
                         <div className="relative w-20 h-32 overflow-hidden">
                           {/* Selection indicator */}
                           <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
 
                           <div
+                            ref={minutePickerRef}
                             className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
                             onScroll={(e) => {
                               const scrollTop = e.currentTarget.scrollTop;
                               const itemHeight = 40;
                               const index = Math.round(scrollTop / itemHeight);
                               setMinutes(index.toString().padStart(2, "0"));
-                            }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                el.scrollTop = parseInt(minutes) * itemHeight;
-                              }
                             }}
                           >
                             <div className="h-11" />
@@ -443,7 +485,18 @@ export default function DateTimePicker({
                             <div className="h-11" />
                           </div>
                         </div>
-                        <span className="text-xs text-gray-500 mt-1">분</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const current = parseInt(minutes);
+                            const prev = (current - 1 + 60) % 60;
+                            setMinutes(prev.toString().padStart(2, "0"));
+                            if (minutePickerRef.current) minutePickerRef.current.scrollTop = prev * 40;
+                          }}
+                          className="p-1 hover:bg-gray-100 rounded-full text-gray-400 hover:text-[#54738C] transition-colors"
+                        >
+                          <ChevronDown size={20} />
+                        </button>
                       </div>
                     </div>
                   </div>
