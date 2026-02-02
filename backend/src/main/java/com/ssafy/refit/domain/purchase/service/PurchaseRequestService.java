@@ -76,7 +76,9 @@ public class PurchaseRequestService {
                                 });
 
                 // 거래 진행 중 여부 확인
-                validateNoActiveTrade(clothesId);
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 보낼 수 없습니다.");
+                }
 
                 // 해당 의류가 이미 경매 진행 중인지 확인
                 salesInfoRepository.findByClothes_ClothesId(clothesId)
@@ -166,7 +168,9 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
-                validateNoActiveTrade(clothes.getClothesId());
+                if(validateNoActiveTrade(clothes.getClothesId())) {
+                        throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 수락할 수 없습니다.");
+                }
 
                 // 경매 시작
                 SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothes.getClothesId())
@@ -231,7 +235,9 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
-                validateNoActiveTrade(clothes.getClothesId());
+                if(validateNoActiveTrade(clothes.getClothesId())) {
+                        throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 수락할 수 없습니다.");
+                }
 
                 // Trade 생성 (즉시 거래)
                 Trade trade = Trade.builder()
@@ -281,9 +287,7 @@ public class PurchaseRequestService {
                 log.info("구매 요청 삭제: requestId={}, userId={}, role={}", requestId, userId, role);
         }
 
-        private void validateNoActiveTrade(Integer clothesId) {
-                if (tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING)) {
-                        throw new IllegalArgumentException("거래가 진행 중인 상품은 새로운 요청이나 거래를 진행할 수 없습니다.");
-                }
+        private boolean validateNoActiveTrade(Integer clothesId) {
+                return tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING);
         }
 }

@@ -547,6 +547,10 @@ public class ClothesService {
                         throw new ForbiddenException("해당 옷을 삭제할 권한이 없습니다.");
                 }
 
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 삭제할 수 없습니다.");
+                }
+
                 clothesRepository.deleteById(clothesId);
         }
 
@@ -578,7 +582,9 @@ public class ClothesService {
                         throw new ForbiddenException("권한이 없습니다.");
                 }
 
-                validateNoActiveTrade(clothesId);
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 수정할 수 없습니다.");
+                }
 
                 // Upsert 로직: 있으면 수정, 없으면 생성
                 SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
@@ -609,10 +615,8 @@ public class ClothesService {
                                 .build());
         }
 
-        private void validateNoActiveTrade(Integer clothesId) {
-                if (tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING)) {
-                        throw new IllegalArgumentException("거래가 진행 중인 상품은 판매 정보를 수정하거나 새로 등록할 수 없습니다.");
-                }
+        private boolean validateNoActiveTrade(Integer clothesId) {
+                return tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING);
         }
 
         @Transactional
@@ -683,7 +687,9 @@ public class ClothesService {
                         throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
                 }
 
-                validateNoActiveTrade(clothesId);
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 생성할 수 없습니다.");
+                }
 
                 // 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
                 if (salesInfoRepository.findByClothes_ClothesId(clothesId).isPresent()) {
