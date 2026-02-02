@@ -308,7 +308,7 @@ deploy:
   tags:
     - ci
   script:
-    - echo "Deploying to Production Server (Blue/Green)..."
+    - echo "Deploying to Production Server (Blue/Green)...."
     - cd infra
     # 무중단 배포 스크립트 실행
     - chmod +x deploy.sh
