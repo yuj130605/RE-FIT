@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PurchaseRequestAcceptDto {
+public class PurchaseOfferAcceptRequest {
 
     /**
      * 경매 종료 시각

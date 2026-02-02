@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class PurchaseRequestCreateDto {
+public class PurchaseOfferCreateRequest {
 
     /**
      * 제안 가격
