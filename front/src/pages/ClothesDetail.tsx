@@ -555,9 +555,6 @@ export default function ClothesDetail() {
         </div>
 
         <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
-          <div className="text-gray-500">카테고리</div>
-          <div className="text-gray-900 text-right">{product.majorCategory}</div>
-
           <div className="text-gray-500">사이즈</div>
           <div className="text-gray-900 text-right">{product.size || '정보 없음'}</div>
 
