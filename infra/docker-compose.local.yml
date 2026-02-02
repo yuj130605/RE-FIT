@@ -48,7 +48,6 @@ services:
         BUILDKIT_INLINE_CACHE: 1
     env_file:
       - ./env/.env.local
-      - backend
     environment:
         - TZ=Asia/Seoul
         - JAVA_TOOL_OPTIONS=-Duser.timezone=Asia/Seoul
