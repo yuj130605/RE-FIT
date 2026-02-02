@@ -37,4 +37,9 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
      * @return 구매 요청 페이지
      */
     Page<PurchaseRequest> findByClothes_ClothesId(Integer clothesId, Pageable pageable);
+
+    /**
+     * 특정 소유자의 의류에 대한 모든 구매 요청을 조회합니다.
+     */
+    Page<PurchaseRequest> findByClothes_Owner_UserId(Integer userId, Pageable pageable);
 }
