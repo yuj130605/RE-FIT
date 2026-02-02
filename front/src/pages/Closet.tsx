@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Plus, RefreshCcw, ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi } from "@/api/clothes";
 import { getCategoriesApi } from "@/api/metadata";
+import { getUserProfileApi } from "@/api/user";
 import type { MyClothes } from "@/types/clothes";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
@@ -12,6 +13,16 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 
 export default function Closet() {
   const navigate = useNavigate();
+  const { userId: paramUserId } = useParams<{ userId: string }>();
+  
+  // Redux
+  const authUserId = useSelector((state: RootState) => state.auth.userId);
+
+  // Determine target user ID (param takes precedence, then auth user)
+  const targetUserId = paramUserId ? Number(paramUserId) : authUserId;
+  const isMine = !paramUserId || (authUserId !== null && Number(paramUserId) === authUserId);
+
+  const [closetOwnerNickname, setClosetOwnerNickname] = useState("");
   const [products, setProducts] = useState<MyClothes.Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterCategory, setFilterCategory] = useState<string>("전체");
@@ -33,9 +44,6 @@ export default function Closet() {
       });
     }
   };
-
-  // Redux
-  const userId = useSelector((state: RootState) => state.auth.userId);
 
   // Categories & Pagination
   const [allCategories, setAllCategories] = useState<any[]>([]);
@@ -71,14 +79,25 @@ export default function Closet() {
   }, []);
 
   useEffect(() => {
-    if (userId && allCategories.length > 0) {
+    if (targetUserId) {
+      // If viewing someone else, get their nickname for the header
+      if (!isMine) {
+        getUserProfileApi(targetUserId).then(res => {
+          setClosetOwnerNickname(res.nickname);
+        }).catch(err => console.error(err));
+      }
+    }
+  }, [targetUserId, isMine]);
+
+  useEffect(() => {
+    if (targetUserId && allCategories.length > 0) {
       fetchMyClothes();
     }
-  }, [filterCategory, userId, allCategories]);
+  }, [filterCategory, targetUserId, allCategories]);
 
   // Initial fetch or tab switch
   const fetchMyClothes = async () => {
-    if (!userId || allCategories.length === 0) return;
+    if (!targetUserId || allCategories.length === 0) return;
 
     setIsLoading(true);
     try {
@@ -87,7 +106,7 @@ export default function Closet() {
           const ids = [cat.id];
           if (cat.children) cat.children.forEach((child: any) => ids.push(child.id));
           
-          const res = await getMyClothesApi(userId, { category: ids, page: 0, size: 20 });
+          const res = await getMyClothesApi(targetUserId, { category: ids, page: 0, size: 20 });
           const items = res.items || [];
           
           setCategoryHasMore(prev => ({ ...prev, [cat.name]: items.length === 20 }));
@@ -102,7 +121,7 @@ export default function Closet() {
         if (target) {
           const ids = [target.id];
           if (target.children) target.children.forEach((child: any) => ids.push(child.id));
-          const res = await getMyClothesApi(userId, { category: ids, page: 0, size: 200 });
+          const res = await getMyClothesApi(targetUserId, { category: ids, page: 0, size: 200 });
           setProducts(res.items || []);
         }
       }
@@ -116,7 +135,7 @@ export default function Closet() {
 
   // Lazy Load more for a specific category in "All" view
   const loadMoreForCategory = async (categoryName: string) => {
-    if (!userId || isFetchingMore[categoryName] || !categoryHasMore[categoryName]) return;
+    if (!targetUserId || isFetchingMore[categoryName] || !categoryHasMore[categoryName]) return;
 
     const targetCategory = allCategories.find(c => c.name === categoryName);
     if (!targetCategory) return;
@@ -127,7 +146,7 @@ export default function Closet() {
       const ids = [targetCategory.id];
       if (targetCategory.children) targetCategory.children.forEach((child: any) => ids.push(child.id));
 
-      const res = await getMyClothesApi(userId, { 
+      const res = await getMyClothesApi(targetUserId, { 
         category: ids, 
         page: nextPage, 
         size: 20 
@@ -262,7 +281,7 @@ export default function Closet() {
         </div>
       </div>
 
-      <Header title="RE:FIT" showLogo={true} />
+      <Header title={!isMine && closetOwnerNickname ? `${closetOwnerNickname}님의 옷장` : "RE:FIT"} showLogo={isMine} />
 
       <div className="pt-[60px]">
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
@@ -288,12 +307,14 @@ export default function Closet() {
               </button>
             ))}
           </div>
-          <button
-            onClick={() => navigate("/add-clothes")}
-            className="flex-shrink-0 h-10 px-4 bg-[#54738C] rounded-lg flex items-center justify-center gap-2 text-white hover:bg-[#54738C]/90 transition-colors"
-          >
-            <Plus size={20} />
-          </button>
+          {isMine && (
+            <button
+              onClick={() => navigate("/add-clothes")}
+              className="flex-shrink-0 h-10 px-4 bg-[#54738C] rounded-lg flex items-center justify-center gap-2 text-white hover:bg-[#54738C]/90 transition-colors"
+            >
+              <Plus size={20} />
+            </button>
+          )}
         </div>
 
         <div className="px-4 py-4">
@@ -303,8 +324,10 @@ export default function Closet() {
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <p className="text-gray-500 text-sm mb-4">등록된 옷이 없습니다</p>
-              <button onClick={() => navigate("/add-clothes")} className="px-6 py-3 bg-[#54738C] text-white rounded-lg text-sm">등록하기</button>
+              <p className="text-gray-500 text-sm mb-4">{isMine ? "등록된 옷이 없습니다" : "공개된 옷이 없습니다"}</p>
+              {isMine && (
+                <button onClick={() => navigate("/add-clothes")} className="px-6 py-3 bg-[#54738C] text-white rounded-lg text-sm">등록하기</button>
+              )}
             </div>
           ) : (
             <div className="space-y-8">
@@ -388,7 +411,7 @@ export default function Closet() {
 
         <FloatingChatButton />
 
-        <BottomNav currentPage="closet" />
+        <BottomNav currentPage={isMine ? "closet" : undefined} />
       </div>
     </div>
   );

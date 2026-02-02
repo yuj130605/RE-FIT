@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ChevronLeft, ChevronDown, X, Bell, Edit, Trash2, Eye, EyeOff, Heart } from "lucide-react";
+import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
@@ -61,6 +61,7 @@ export default function ClothesDetail() {
   const [product, setProduct] = useState<ClothesDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [ownerNickname, setOwnerNickname] = useState<string>("");
+  const [ownerAvatar, setOwnerAvatar] = useState<string | undefined>(undefined);
 
   // UI States
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -120,6 +121,7 @@ export default function ClothesDetail() {
           try {
             const ownerProfile = await getUserProfileApi(data.ownerId);
             setOwnerNickname(ownerProfile.nickname ?? "");
+            setOwnerAvatar(ownerProfile.avatarUrl);
           } catch (error) {
             console.error("Failed to load owner profile", error);
             setOwnerNickname("");
@@ -510,7 +512,34 @@ export default function ClothesDetail() {
       </div>
 
       {/* Main content */}
+
       <div className="px-5 py-5">
+        
+        {/* Owner Info - Moved to Top */}
+        <div 
+          className="flex items-center justify-between mb-4 pb-4 border-b border-gray-100 cursor-pointer"
+          onClick={() => product.ownerId && navigate(`/closet/${product.ownerId}`)}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden flex-shrink-0 border border-gray-100">
+              {ownerAvatar ? (
+                <img src={ownerAvatar} alt={ownerNickname} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-400">
+                  <span className="text-xl font-bold">{ownerNickname.slice(0, 1)}</span>
+                </div>
+              )}
+            </div>
+            <div>
+              <div className="text-gray-900 font-bold text-lg">{ownerNickname || "알 수 없음"}</div>
+              <div className="text-xs text-gray-500 flex items-center gap-1">
+                <span>옷장 구경하기</span>
+                <ChevronRight className="w-3 h-3" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="mb-3">
           <div className="text-sm text-gray-500">{product.majorCategory} · {product.subCategory}</div>
           <div className="flex items-start justify-between mt-2">
@@ -563,10 +592,7 @@ export default function ClothesDetail() {
             {product.styles && product.styles.length > 0 ? product.styles.join(", ") : "정보 없음"}
           </div>
 
-          <div className="text-gray-500">옷 주인</div>
-          <div className="text-gray-900 text-right">
-            {ownerNickname || "정보 없음"}
-          </div>
+
 
           {isOwner && (
             <>
@@ -731,6 +757,6 @@ export default function ClothesDetail() {
           </div>
         )
       }
-    </div >
+    </div>
   );
 }
