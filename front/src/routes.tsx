@@ -10,7 +10,7 @@ import MarketplaceListing from "@/pages/MarketplaceListing";
 import ClothesDetail from "@/pages/ClothesDetail";
 import LookDetail from "@/pages/LookDetail";
 import VirtualFitting from "@/pages/VirtualFitting";
-import Fitting from "@/pages/Fitting";
+
 import MyPage from "@/pages/MyPage";
 import Chat from "@/pages/Chat";
 import ChatRoom from "@/pages/ChatRoom";
@@ -86,10 +86,7 @@ export const router = createBrowserRouter([
         path: "/virtual-fitting",
         element: <VirtualFitting />,
     },
-    {
-        path: "/fitting",
-        element: <Fitting />,
-    },
+
     {
         path: "/my-page",
         element: <MyPage />,
