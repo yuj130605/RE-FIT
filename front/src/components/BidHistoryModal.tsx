@@ -58,7 +58,7 @@ export default function BidHistoryModal({
         {/* 입찰 목록 */}
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-gray-700 mb-3">
-            입찰자 목록 ({bids.length})
+            입찰 내역 ({bids.length})
           </h3>
           {bids.length > 0 ? (
             bids.map((bid, index) => (
