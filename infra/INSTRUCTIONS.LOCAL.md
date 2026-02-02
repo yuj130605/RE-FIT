@@ -32,12 +32,12 @@ cd infra
 
 # 서버 개별 실행 (backend_alone의 자리에 각 서비스명 입력)
 ```bash
-docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit up -d backend_alone
+docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit up -d backend
 ```
 
 # 서버 개별 빌드 포함 실행 (backend_alone의 자리에 각 서비스명 입력)
 ```bash
-docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit up --build -d backend_alone
+docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit up --build -d backend
 ```
 
 ####  Backend 로그 확인 (디버그용)

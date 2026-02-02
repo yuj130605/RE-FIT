@@ -40,14 +40,12 @@ services:
   # Backend: Spring Boot
   # ============================================================
   backend:
-    image: refit-backend-dev:latest # 공유 이미지
     build:
       context: ../backend
       dockerfile: Dockerfile
       target: development # development stage 사용
       args:
         BUILDKIT_INLINE_CACHE: 1
-    container_name: refit-backend
     env_file:
       - ./env/.env.local
     ports:
@@ -68,29 +66,7 @@ services:
       redis:
         condition: service_started
     restart: no # 개발 환경: 수동 재시작 제어 (DevTools 사용 시)
-    profiles:
-      - full # 전체 스택 실행 시에만 시작
 
-  backend_alone:
-    image: refit-backend-dev:latest # backend와 동일한 이미지 재사용
-    container_name: refit-backend # 동일한 컨테이너명으로 충돌 방지
-    env_file:
-      - ./env/.env.local
-    ports:
-      - "${BACKEND_HOST_PORT:-8081}:${BACKEND_SERVER_PORT:-8081}"
-      - "35729:35729" # LiveReload 포트
-    volumes:
-      # 소스 코드 동기화 (Volume Mount)
-      - ../backend/src:/app/src
-      - ../backend/build.gradle:/app/build.gradle:ro
-      - ../backend/settings.gradle:/app/settings.gradle:ro
-      # Gradle 캐시 (빌드 속도 향상)
-      - gradle-cache:/home/gradle/.gradle
-      # 빌드 결과물 캐싱 (컨테이너 내부에만 유지)
-      - backend-build:/app/build
-    restart: no # 개발 환경: 수동 재시작 제어 (DevTools 사용 시)
-    profiles:
-      - backend-only # backend만 실행 시에만 시작
   # ============================================================
   # AI Service: FastAPI
   # ============================================================
@@ -105,9 +81,8 @@ services:
       - ./env/.env.local
     volumes:
       - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
-      # - chroma_data:/app/chromadb_bgrm
-      - ../ai/chromadb_bgrm:/app/chromadb_bgrm # 임시[../ai/chromadb_bgrm](삭제해야해요): 로컬 테스트용
-      - ai_cache:/app/.cache # 모델 캐시 볼륨
+      - chroma_data:/app/chromadb_bgrm
+      - ..ai/ai_cache:/app/.cache # 모델 캐시 볼륨
       - ../ai/data:/app/data
     ports:
       - "${AI_HOST_PORT:-8082}:${AI_SERVER_PORT:-8082}"
@@ -149,6 +124,5 @@ volumes:
   mysql_data:
   gradle-cache:
   backend-build:
+  #chroma_data:
   ai_cache:
-    # 임시 ai_cache(삭제해야해요): 로컬 테스트용
-    # chroma_data:
