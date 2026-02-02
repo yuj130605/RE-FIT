@@ -1,3 +1,5 @@
+export type PurchaseOfferResponse = PurchaseRequestDto;
+
 export interface PurchaseRequestDto {
   requestId: number;
   offererId: number;

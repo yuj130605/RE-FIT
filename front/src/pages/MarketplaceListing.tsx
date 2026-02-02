@@ -3,7 +3,9 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Plus, X, GripVertical, Filter, Pin, Check, RotateCcw, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
+import { HTML5Backend, getEmptyImage } from 'react-dnd-html5-backend';
+import { TouchBackend } from 'react-dnd-touch-backend';
+import { CustomDragLayer } from '@/components/MarketplaceDragLayer';
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
@@ -110,11 +112,15 @@ function DraggableCategory({
 
   const [{ isDragging }, drag, preview] = useDrag({
     type: DRAG_TYPE,
-    item: { index },
+    item: { index, id: category.id, name: category.name },
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
   });
+
+  useEffect(() => {
+    preview(getEmptyImage(), { captureDraggingState: true });
+  }, []);
 
   const [, drop] = useDrop({
     accept: DRAG_TYPE,
@@ -169,22 +175,38 @@ function DraggableCategory({
 
   return (
     <div ref={ref} className="relative group mb-6" style={{ opacity: isDragging ? 0.5 : 1 }}>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3 px-4">
-        <div className="flex items-center gap-1">
-          <div ref={(node) => { drag(node); }} className="cursor-grab active:cursor-grabbing touch-none">
-            <GripVertical size={18} className="text-gray-400" />
+      {/* Header - Drag Handle Extended */}
+      <div
+        ref={(node) => { drag(node); }}
+        className="flex items-center justify-between mb-3 px-4 py-2 rounded-lg cursor-grab active:cursor-grabbing touch-none select-none hover:bg-gray-50 transition-colors"
+        style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-1 pointer-events-none">
+          <div className="text-gray-400">
+            <GripVertical size={18} />
           </div>
           <h3 className="text-[15px] font-semibold text-[#11181c]">{category.name}</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`transition-colors ${showFilters ? 'text-[#54738C]' : 'text-gray-400 hover:text-[#54738C]'}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowFilters(!showFilters);
+            }}
+            className={`transition-colors p-1 rounded-full hover:bg-gray-200 ${showFilters ? 'text-[#54738C]' : 'text-gray-400 hover:text-[#54738C]'}`}
           >
             <Filter size={18} />
           </button>
-          <button onClick={() => removeCategory(category.id)} className="text-gray-400 hover:text-red-500 transition-colors">
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              removeCategory(category.id);
+            }}
+            className="text-gray-400 hover:text-red-500 transition-colors p-1 rounded-full hover:bg-gray-200"
+          >
             <X size={18} />
           </button>
         </div>
@@ -283,10 +305,10 @@ function MarketplaceListingContent() {
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
-  // 로컬 스토리지에서 상태 불러오기
+  // 세션 스토리지에서 상태 불러오기 (브라우저 종료 시 초기화됨)
   const loadFromStorage = (): Category[] | null => {
     try {
-      const stored = localStorage.getItem('marketplace_categories');
+      const stored = sessionStorage.getItem('marketplace_categories');
       if (!stored) return null;
 
       const parsed = JSON.parse(stored);
@@ -324,14 +346,22 @@ function MarketplaceListingContent() {
   }, [styleParam]);
 
 
-  // 카테고리 상태 변경 시 로컬 스토리지 저장
+  // 카테고리 상태 변경 시 세션 스토리지 저장
   useEffect(() => {
     const toStore = categories.map(cat => ({
       ...cat,
       pinnedProductIds: cat.pinnedProductIds ? Array.from(cat.pinnedProductIds) : undefined
     }));
-    localStorage.setItem('marketplace_categories', JSON.stringify(toStore));
+    sessionStorage.setItem('marketplace_categories', JSON.stringify(toStore));
   }, [categories]);
+
+  // 로그아웃 시 (userId가 없어지면) 스토리지 초기화
+  useEffect(() => {
+    if (!userId) {
+      sessionStorage.removeItem('marketplace_categories');
+      // 필요하다면 여기서 카테고리 상태를 초기화할 수도 있음 (하지만 보통 리다이렉트됨)
+    }
+  }, [userId]);
 
   const moveCategory = useCallback((dragIndex: number, hoverIndex: number) => {
     setCategories((prevCategories) => {
@@ -368,8 +398,8 @@ function MarketplaceListingContent() {
           setApiCategories(res);
         }
 
-        // 로컬 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
-        if (!localStorage.getItem('marketplace_categories')) {
+        // 세션 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
+        if (!sessionStorage.getItem('marketplace_categories')) {
           const initialFromApi = (res ?? []).slice(0, 3).map((c) => ({
             id: `cat_api_${c.id}`,
             name: c.name,
@@ -396,7 +426,6 @@ function MarketplaceListingContent() {
 
   // Fetch Logic
   const fetchCategoryItems = async (category: Category, pageToFetch: number): Promise<{ items: any[], hasMore: boolean }> => {
-    // Fallback Map Removed - rely on API
     // 안전한 매칭 (Major Category)
     // apiCategories가 null일 수 있으므로 ?. 사용
     const apiCat = apiCategories?.find(c => c.name === category.name);
@@ -405,7 +434,14 @@ function MarketplaceListingContent() {
 
     // 만약 매칭되는 카테고리 ID를 못 찾았다면 (API 데이터 문제 or 이름 불일치) -> 비정상, fetch 중단하거나 전체조회?
     // 여기서는 안전하게 빈 배열 반환하여 엉뚱한 데이터 노출 방지
+    // FIXED: apiCategories가 아직 로드되지 않았을 때 hasMore를 false로 설정하면 영원히 로딩되지 않음.
+    // 따라서 apiCategories가 없으면 (로딩 중이면) items=[], hasMore=true로 유지하거나, 아예 호출되지 않아야 함.
+    // 여기서는 hasMore=true를 유지하여 재시도 기회를 줌.
     if (majorCategoryId === undefined && !category.filters.myClosetOnly) {
+      if (!apiCategories || apiCategories.length === 0) {
+        // 아직 API 카테고리가 로드되지 않음 -> 나중에 다시 시도해야 하므로 hasMore = true 유지
+        return { items: [], hasMore: true };
+      }
       return { items: [], hasMore: false };
     }
 
@@ -835,15 +871,11 @@ function MarketplaceListingContent() {
           scrollbar-width: none;
         }
         @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
         }
         .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
+          animation: slide-up 0.3s ease-out forwards;
         }
       `}</style>
     </div>
@@ -851,9 +883,19 @@ function MarketplaceListingContent() {
 }
 
 export default function MarketplaceListing() {
+  // 모바일/데스크톱 모두 TouchBackend(enableMouseEvents: true)를 사용하여 동작 통일
+  // TouchBackend는 touch-action: none 설정과 함께 모바일에서 안정적으로 동작하며,
+  // enableMouseEvents: true 옵션으로 데스크톱 마우스 드래그도 지원합니다.
+  const backend = TouchBackend;
+  const options = {
+    enableMouseEvents: true,
+    delayTouchStart: 200, // 모바일 롱프레스 (200ms) 후 드래그 시작 (스크롤 충돌 방지)
+  };
+
   return (
-    <DndProvider backend={HTML5Backend}>
+    <DndProvider backend={backend} options={options}>
       <MarketplaceListingContent />
+      <CustomDragLayer />
     </DndProvider>
   );
 }

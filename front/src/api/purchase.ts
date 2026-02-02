@@ -7,7 +7,7 @@ import type {
 } from "@/types/purchase";
 
 /**
- * 구매 요청 생성
+ * 구매 요청 생성()
  * POST /api/purchase-requests/{clothesId}
  */
 export const createPurchaseRequestApi = async (
