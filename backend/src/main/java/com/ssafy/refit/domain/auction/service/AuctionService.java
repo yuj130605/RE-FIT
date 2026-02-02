@@ -93,13 +93,24 @@ public class AuctionService {
      */
     private void placeBidWithLock(Integer clothesId, Integer userId, BidRequestDto dto) {
         // Redis 캐시로 빠른 검증 (Fail-Fast 전략)
-        // 명백히 잘못된 입찰(현재가보다 낮음)을 DB 조회 전에 즉시 거부
         AuctionCacheDto cachedInfo = auctionCacheService.getCachedAuctionInfo(clothesId);
+
+        // 최소 입찰 단위 (100원) 검증
+        if (dto.getBidPrice() % 100 != 0) {
+            throw new IllegalArgumentException("입찰 금액은 100원 단위여야 합니다.");
+        }
 
         // 캐시된 정보가 있으면 캐시로 먼저 검증
         if (cachedInfo != null) {
-            if (dto.getBidPrice() <= cachedInfo.getCurrentBid()) {
-                throw new IllegalArgumentException("현재 입찰가보다 높은 가격을 제시해야 합니다.");
+            // 본인 상위 입찰 금지 (Redis 캐시 활용)
+            Integer topBidderId = auctionCacheService.getTopBidder(clothesId);
+            if (topBidderId != null && topBidderId.equals(userId)) {
+                throw new IllegalArgumentException("이미 최고 입찰자입니다.");
+            }
+
+            // 최소 입찰 증가액 (현재가 + 100원 이상) 검증
+            if (dto.getBidPrice() < cachedInfo.getCurrentBid() + 100) {
+                throw new IllegalArgumentException("현재 입찰가보다 최소 100원 이상 높은 가격을 제시해야 합니다.");
             }
 
             if (cachedInfo.getAuctionEndAt() != null && cachedInfo.getAuctionEndAt().isBefore(LocalDateTime.now())) {
@@ -119,10 +130,19 @@ public class AuctionService {
             throw new IllegalArgumentException("경매가 종료되었습니다.");
         }
 
+        // DB 기준 본인 상위 입찰 금지 (Redis 미스 시 안전장치)
+        // 가장 최근 입찰 내역 조회
+        Bid latestBid = bidsRepository.findTopBySalesInfoOrderByBidPriceDescBidIdAsc(salesInfo).orElse(null);
+        if (latestBid != null && latestBid.getBidder().getUserId().equals(userId)) {
+             throw new IllegalArgumentException("이미 최고 입찰자입니다.");
+        }
+
         // DB의 현재 입찰가와 비교 (최종 검증)
         int current = salesInfo.getCurrentBid() != null ? salesInfo.getCurrentBid() : 0;
-        if (dto.getBidPrice() <= current) {
-            throw new IllegalArgumentException("현재 입찰가보다 높은 가격을 제시해야 합니다.");
+        
+        // 4. 최소 입찰 증가액 최종 검증
+        if (dto.getBidPrice() < current + 100) {
+            throw new IllegalArgumentException("현재 입찰가보다 최소 100원 이상 높은 가격을 제시해야 합니다.");
         }
 
         User bidder = userRepository.findById(userId)
