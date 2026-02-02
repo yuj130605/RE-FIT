@@ -5,6 +5,7 @@ import { X, RotateCcw, Sparkles, ExternalLink } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getClothesDetailApi, searchPublicClothesApi } from "@/api/clothes";
+import { simulateFittingApi } from "@/api/fitting";
 import { getUserProfileApi } from "@/api/user";
 import type { RootState } from "@/store";
 
@@ -156,28 +157,35 @@ export default function VirtualFitting() {
 
   const handleSimulate = async () => {
     // Only simulate if at least one item is selected
-    const hasItem = Object.values(selectedClothes).some(v => v !== null);
-    if (!hasItem) {
+    const clothesIds = Object.values(selectedClothes)
+      .filter((item): item is FittingProduct => item !== null)
+      .map(item => item.id);
+
+    const token = localStorage.getItem("accessToken");
+    if (!token) {
+      alert("로그인이 필요합니다.");
+      navigate("/login");
+      return;
+    }
+
+    if (clothesIds.length === 0) {
       alert("최소 한 개의 아이템을 선택해주세요.");
       return;
     }
 
     setIsSimulating(true);
     try {
-      // Construct payload logic (simplified for now as backend spec might vary)
-      // Adjust payload keys to match backend expectations if needed.
-      // Assuming backend works with ID list or specific keys.
-      // For now using the existing simulateFittingApi if compatible, else stub.
-      // Looking at previous code, simulateFittingApi took ... FormData? Or JSON?
-      // Let's assume standard behavior or wait for User feedback.
-      // For visual, just timeout:
-      setTimeout(() => {
-        setIsSimulating(false);
-        alert("가상 피팅 완료! (시뮬레이션)");
-      }, 2000);
+      const res = await simulateFittingApi({ clothesIds });
+      if (res.resultImageUrl) {
+        setFittingResultUrl(res.resultImageUrl);
+      } else {
+        alert("피팅 결과 이미지가 반환되지 않았습니다.");
+      }
     } catch (e) {
+      console.error("Simulation failed", e);
+      alert("피팅 시뮬레이션에 실패했습니다.");
+    } finally {
       setIsSimulating(false);
-      alert("피팅 실패");
     }
   };
 
