@@ -253,6 +253,7 @@ export default function ClothesDetail() {
     }
   };
 
+
   const handleAcceptOffer = (requestId: number, price: number) => {
     setSelectedOfferId(requestId);
     setSelectedOfferPrice(price);
