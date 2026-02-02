@@ -13,6 +13,7 @@ import { getCategoriesApi, getStylesApi } from "@/api/metadata";
 import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
 import type { ClothesDetailResponse } from "@/types/clothes";
 import DatePicker from "@/components/DatePicker";
+import { Button } from "@/components/button";
 
 // Fallback category data (copied from AddClothes for UI when API categories unavailable)
 const initialCategoryData = {
@@ -219,21 +220,12 @@ export default function EditClothes() {
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto pb-20">
       {/* Header */}
-      <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
+        <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
         <button onClick={() => navigate(`/product/${clothesId}`)} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <X className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="text-base font-semibold text-gray-900">상품 수정</h1>
-        <button
-          onClick={handleSubmit}
-          disabled={isSubmitting || !imagePreview || !majorCategory}
-          className={`px-3 py-1.5 rounded-lg text-sm font-medium ${isSubmitting || !imagePreview || !majorCategory
-            ? "bg-gray-200 text-gray-400"
-            : "bg-[#54738C] text-white hover:bg-[#54738C]/90"
-            }`}
-        >
-          {isSubmitting ? "저장 중..." : "저장"}
-        </button>
+        <div style={{ width: 40 }} />
       </div>
 
       <div className="px-4 py-4 space-y-4">
@@ -436,21 +428,22 @@ export default function EditClothes() {
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
         </div>
 
-        {/* Delete Button */}
-        <button
-          onClick={handleDelete}
-          disabled={isDeleting}
-          className="w-full py-2.5 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
-        >
-          <Trash2 className="w-4 h-4" />
-          {isDeleting ? "삭제 중..." : "상품 삭제"}
-        </button>
+        {/* Delete Button removed per request */}
+      </div>
+
+      {/* Bottom save bar */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4 max-w-md mx-auto z-40">
+        <div className="max-w-md mx-auto">
+          <Button size="full" variant={isSubmitting || !imagePreview || !majorCategory ? "outline" : "primary"} onClick={handleSubmit} disabled={isSubmitting || !imagePreview || !majorCategory}>
+            {isSubmitting ? "저장 중..." : "저장"}
+          </Button>
+        </div>
       </div>
 
       {/* Floating Chat Button */}
       <button
         onClick={() => navigate("/chat")}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
+        className="fixed bottom-20 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </button>
