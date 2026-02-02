@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
 import { ChevronLeft, Send, MoreVertical } from "lucide-react";
 import { enterChatRoomApi, getChatMessagesApi, leaveChatRoomApi } from "@/api/chat";
+import { getMyClothesApi } from "@/api/clothes";
 import type { ChatRoomResponse, ChatMessageResponse } from "@/types/chat";
+import type { MyClothes } from "@/types/clothes";
 import { useSelector } from "react-redux";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
@@ -23,8 +25,17 @@ export default function ChatRoom() {
   const stompRef = useRef<Client | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
+
   const [otherUserName, setOtherUserName] = useState("채팅 상대");
+  const [otherUserId, setOtherUserId] = useState<number | null>(null);
   const [showMenu, setShowMenu] = useState(false);
+
+  // Item Mention State
+  const [mentionItems, setMentionItems] = useState<MyClothes.Item[]>([]);
+  const [filteredItems, setFilteredItems] = useState<MyClothes.Item[]>([]);
+  const [showItemSelector, setShowItemSelector] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+
   const menuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -57,6 +68,10 @@ export default function ChatRoom() {
         if (response.otherUser?.userId === currentUserId) {
           const otherFromMessages = response.messages.find(m => m.senderId !== currentUserId);
           if (otherFromMessages && otherFromMessages.senderNickname) otherName = otherFromMessages.senderNickname;
+          // Note: In this case getting otherUserId is tricky if not explicitly separate.
+          // Assuming enterChatRoomApi correctly returns the *other* user in otherUser field usually.
+        } else {
+          setOtherUserId(response.otherUser.userId);
         }
         setOtherUserName(otherName);
       } catch (error) {
@@ -150,6 +165,28 @@ export default function ChatRoom() {
   }, [roomId, currentUserId]);
 
   useEffect(() => {
+    if (otherUserId) {
+      // Fetch other user's clothes for mention capability
+      getMyClothesApi(otherUserId, { page: 0, size: 50 })
+        .then(res => {
+          setMentionItems(res.items);
+          setFilteredItems(res.items);
+        })
+        .catch(err => console.error("Failed to fetch other user's clothes", err));
+    }
+  }, [otherUserId]);
+
+  useEffect(() => {
+    if (mentionQuery) {
+      const lower = mentionQuery.toLowerCase();
+      setFilteredItems(mentionItems.filter(item => item?.productName?.toLowerCase().includes(lower)));
+    } else {
+      setFilteredItems(mentionItems);
+    }
+  }, [mentionQuery, mentionItems]);
+
+  useEffect(() => {
+    // ... start of existing useEffect for scroll logic
     if (messages.length === 0) return;
 
     if (isInitialLoad.current) {
@@ -286,6 +323,37 @@ export default function ChatRoom() {
     setShowMenu(false);
   };
 
+  const renderMessageContent = (content: string) => {
+    const regex = /\[@(.*?)\]\(item:(\d+)\)/g;
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(content)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(content.substring(lastIndex, match.index));
+      }
+      const name = match[1];
+      const itemId = match[2];
+      parts.push(
+        <span
+          key={match.index}
+          onClick={() => navigate(`/product/${itemId}`)}
+          className="text-blue-500 hover:underline cursor-pointer font-medium"
+        >
+          @{name}
+        </span>
+      );
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < content.length) {
+      parts.push(content.substring(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : content;
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 max-w-md mx-auto flex items-center justify-center">
@@ -376,7 +444,7 @@ export default function ChatRoom() {
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
                   <p className="text-sm whitespace-pre-wrap break-words">
-                    {msg.content}
+                    {renderMessageContent(msg.content)}
                   </p>
                   <div className="flex items-center justify-end gap-1 mt-1">
                     <span
@@ -402,9 +470,52 @@ export default function ChatRoom() {
         <div className="flex items-end gap-2">
 
           <div className="flex-1 relative">
+            {showItemSelector && filteredItems.length > 0 && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200 max-h-48 overflow-y-auto z-50">
+                <div className="p-2 text-xs text-gray-500 border-b border-gray-100">
+                  {otherUserName}님의 아이템 선택
+                </div>
+                {filteredItems.map(item => (
+                  <button
+                    key={item.clothesId}
+                    onClick={() => {
+                      const lastAt = newMessage.lastIndexOf('@');
+                      const prefix = newMessage.slice(0, lastAt);
+                      setNewMessage(`${prefix}[@${item.productName}](item:${item.clothesId}) `);
+                      setShowItemSelector(false);
+                      setMentionQuery("");
+                    }}
+                    className="w-full flex items-center gap-3 p-2 hover:bg-gray-50 transition-colors text-left"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
+                      <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
+                    </div>
+                    <span className="text-sm text-gray-900 truncate">{item.productName}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <textarea
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setNewMessage(val);
+
+                const lastAt = val.lastIndexOf('@');
+                if (lastAt !== -1) {
+                  const query = val.slice(lastAt + 1);
+                  if (/\s/.test(query)) {
+                    setShowItemSelector(false);
+                    setMentionQuery("");
+                  } else {
+                    setShowItemSelector(true);
+                    setMentionQuery(query);
+                  }
+                } else {
+                  setShowItemSelector(false);
+                  setMentionQuery("");
+                }
+              }}
               onKeyPress={handleKeyPress}
               placeholder="메시지를 입력하세요..."
               className="w-full px-4 py-3 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-[#54738C] max-h-24"
