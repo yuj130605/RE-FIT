@@ -51,8 +51,10 @@ services:
       BACKEND_SERVER_PORT: ${BACKEND_SERVER_PORT}
       SPRING_PROFILES_ACTIVE: prod
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
     restart: always
 
   # ============================================================
@@ -70,10 +72,8 @@ services:
     environment:
       AI_SERVER_PORT: ${AI_SERVER_PORT}
     volumes:
-      - ../ai/app:/app/app # 소스코드만 볼륨 마운트 (data는 이미지에 포함)
-      - chroma_data:/app/chromadb_bgrm
-      - ..ai/ai_cache:/app/.cache # 모델 캐시 볼륨
-      - ../ai/data:/app/data
+      - ../ai/chromadb_bgrm:/app/chromadb_bgrm # Local Data Bind Mount
+      - ai_cache:/app/.cache # 모델 캐시 볼륨
     restart: always
 
   # ============================================================
@@ -107,7 +107,6 @@ services:
 volumes:
   mysql_data:
   gradle-cache:
-  chroma_data:
   ai_cache:
 
 

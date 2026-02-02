@@ -124,5 +124,4 @@ volumes:
   mysql_data:
   gradle-cache:
   backend-build:
-  #chroma_data:
   ai_cache:
