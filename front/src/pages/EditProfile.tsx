@@ -113,7 +113,7 @@ export default function EditProfile() {
       await saveUserPreferenceStylesApi(userId, { styleIds: selectedStyles });
 
       alert("프로필이 수정되었습니다.");
-      navigate("/profile"); // Assuming /profile is MyPage
+      navigate(-1);
     } catch (error) {
         console.error("Profile update failed", error);
         alert("수정 실패");
