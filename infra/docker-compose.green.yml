@@ -1,0 +1,79 @@
+# ============================================================
+# Docker Compose - Green (infra/docker-compose.green.yml)
+# ============================================================
+# 서비스 포트: Backend(8084), Frontend(8085), AI(8086)
+# ============================================================
+
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      target: production
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    image: refit-backend:green
+    container_name: backend-green
+    env_file:
+      - ./env/.env.prod
+    environment:
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
+      BACKEND_SERVER_PORT: 8084
+      SPRING_PROFILES_ACTIVE: prod
+    expose:
+      - "8084"
+    restart: always
+    networks:
+      - refit-network
+
+  frontend:
+    build:
+      context: ../front
+      dockerfile: Dockerfile
+      target: production
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_OAUTH_REDIRECT_URI: ${VITE_OAUTH_REDIRECT_URI}
+    image: refit-frontend:green
+    container_name: frontend-green
+    env_file:
+      - ./env/.env.prod
+    environment:
+      FRONTEND_SERVER_PORT: 8085
+      TZ: Asia/Seoul
+    expose:
+      - "8085"
+    restart: always
+    networks:
+      - refit-network
+
+  ai:
+    build:
+      context: ../ai
+      dockerfile: Dockerfile
+      target: production
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    image: refit-ai:green
+    container_name: ai-green
+    env_file:
+      - ./env/.env.prod
+    environment:
+      AI_SERVER_PORT: 8086
+      TZ: Asia/Seoul
+    expose:
+      - "8086"
+    volumes:
+      - ../ai/chromadb_bgrm:/app/chromadb_bgrm
+      - ai_cache:/app/.cache
+    restart: always
+    networks:
+      - refit-network
+
+networks:
+  refit-network:
+    external: true
+
+volumes:
+  ai_cache:
