@@ -38,7 +38,7 @@ if [ -z "$(docker ps --format '{{.Names}}' | grep 'nginx-proxy')" ]; then
     echo "waiting for db/nginx initialization (30s)..."
     sleep 30
 else
-    echo "common infra is already running."
+    echo "common infra is already running.."
 fi
 
 # 1. 현재 실행 중인 환경 확인 (Blue가 켜져 있는지 확인)
