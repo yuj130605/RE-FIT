@@ -349,6 +349,10 @@ deploy:
     - chmod +x deploy.sh
     - ./deploy.sh
   rules:
-    # Master 브랜치에 푸시되거나 머지될 때 실행
-    - if: '$CI_COMMIT_BRANCH == "master"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    # Master/Main 브랜치에 푸시되었을 때, 실제 코드나 인프라 변경이 있을 때만 배포 실행
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - backend/**/*
+        - front/**/*
+        - ai/**/*
+        - infra/**/*
