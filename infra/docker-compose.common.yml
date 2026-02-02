@@ -56,8 +56,7 @@ services:
 
 networks:
   refit-network:
-    name: refit-network
-    driver: bridge
+    external: true
 
 volumes:
   mysql_data:
