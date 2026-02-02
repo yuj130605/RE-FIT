@@ -16,6 +16,7 @@ import com.ssafy.refit.domain.purchase.dto.PurchaseOfferResponse;
 import com.ssafy.refit.domain.purchase.entity.PurchaseRequest;
 import com.ssafy.refit.domain.purchase.repository.PurchaseRequestRepository;
 import com.ssafy.refit.domain.trade.entity.Trade;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.trade.repository.TradeRepository;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -73,6 +74,9 @@ public class PurchaseRequestService {
                                 .ifPresent(r -> {
                                         throw new IllegalArgumentException("이미 구매 요청을 보냈습니다.");
                                 });
+
+                // 거래 진행 중 여부 확인
+                validateNoActiveTrade(clothesId);
 
                 // 해당 의류가 이미 경매 진행 중인지 확인
                 salesInfoRepository.findByClothes_ClothesId(clothesId)
@@ -162,6 +166,8 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
+                validateNoActiveTrade(clothes.getClothesId());
+
                 // 경매 시작
                 SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothes.getClothesId())
                                 .orElseGet(() -> SalesInfo.builder()
@@ -225,6 +231,8 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
+                validateNoActiveTrade(clothes.getClothesId());
+
                 // Trade 생성 (즉시 거래)
                 Trade trade = Trade.builder()
                                 .seller(clothes.getOwner())
@@ -256,7 +264,7 @@ public class PurchaseRequestService {
         @Transactional
         public void deletePurchaseRequest(Long requestId, Integer userId) {
                 PurchaseRequest request = purchaseRequestRepository.findById(requestId)
-                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
+                        .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
 
                 Integer ownerId = request.getClothes().getOwner().getUserId();
                 Integer offererId = request.getOfferer().getUserId();
@@ -271,5 +279,11 @@ public class PurchaseRequestService {
 
                 String role = ownerId.equals(userId) ? "소유자" : "요청자";
                 log.info("구매 요청 삭제: requestId={}, userId={}, role={}", requestId, userId, role);
+        }
+
+        private void validateNoActiveTrade(Integer clothesId) {
+                if (tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING)) {
+                        throw new IllegalArgumentException("거래가 진행 중인 상품은 새로운 요청이나 거래를 진행할 수 없습니다.");
+                }
         }
 }

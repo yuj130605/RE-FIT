@@ -19,6 +19,8 @@ import com.ssafy.refit.domain.metadata.entity.Category;
 import com.ssafy.refit.domain.metadata.entity.Style;
 import com.ssafy.refit.domain.metadata.repository.CategoryRepository;
 import com.ssafy.refit.domain.metadata.repository.StyleRepository;
+import com.ssafy.refit.domain.trade.repository.TradeRepository;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -63,6 +65,7 @@ public class ClothesService {
         private final UserRepository userRepository;
         private final StyleRepository styleRepository;
         private final SalesInfoRepository salesInfoRepository;
+        private final TradeRepository tradeRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
         private final ApplicationEventPublisher eventPublisher;
 
@@ -552,6 +555,8 @@ public class ClothesService {
                         throw new ForbiddenException("권한이 없습니다.");
                 }
 
+                validateNoActiveTrade(clothesId);
+
                 // Upsert 로직: 있으면 수정, 없으면 생성
                 SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                                 .orElse(null);
@@ -579,6 +584,12 @@ public class ClothesService {
                                 .clothesId(clothesId)
                                 .price(request.getPrice())
                                 .build());
+        }
+
+        private void validateNoActiveTrade(Integer clothesId) {
+                if (tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING)) {
+                        throw new IllegalArgumentException("거래가 진행 중인 상품은 판매 정보를 수정하거나 새로 등록할 수 없습니다.");
+                }
         }
 
         @Transactional
@@ -648,6 +659,8 @@ public class ClothesService {
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
                         throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
                 }
+
+                validateNoActiveTrade(clothesId);
 
                 // 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지
                 if (salesInfoRepository.findByClothes_ClothesId(clothesId).isPresent()) {
