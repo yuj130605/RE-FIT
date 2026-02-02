@@ -29,7 +29,7 @@ public class RefreshTokenService {
      */
     public void saveRefreshToken(String userPk, String refreshToken) {
         String key = REFRESH_TOKEN_PREFIX + userPk;
-        redisTemplate.opsForValue().set(key, refreshToken, refreshTokenValidTime, TimeUnit.MILLISECONDS);
+        redisTemplate.opsForValue().set(key, refreshToken, 100, TimeUnit.MILLISECONDS);
         log.debug("Refresh Token 저장 완료 - 사용자: {}", userPk);
     }
 

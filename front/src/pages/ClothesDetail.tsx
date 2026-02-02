@@ -415,6 +415,16 @@ export default function ClothesDetail() {
     return `${hours}시간 ${Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))}분`;
   };
 
+  // Helper to check if auction is closing within 1 hour
+  const isClosingSoon = (endTime?: string) => {
+    if (!endTime) return false;
+    const now = new Date();
+    const end = new Date(endTime);
+    const diff = end.getTime() - now.getTime();
+    const oneHourMs = 1000 * 60 * 60;
+    return diff > 0 && diff <= oneHourMs;
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -508,7 +518,12 @@ export default function ClothesDetail() {
               onClick={() => setShowBidHistoryModal(true)}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="px-2 py-1 bg-[#F57F7A] text-white text-xs font-semibold rounded">경매중</span>
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 bg-[#F57F7A] text-white text-xs font-semibold rounded">경매중</span>
+                  {isClosingSoon(product.auctionEndAt) && (
+                    <span className="px-2 py-1 bg-red-500 text-white text-xs font-semibold rounded">마감 임박</span>
+                  )}
+                </div>
                 <span className="text-sm text-gray-500">{getTimeRemaining(product.auctionEndAt)}</span>
               </div>
               <div className="flex items-baseline gap-2">
