@@ -324,8 +324,11 @@ export default function ChatRoom() {
   };
 
   const renderMessageContent = (content: string) => {
-    const regex = /\[@(.*?)\]\(item:(\d+)\)/g;
-    const parts = [];
+    // Regex matches [@Name](item:ID) or [@Name](item:ID__IMG__URL)
+    const regex = /\[@(.*?)\]\(item:(\d+)(?:__IMG__(.*?))?\)/g;
+    const parts: React.ReactNode[] = [];
+    const images: { id: string; url: string; name: string }[] = [];
+
     let lastIndex = 0;
     let match;
 
@@ -335,20 +338,50 @@ export default function ChatRoom() {
       }
       const name = match[1];
       const itemId = match[2];
+      const imageUrl = match[3]; // Capture group 3 is the URL if present
+
       parts.push(
         <span
-          key={match.index}
+          key={`link-${match.index}`}
           onClick={() => navigate(`/product/${itemId}`)}
           className="text-blue-500 hover:underline cursor-pointer font-medium"
         >
           @{name}
         </span>
       );
+
+      if (imageUrl) {
+        images.push({ id: itemId, url: imageUrl, name });
+      }
+
       lastIndex = regex.lastIndex;
     }
 
     if (lastIndex < content.length) {
       parts.push(content.substring(lastIndex));
+    }
+
+    // Append images at the bottom if any
+    if (images.length > 0) {
+      parts.push(
+        <div key="images-container" className="mt-2 flex flex-col gap-2">
+          {images.map((img, idx) => (
+            <div
+              key={`img-${idx}`}
+              className="flex items-center gap-3 p-2 bg-gray-50/50 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors"
+              onClick={() => navigate(`/product/${img.id}`)}
+            >
+              <div className="w-12 h-12 rounded-md overflow-hidden bg-gray-200 flex-shrink-0">
+                <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-gray-500 mb-0.5">상품 바로가기</p>
+                <p className="text-sm font-medium text-gray-900 truncate">{img.name}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
     }
 
     return parts.length > 0 ? parts : content;
@@ -438,14 +471,14 @@ export default function ChatRoom() {
                 className={`flex ${isMyMessage ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[75%] ${isMyMessage
+                  className={`max-w-[85%] ${isMyMessage
                     ? "bg-[#54738C] text-white"
                     : "bg-white text-gray-900"
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
-                  <p className="text-sm whitespace-pre-wrap break-words">
+                  <div className="text-sm whitespace-pre-wrap break-words">
                     {renderMessageContent(msg.content)}
-                  </p>
+                  </div>
                   <div className="flex items-center justify-end gap-1 mt-1">
                     <span
                       className={`text-xs ${isMyMessage ? "text-white/70" : "text-gray-500"
@@ -481,7 +514,8 @@ export default function ChatRoom() {
                     onClick={() => {
                       const lastAt = newMessage.lastIndexOf('@');
                       const prefix = newMessage.slice(0, lastAt);
-                      setNewMessage(`${prefix}[@${item.productName}](item:${item.clothesId}) `);
+                      // Add image URL to the payload
+                      setNewMessage(`${prefix}[@${item.productName}](item:${item.clothesId}__IMG__${item.imageUrl}) `);
                       setShowItemSelector(false);
                       setMentionQuery("");
                     }}
