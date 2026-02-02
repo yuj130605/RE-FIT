@@ -3,6 +3,8 @@ export interface PurchaseRequestDto {
   offererId: number;
   offererNickname: string;
   offerPrice: number;
+  clothesId: number;
+  clothesImageUrl: string;
 }
 
 export interface PurchaseRequestCreateDto {

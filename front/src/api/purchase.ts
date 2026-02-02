@@ -41,6 +41,28 @@ export const getReceivedRequestsApi = async (
 };
 
 /**
+ * 사용자가 받은 모든 구매 요청 목록 조회
+ * GET /api/purchase-requests/received
+ */
+export const getReceivedRequestsAllApi = async (
+  params?: {
+    page?: number;
+    size?: number;
+  }
+): Promise<PageResponse<PurchaseRequestDto>> => {
+  const { data } = await api.get<PageResponse<PurchaseRequestDto>>(
+    `/purchase-requests/received`,
+    {
+      params: {
+        page: params?.page ?? 1,
+        size: params?.size ?? 10,
+      },
+    }
+  );
+  return data;
+};
+
+/**
  * 구매 요청 수락 (경매 시작)
  * POST /api/purchase-requests/{requestId}/accept/auction
  */
@@ -60,8 +82,9 @@ export const acceptPurchaseRequestAsAuctionApi = async (
  */
 export const acceptPurchaseRequestAsFixedApi = async (
   requestId: number,
-): Promise<void> => {
-  await api.post(`/purchase-requests/${requestId}/accept/fixed`);
+): Promise<{ roomId: number }> => {
+  const { data } = await api.post<{ roomId: number }>(`/purchase-requests/${requestId}/accept/fixed`);
+  return data;
 };
 
 /**
