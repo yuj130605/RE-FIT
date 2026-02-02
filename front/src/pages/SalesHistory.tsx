@@ -208,7 +208,6 @@ export default function SalesHistory() {
       </div>
 
       <BottomNav currentPage="myPage" />
-      <FloatingChatButton />
 
       {showCancelModal && selectedSale && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 max-w-md mx-auto">

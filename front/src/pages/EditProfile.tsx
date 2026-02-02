@@ -422,14 +422,6 @@ export default function EditProfile() {
           </div>
         </div>
       </div>
-
-      <button
-        onClick={() => navigate("/chat")}
-        className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button>
-
       <BottomNav currentPage="mypage" />
 
       <style>{`

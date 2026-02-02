@@ -232,7 +232,6 @@ export default function PurchaseBids() {
       </div>
 
       <BottomNav currentPage="myPage" />
-      <FloatingChatButton />
 
       {showCancelModal && selectedPurchase && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
