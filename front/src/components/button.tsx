@@ -1,52 +1,61 @@
 import * as React from "react";
 import { cn } from "@/utils/cn";
 
-export type ButtonVariant = 
-  | "default" 
-  | "destructive" 
-  | "outline" 
-  | "secondary" 
-  | "ghost" 
-  | "link";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "text";
 
-export type ButtonSize = 
-  | "default" 
-  | "sm" 
-  | "lg" 
-  | "icon";
+export type ButtonSize =
+  | "xs"
+  | "sm"
+  | "md"
+  | "lg"
+  | "full";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  isLoading?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", ...props }, ref) => {
-    
-    const baseStyles = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive";
-    
+  ({ className, variant = "primary", size = "md", isLoading, disabled, children, ...props }, ref) => {
+
+    const baseStyles = "inline-flex items-center justify-center font-semibold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 rounded-2xl whitespace-nowrap overflow-hidden";
+
     const variants: Record<ButtonVariant, string> = {
-      default: "bg-primary text-primary-foreground hover:bg-primary/90",
-      destructive: "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-      outline: "border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
-      secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-      ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-      link: "text-primary underline-offset-4 hover:underline",
+      primary: "bg-[#54738C] text-white hover:bg-[#435c70] shadow-sm",
+      secondary: "bg-[#F4F7F8] text-gray-700 hover:bg-gray-200",
+      outline: "border border-gray-200 bg-white text-gray-600 hover:bg-gray-50",
+      ghost: "text-gray-500 hover:bg-gray-50",
+      danger: "bg-[#F57F7A] text-white hover:bg-[#e46b66]",
+      text: "text-[#54738C] hover:underline px-0",
     };
-    
+
     const sizes: Record<ButtonSize, string> = {
-      default: "h-9 px-4 py-2 has-[>svg]:px-3",
-      sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-      lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-      icon: "size-9 rounded-md",
+      xs: "px-3 py-1.5 text-[10px]",
+      sm: "px-4 py-2 text-xs",
+      md: "px-5 py-2.5 text-sm",
+      lg: "px-6 py-3 text-base",
+      full: "w-full py-3.5 text-base",
     };
 
     return (
       <button
         ref={ref}
+        disabled={disabled || isLoading}
         className={cn(baseStyles, variants[variant], sizes[size], className)}
         {...props}
-      />
+      >
+        {isLoading && (
+          <div className="mr-2 animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
+        )}
+        {children}
+      </button>
     );
   }
 );
