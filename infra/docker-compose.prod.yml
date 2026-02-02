@@ -34,6 +34,7 @@ services:
       - ./env/.env.prod
     environment:
       FRONTEND_SERVER_PORT: ${FRONTEND_SERVER_PORT}
+      TZ: Asia/Seoul
     expose:
       - "${FRONTEND_SERVER_PORT}"
     restart: always
@@ -51,6 +52,8 @@ services:
     env_file:
       - ./env/.env.prod
     environment:
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
       BACKEND_SERVER_PORT: ${BACKEND_SERVER_PORT}
       SPRING_PROFILES_ACTIVE: prod
     expose:

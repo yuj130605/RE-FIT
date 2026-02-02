@@ -21,7 +21,7 @@ docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit 
 # 서버 빌드 후 실행 (yaml, env, 의존성 등 환경 설정 등이 바뀌면 이걸로)
 ```bash
 cd infra
-docker compose -f docker-compose.prod.yml --env-file ./env/.env.prod -p refit up --build -d 
+docker compose -f docker-compose.local.yml --env-file ./env/.env.local -p refit up --build -d 
 ```
 
 # 개별 종료
