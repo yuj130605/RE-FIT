@@ -36,7 +36,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-w-md mx-auto z-50">
+    <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 bg-white border-t border-gray-200 z-50">
       <div className="flex items-center justify-around py-2 px-2">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -44,7 +44,14 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
           return (
             <button
               key={item.id}
-              onClick={() => navigate(item.path)}
+              onClick={() => {
+                if (isActive) {
+                  // If the active tab is clicked again, refresh the page
+                  window.location.reload();
+                } else {
+                  navigate(item.path);
+                }
+              }}
               className="flex flex-col items-center gap-1 py-1 px-3 min-w-0"
             >
               <Icon

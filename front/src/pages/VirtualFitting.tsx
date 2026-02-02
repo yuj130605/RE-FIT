@@ -388,7 +388,6 @@ export default function VirtualFitting() {
 
       </div>
       <BottomNav currentPage="virtualFitting" />
-      <FloatingChatButton />
 
       {/* Loading Overlay */}
       {isSimulating && <LoadingOverlay />}

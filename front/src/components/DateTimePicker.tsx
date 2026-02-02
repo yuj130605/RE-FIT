@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, X, Calendar, Clock } from "lucide-react";
 
+import { Button } from "@/components/button";
+import ScrollPicker from "@/components/ScrollPicker";
+
 interface DateTimePickerProps {
   value: string; // ISO string or empty
   onChange: (value: string) => void;
@@ -50,17 +53,19 @@ export default function DateTimePicker({
 
   const initialTime = getPeriodAndHour(currentHour);
   const [period, setPeriod] = useState<"오전" | "오후">(initialTime.period);
-  const [hours, setHours] = useState(initialTime.hour.toString().padStart(2, "0"));
-  const [minutes, setMinutes] = useState(currentMinute.toString().padStart(2, "0"));
+  const [hours, setHours] = useState(initialTime.hour);
+  const [minutes, setMinutes] = useState(currentMinute);
 
-  // value가 변경되면 내부 상태 업데이트
   useEffect(() => {
     if (value) {
       const date = new Date(value);
       setSelectedDate(date);
       setCurrentMonth(date);
-      setHours(date.getHours().toString().padStart(2, "0"));
-      setMinutes(date.getMinutes().toString().padStart(2, "0"));
+
+      const { period: p, hour: h } = getPeriodAndHour(date.getHours());
+      setPeriod(p);
+      setHours(h);
+      setMinutes(date.getMinutes());
     }
   }, [value]);
 
@@ -165,7 +170,7 @@ export default function DateTimePicker({
   // 완료 버튼 클릭
   const handleConfirm = () => {
     // 12시간 형식을 24시간 형식으로 변환
-    let hour24 = parseInt(hours);
+    let hour24 = hours;
     if (period === "오전") {
       if (hour24 === 12) hour24 = 0; // 오전 12시 = 00시
     } else {
@@ -173,7 +178,7 @@ export default function DateTimePicker({
     }
 
     const finalDate = new Date(selectedDate);
-    finalDate.setHours(hour24, parseInt(minutes), 0, 0);
+    finalDate.setHours(hour24, minutes, 0, 0);
 
     // 과거 시간인지 확인
     const now = new Date();
@@ -310,162 +315,64 @@ export default function DateTimePicker({
               <>
                 {/* Time Picker */}
                 <div className="space-y-4">
-
                   {/* Time Input */}
                   <div>
                     <div className="flex items-center gap-2 mb-3">
                       <Clock className="w-4 h-4 text-gray-600" />
                       <span className="text-sm font-medium text-gray-700">시간 설정</span>
                     </div>
-                    <div className="flex items-center justify-center gap-3">
-                      {/* Period Picker (오전/오후) */}
-                      <div className="flex flex-col items-center">
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                    <div className="flex items-center justify-center relative">
+                      {/* Unified Selection Band Background */}
+                      <div className="absolute left-0 right-0 h-[44px] bg-gray-100/80 rounded-xl -z-10 top-1/2 -translate-y-1/2 mx-2" />
 
-                          <div
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              setPeriod(index === 0 ? "오전" : "오후");
-                            }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                el.scrollTop = (period === "오전" ? 0 : 1) * itemHeight;
-                              }
-                            }}
-                          >
-                            <div className="h-11" />
-                            {["오전", "오후"].map((p, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: period === p ? '#54738C' : undefined,
-                                  fontSize: period === p ? '18px' : '16px',
-                                }}
-                              >
-                                {p}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                        <span className="text-xs text-gray-500 mt-1 opacity-0">시</span>
-                      </div>
+                      <div className="flex items-center gap-1">
+                        {/* Period Picker */}
+                        <ScrollPicker
+                          items={["오전", "오후"]}
+                          value={period}
+                          onChange={setPeriod}
+                          className="w-16"
+                        />
 
-                      {/* Hours Picker (1-12) */}
-                      <div className="flex flex-col items-center">
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
+                        {/* Hours Picker */}
+                        <ScrollPicker
+                          items={[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+                          value={hours}
+                          onChange={setHours}
+                          className="w-16"
+                        />
 
-                          <div
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              const hour = index === 0 ? 12 : index;
-                              setHours(hour.toString().padStart(2, "0"));
-                            }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                const currentHour = parseInt(hours);
-                                const scrollIndex = currentHour === 12 ? 0 : currentHour;
-                                el.scrollTop = scrollIndex * itemHeight;
-                              }
-                            }}
-                          >
-                            <div className="h-11" />
-                            {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: parseInt(hours) === h ? '#54738C' : undefined,
-                                  fontSize: parseInt(hours) === h ? '18px' : '16px',
-                                }}
-                              >
-                                {h.toString().padStart(2, "0")}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                        <span className="text-xs text-gray-500 mt-1">시</span>
-                      </div>
+                        <div className="text-xl font-bold text-gray-400 self-center px-1 mb-1">:</div>
 
-                      <span className="text-xl font-bold text-gray-400 mb-5">:</span>
-
-                      {/* Minutes Picker */}
-                      <div className="flex flex-col items-center">
-                        <div className="relative w-20 h-32 overflow-hidden">
-                          {/* Selection indicator */}
-                          <div className="absolute left-0 right-0 h-10 border-y-2 border-[#54738C] bg-[#54738C]/5 pointer-events-none z-10" style={{ top: '44px' }} />
-
-                          <div
-                            className="overflow-y-scroll h-full snap-y snap-mandatory scrollbar-hide"
-                            onScroll={(e) => {
-                              const scrollTop = e.currentTarget.scrollTop;
-                              const itemHeight = 40;
-                              const index = Math.round(scrollTop / itemHeight);
-                              setMinutes(index.toString().padStart(2, "0"));
-                            }}
-                            ref={(el) => {
-                              if (el && !el.dataset.initialized) {
-                                el.dataset.initialized = "true";
-                                const itemHeight = 40;
-                                el.scrollTop = parseInt(minutes) * itemHeight;
-                              }
-                            }}
-                          >
-                            <div className="h-11" />
-                            {Array.from({ length: 60 }, (_, i) => (
-                              <div
-                                key={i}
-                                className="h-10 flex items-center justify-center snap-center font-bold text-gray-400 transition-colors"
-                                style={{
-                                  color: parseInt(minutes) === i ? '#54738C' : undefined,
-                                  fontSize: parseInt(minutes) === i ? '18px' : '16px',
-                                }}
-                              >
-                                {i.toString().padStart(2, "0")}
-                              </div>
-                            ))}
-                            <div className="h-11" />
-                          </div>
-                        </div>
-                        <span className="text-xs text-gray-500 mt-1">분</span>
+                        {/* Minutes Picker */}
+                        <ScrollPicker
+                          items={Array.from({ length: 60 }, (_, i) => i)}
+                          value={minutes}
+                          onChange={setMinutes}
+                          className="w-16"
+                        />
                       </div>
                     </div>
                   </div>
 
-
-
                   {/* Buttons */}
                   <div className="flex gap-3">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setViewMode("date")}
-                      className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors"
+                      variant="secondary"
+                      className="flex-1 !rounded-2xl shadow-sm"
                     >
                       이전
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       onClick={handleConfirm}
-                      className="flex-1 py-3 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
+                      variant="primary"
+                      className="flex-1 !rounded-2xl shadow-md"
                     >
                       완료
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </>

@@ -115,7 +115,13 @@ export default function LookDetail() {
         {/* Header Overlay */}
         <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => {
+              if (window.history.state && window.history.state.idx > 0) {
+                navigate(-1);
+              } else {
+                navigate("/home", { replace: true });
+              }
+            }}
             className="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center backdrop-blur-sm"
           >
             <ChevronLeft className="w-6 h-6 text-white" />

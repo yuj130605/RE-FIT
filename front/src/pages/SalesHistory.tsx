@@ -88,7 +88,13 @@ export default function SalesHistory() {
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between sticky top-0 z-10">
-        <button onClick={() => navigate(-1)} className="p-1.5 hover:bg-gray-100 rounded-lg">
+        <button onClick={() => {
+          if (window.history.state && window.history.state.idx > 0) {
+            navigate(-1);
+          } else {
+            navigate("/my-page", { replace: true });
+          }
+        }} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <ChevronLeft className="w-5 h-5 text-gray-600" />
         </button>
         <h1 className="flex-1 text-center text-lg font-bold text-gray-900 pr-10">
@@ -143,24 +149,6 @@ export default function SalesHistory() {
                     <h3 className="font-semibold text-gray-900">
                       제품명: {sale.productName}
                     </h3>
-                    {sale.status === "TRADING" && (
-                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        거래중
-                      </span>
-                    )}
-                    {sale.status === "CONFIRMED" && (
-                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600 flex items-center gap-1">
-                        <CheckCircle className="w-3 h-3" />
-                        완료
-                      </span>
-                    )}
-                    {sale.status === "CANCELED" && (
-                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
-                        <X className="w-3 h-3" />
-                        취소됨
-                      </span>
-                    )}
                   </div>
                   <p className="text-sm text-gray-500 mb-1">
                     구매자: {sale.counterpartNickname}
@@ -184,7 +172,11 @@ export default function SalesHistory() {
 
                   <button
                     onClick={() => handleCancelTransaction(sale)}
-                    className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50"
+                    disabled={sale.sellerConfirmed}
+                    className={`flex-1 py-2 border rounded-xl text-sm font-medium ${sale.sellerConfirmed
+                      ? "border-gray-300 bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                      }`}
                   >
                     거래 취소
                   </button>
@@ -216,10 +208,9 @@ export default function SalesHistory() {
       </div>
 
       <BottomNav currentPage="myPage" />
-      <FloatingChatButton />
 
       {showCancelModal && selectedSale && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 max-w-md mx-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 max-w-md mx-auto">
           <div className="bg-white p-6 rounded-2xl shadow-lg w-80 mx-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">거래 취소</h3>
@@ -249,7 +240,7 @@ export default function SalesHistory() {
       )}
 
       {showConfirmModal && selectedSale && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 max-w-md mx-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 max-w-md mx-auto">
           <div className="bg-white p-6 rounded-2xl shadow-lg w-80 mx-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">판매 확정</h3>

@@ -5,9 +5,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/features/auth/authSlice";
 import { logoutApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
-import type { RootState } from "@/store";
+import type { RootState, AppDispatch } from "@/store";
 
-interface HeaderProps {
+export interface HeaderProps {
   title?: string;
   onBack?: () => void;
   onHeart?: () => void;
@@ -37,7 +37,7 @@ export default function Header({
   disableMenu = false,
 }: HeaderProps) {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,11 @@ export default function Header({
     if (onBack) {
       onBack();
     } else {
-      navigate(-1);
+      if (window.history.state && window.history.state.idx > 0) {
+        navigate(-1);
+      } else {
+        navigate("/home", { replace: true });
+      }
     }
   };
 
@@ -121,7 +125,7 @@ export default function Header({
   };
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 max-w-md mx-auto ${transparent ? 'bg-transparent' : 'bg-white border-b border-gray-100'}`}>
+    <header className={`fixed top-0 w-full max-w-md left-1/2 -translate-x-1/2 z-50 ${transparent ? 'bg-transparent' : 'bg-white border-b border-gray-100'}`}>
       <div className="flex items-center justify-between p-[16px] px-[16px] py-[12px]">
         {showLogo ? (
           // Logo aligned to left
