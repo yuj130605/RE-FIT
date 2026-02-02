@@ -9,7 +9,7 @@ services:
     image: nginx:latest
     container_name: nginx-proxy
     env_file:
-      - ./env/.env.prod
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
     ports:
       - "${NGINX_HOST_PORT}:${NGINX_SERVER_PORT}"
     volumes:
@@ -47,7 +47,7 @@ services:
     image: redis:7-alpine
     container_name: refit-redis
     env_file:
-      - ./env/.env.prod
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod
     environment:
       TZ: Asia/Seoul
     restart: always
