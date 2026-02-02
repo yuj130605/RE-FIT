@@ -108,6 +108,7 @@ export default function Header({
           <Settings className="w-4 h-4" />
           설정
         </button>
+
         <button
           onClick={handleLogout}
           className="w-full px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
@@ -125,13 +126,13 @@ export default function Header({
         {showLogo ? (
           // Logo aligned to left
           <div className="flex items-center justify-between w-full">
-            <img 
-              src={refitLogo} 
-              alt="RE:FIT" 
-              className="h-5 cursor-pointer" 
-              onClick={() => navigate('/')} 
+            <img
+              src={refitLogo}
+              alt="RE:FIT"
+              className="h-5 cursor-pointer"
+              onClick={() => navigate('/')}
             />
-            
+
             {showMenuButton && !disableMenu && (
               <div className="relative" ref={menuRef}>
                 <button
@@ -205,7 +206,7 @@ export default function Header({
 
                   {isMenuOpen && (
                     <div className="absolute right-0 top-12 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 animate-in fade-in slide-in-from-top-2">
-                       {renderMenuContent()}
+                      {renderMenuContent()}
                     </div>
                   )}
                 </>

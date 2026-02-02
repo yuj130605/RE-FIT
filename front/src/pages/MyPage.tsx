@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings } from "lucide-react";
+import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
-import { 
-  getUserProfileApi, 
-  getUserPreferenceStylesApi 
+import {
+  getUserProfileApi,
+  getUserPreferenceStylesApi
 } from "@/api/user";
 import { getStylesApi } from "@/api/metadata";
 import type { UserProfileResponse } from "@/types/user";
@@ -17,7 +17,7 @@ import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 export default function MyPage() {
   const navigate = useNavigate();
   const userId = useSelector((state: RootState) => state.auth.userId);
-  
+
   const [userProfile, setUserProfile] = useState<UserProfileResponse | null>(null);
   const [avatarImage, setAvatarImage] = useState<string | null>(null);
   const [userStyles, setUserStyles] = useState<string[]>([]);
@@ -48,11 +48,11 @@ export default function MyPage() {
         if (userPref && userPref.styleIds && allStyles) {
           const styleMap = new Map<number, string>();
           allStyles.forEach((s: StyleOrBodyTypeResponse) => styleMap.set(s.id, s.name));
-          
+
           const styleNames = userPref.styleIds
             .map((id) => styleMap.get(id))
             .filter((name): name is string => !!name);
-            
+
           setUserStyles(styleNames);
         }
 
@@ -78,7 +78,7 @@ export default function MyPage() {
   }
 
   if (!userProfile) {
-     return <div className="min-h-screen flex items-center justify-center">사용자 정보를 불러올 수 없습니다.</div>;
+    return <div className="min-h-screen flex items-center justify-center">사용자 정보를 불러올 수 없습니다.</div>;
   }
 
   return (
@@ -114,7 +114,7 @@ export default function MyPage() {
 
               {/* Profile Edit Button moved here to be below avatar if needed, or I'll keep it on the right? 
                   Let's put it on the right to keep the left purely visual. */}
-              
+
               {/* Style Tags centered below avatar or on the right? 
                   User said "empty space on the right", let's move everything useful to the right. */}
             </div>
@@ -139,45 +139,55 @@ export default function MyPage() {
 
                 {/* Preferred Styles moved here */}
                 <div className="flex flex-wrap gap-1 mb-4">
-                   {userStyles.length > 0 ? (
-                      userStyles.map((style, index) => (
-                        <span
-                          key={index}
-                          className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-gray-50 border border-gray-100 text-gray-500"
-                        >
-                          #{style}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[10px] text-gray-400 italic">선호 스타일을 설정해보세요</span>
-                    )}
+                  {userStyles.length > 0 ? (
+                    userStyles.map((style, index) => (
+                      <span
+                        key={index}
+                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-gray-50 border border-gray-100 text-gray-500"
+                      >
+                        #{style}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[10px] text-gray-400 italic">선호 스타일을 설정해보세요</span>
+                  )}
                 </div>
               </div>
 
+
               {/* Edit Profile Button */}
-              <button 
-                onClick={() => navigate("/edit-profile")}
-                className="mt-auto w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
-              >
-                <Settings size={14} />
-                프로필 수정
-              </button>
+              <div className="mt-auto flex flex-col gap-2">
+                <button
+                  onClick={() => navigate("/edit-profile")}
+                  className="w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                >
+                  <Settings size={14} />
+                  프로필 수정
+                </button>
+                <button
+                  onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
+                  className="w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                >
+                  <User size={14} />
+                  아바타 수정
+                </button>
+              </div>
             </div>
+          </div>
         </div>
-      </div>
 
         {/* Menu Section */}
         <div className="mt-2 bg-white px-5 py-2">
           <div className="space-y-1">
             <button
-              onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
+              onClick={() => navigate("/received-requests")}
               className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
-                  <User size={18} />
+                  <Inbox size={18} />
                 </div>
-                <span className="text-sm font-medium text-gray-900">아바타 수정</span>
+                <span className="text-sm font-medium text-gray-900">요청받은 구매요청</span>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
             </button>

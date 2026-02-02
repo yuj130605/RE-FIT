@@ -4,6 +4,7 @@ import type {
   ChatRoomCreateResponse,
   ChatRoomSummaryDto,
   ChatRoomResponse,
+  ChatMessageResponse,
 } from "@/types/chat";
 
 /**
@@ -54,4 +55,21 @@ export const leaveChatRoomApi = async (
   roomId: number,
 ): Promise<void> => {
   await api.delete(`/chats/${roomId}`);
+};
+/**
+ * 채팅 기록 조회 (무한 스크롤)
+ * GET /api/chats/{roomId}/messages?lastId={messageId}&limit={limit}
+ */
+export const getChatMessagesApi = async (
+  roomId: number,
+  lastId?: number | string,
+  limit: number = 50,
+): Promise<ChatMessageResponse[]> => {
+  const { data } = await api.get<ChatMessageResponse[]>(
+    `/chats/${roomId}/messages`,
+    {
+      params: { lastId, limit },
+    },
+  );
+  return data;
 };

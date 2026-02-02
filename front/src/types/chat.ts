@@ -35,7 +35,7 @@ export interface ChatRoomSummaryUpdateDto {
   sentAt: string;
 }
 
-// 채팅방 리스트 업데이트 (STOMP)
+// 채팅방 요약 업데이트 (목록 갱신용)
 export interface ChatRoomSummaryUpdateDto {
   roomId: number;
   lastMessage: string;
@@ -63,5 +63,13 @@ export interface ChatMessageResponse {
   senderId: number;
   senderNickname: string;
   content: string;
+  isRead: boolean;
   sentAt: string;
+}
+
+// 읽음 이벤트 응답 (STOMP)
+export interface ChatReadEvent {
+  type: "READ";
+  roomId: number;
+  readerId: number;
 }

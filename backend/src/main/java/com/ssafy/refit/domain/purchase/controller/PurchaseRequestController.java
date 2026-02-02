@@ -53,17 +53,39 @@ public class PurchaseRequestController {
      * @return 구매 요청 목록 (페이징)
      */
     @GetMapping("/{clothesId}")
-    public ResponseEntity<PageResponse<PurchaseRequestDto>> getReceivedRequests(
+    public ResponseEntity<PageResponse<PurchaseRequestDto>> getReceivedRequestsByClothes(
             @PathVariable Integer clothesId,
             @AuthenticationPrincipal String userId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        log.info("구매 요청 목록 조회: clothesId={}, userId={}, page={}, size={}", clothesId, userId, page, size);
+        log.debug("구매 요청 목록 조회: clothesId={}, userId={}, page={}, size={}", clothesId, userId, page, size);
         Pageable pageable = PageRequest.of(page - 1,
                 size);
 
-        return ResponseEntity.ok(purchaseRequestService.getReceivedRequests(clothesId, getUserId(userId), pageable));
+        return ResponseEntity
+                .ok(purchaseRequestService.getReceivedRequestsByClothes(clothesId, getUserId(userId), pageable));
+    }
+
+
+    /**
+     * 사용자가 받은 모든 구매 요청 목록 조회
+     *
+     * @param userId 인증된 사용자 ID
+     * @param page   페이지 번호 (1부터 시작)
+     * @param size   페이지 크기
+     * @return 구매 요청 목록 (페이징)
+     */
+    @GetMapping("/received")
+    public ResponseEntity<PageResponse<PurchaseRequestDto>> getReceivedRequestsByUser(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        log.info("받은 모든 구매 요청 목록 조회: userId={}, page={}, size={}", userId, page, size);
+        Pageable pageable = PageRequest.of(page - 1, size);
+
+        return ResponseEntity.ok(purchaseRequestService.getReceivedRequestsByUser(getUserId(userId), pageable));
     }
 
     /**
