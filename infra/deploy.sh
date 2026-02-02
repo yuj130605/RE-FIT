@@ -11,14 +11,26 @@ LOCAL_ENV_PATH="./env/.env.prod"
 echo "🚀 배포 시작: $(date)"
 
 # 0. 환경변수 파일 준비 (복사)
-echo "📂 환경변수 파일 로드 중..."
+echo "환경변수 파일 로드 중..."
 mkdir -p ./env
 if [ -f "$SERVER_ENV_PATH" ]; then
     cp "$SERVER_ENV_PATH" "$LOCAL_ENV_PATH"
-    echo "✅ .env 파일 복사 완료"
+    echo ".env 파일 복사 완료"
 else
-    echo "❌ 원본 .env 파일을 찾을 수 없습니다: $SERVER_ENV_PATH"
+    echo "원본 .env 파일을 찾을 수 없습니다: $SERVER_ENV_PATH"
     exit 1
+fi
+
+# 0.1 Nginx 설정 파일 초기화 (없으면 생성)
+# 이 파일이 없으면 Nginx가 시작하자마자 죽어서(Crash) 배포가 실패함
+if [ ! -f "./nginx/service-url.inc" ]; then
+    echo "nginx/service-url.inc 파일이 없습니다. 기본값(Blue)으로 생성합니다."
+    mkdir -p ./nginx
+    cat > ./nginx/service-url.inc <<EOF
+set \$backend_url "backend-blue:8081";
+set \$frontend_url "frontend-blue:8083";
+set \$ai_url "ai-blue:8082";
+EOF
 fi
 
 # 0. 공통 인프라 및 기존 레거시 정리
