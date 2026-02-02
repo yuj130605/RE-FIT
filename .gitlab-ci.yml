@@ -308,14 +308,6 @@ deploy:
   tags:
     - ci
   script:
-    - whoami
-    - pwd
-    - echo $PATH
-    - which docker || true
-    - ls -al /usr/bin/docker || true
-    - docker --version || true
-    - /usr/bin/docker --version || true
-    - docker compose version || true
     - echo "Deploying to Production Server (Blue/Green)..."
     - cd infra
     # 무중단 배포 스크립트 실행
