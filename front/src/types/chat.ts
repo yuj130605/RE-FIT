@@ -30,6 +30,7 @@ export interface ChatRoomSummaryDto {
 // 채팅방 요약 업데이트 (STOMP 푸시)
 export interface ChatRoomSummaryUpdateDto {
   roomId: number;
+  otherUser: ChatUserDto;
   lastMessage: string;
   unreadCount: number;
   sentAt: string;
