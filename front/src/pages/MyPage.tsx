@@ -99,7 +99,7 @@ export default function MyPage() {
                     <img
                       src={avatarImage}
                       alt="Avatar"
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover object-top"
                     />
                   ) : (
                     <div className="flex flex-col items-center gap-1">
@@ -120,19 +120,13 @@ export default function MyPage() {
             </div>
 
             {/* Right: Info & Menu Column */}
-            <div className="flex-1 flex flex-col min-w-0 justify-between py-1">
+            <div className="flex-1 flex flex-col min-w-0 py-1 h-full">
               {/* User Header & Styles */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <h2 className="text-xl font-bold text-gray-900 truncate">
                     {userProfile.nickname}
                   </h2>
-                  <button 
-                    onClick={() => navigate("/edit-profile")}
-                    className="p-1.5 hover:bg-gray-100 rounded-full transition-colors"
-                  >
-                    <ChevronRight className="w-5 h-5 text-gray-400" />
-                  </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 items-center mb-2">
                   <span className="text-[11px] font-semibold text-[#54738C] bg-[#54738C]/10 px-2 py-0.5 rounded">
@@ -160,49 +154,85 @@ export default function MyPage() {
                 </div>
               </div>
 
-              {/* Compact Menu List aligned to bottom */}
-              <div className="space-y-1.5 mt-auto">
-                <button
-                  onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
-                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <User className="w-4 h-4 text-gray-600" />
-                  <span className="text-[13px] font-medium text-gray-700">아바타 수정</span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/wishlist")}
-                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <Heart className="w-4 h-4 text-gray-600" />
-                  <span className="text-[13px] font-medium text-gray-700">관심상품</span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/purchase-bids")}
-                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <ShoppingCart className="w-4 h-4 text-gray-600" />
-                  <span className="text-[13px] font-medium text-gray-700">구매 내역</span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/sales-history")}
-                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <TrendingUp className="w-4 h-4 text-gray-600" />
-                  <span className="text-[13px] font-medium text-gray-700">판매 내역</span>
-                </button>
-
-                <button
-                  onClick={() => navigate("/settings")}
-                  className="w-full flex items-center gap-2.5 p-2 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  <Settings className="w-4 h-4 text-gray-600" />
-                  <span className="text-[13px] font-medium text-gray-700">설정</span>
-                </button>
-              </div>
+              {/* Edit Profile Button */}
+              <button 
+                onClick={() => navigate("/edit-profile")}
+                className="mt-auto w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+              >
+                <Settings size={14} />
+                프로필 수정
+              </button>
             </div>
+        </div>
+      </div>
+
+        {/* Menu Section */}
+        <div className="mt-2 bg-white px-5 py-2">
+          <div className="space-y-1">
+            <button
+              onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
+              className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <User size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">아바타 수정</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate("/wishlist")}
+              className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <Heart size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">관심상품</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate("/purchase-bids")}
+              className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <ShoppingCart size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">구매 내역</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate("/sales-history")}
+              className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <TrendingUp size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">판매 내역</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate("/settings")}
+              className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <Settings size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">설정</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
           </div>
         </div>
 

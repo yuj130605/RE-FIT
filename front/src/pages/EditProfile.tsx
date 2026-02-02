@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { Check, MessageCircle, User } from "lucide-react";
 import Header from "@/components/Header";
+import BottomNav from "@/components/BottomNav";
 import { 
   getUserProfileApi, 
   updateUserProfileApi, 
@@ -343,10 +344,12 @@ export default function EditProfile() {
 
       <button
         onClick={() => navigate("/chat")}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-[#2281B9] rounded-full shadow-lg flex items-center justify-center hover:bg-[#2281B9]/90 transition-colors z-50"
+        className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </button>
+
+      <BottomNav currentPage="mypage" />
 
       <style>{`
         @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }

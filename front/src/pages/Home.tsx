@@ -41,6 +41,46 @@ export default function Home() {
     const newItemsRow1Ref = useRef<HTMLDivElement>(null);
     const newItemsRow2Ref = useRef<HTMLDivElement>(null);
 
+    // Drag Interaction handlers
+    const isDraggingRef = useRef(false);
+    const startXRef = useRef(0);
+    const scrollLeftRef = useRef(0);
+    const dragDistanceRef = useRef(0);
+
+    const handleMouseDown = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        const slider = e.currentTarget;
+        isDraggingRef.current = true;
+        startXRef.current = e.pageX - slider.offsetLeft;
+        scrollLeftRef.current = slider.scrollLeft;
+        dragDistanceRef.current = 0;
+        slider.style.cursor = 'grabbing';
+        slider.style.userSelect = 'none';
+        // Pause auto-rotation if needed? 
+        // For simplicity, we just allow dragging.
+    };
+
+    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        if (!isDraggingRef.current) return;
+        const slider = e.currentTarget;
+        e.preventDefault(); 
+        const x = e.pageX - slider.offsetLeft;
+        const walk = (x - startXRef.current) * 2;
+        dragDistanceRef.current = Math.abs(x - startXRef.current);
+        slider.scrollLeft = scrollLeftRef.current - walk;
+    };
+
+    const handleMouseUp = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        isDraggingRef.current = false;
+        e.currentTarget.style.cursor = 'grab';
+        e.currentTarget.style.removeProperty('user-select');
+    };
+
+    const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        isDraggingRef.current = false;
+        e.currentTarget.style.cursor = 'grab';
+        e.currentTarget.style.removeProperty('user-select');
+    };
+
     // Live Timer Tick
     useEffect(() => {
         const interval = setInterval(() => {
@@ -214,12 +254,22 @@ export default function Home() {
                     </div>
                     <div
                         ref={styleScrollRef}
-                        className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide"
+                        className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing"
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseLeave}
                     >
                         {styleList.map((style) => (
                             <button
                                 key={style.id}
-                                onClick={() => navigate(`/marketplace?style=${style.name}`)}
+                                onClick={(e) => {
+                                    if (dragDistanceRef.current < 5) {
+                                        navigate(`/marketplace?style=${style.name}`);
+                                    } else {
+                                        e.preventDefault();
+                                    }
+                                }}
                                 className="flex flex-col items-center flex-shrink-0 group"
                             >
                                 <div className="relative w-16 h-16 rounded-full mb-2 bg-gray-100">

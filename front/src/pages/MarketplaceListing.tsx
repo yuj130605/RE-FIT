@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Search, Plus, X, GripVertical, Filter, Pin, Sparkles, Check, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { Plus, X, GripVertical, Filter, Pin, Check, ChevronDown, ChevronUp, RotateCcw, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -8,18 +8,22 @@ import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
 
-import { getCategoriesApi } from '@/api/metadata';
+import { getCategoriesApi, getStylesApi } from '@/api/metadata';
 import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
-import type { CategoryResponse } from '@/types/metadata';
+import type { CategoryResponse, StyleOrBodyTypeResponse } from '@/types/metadata';
 
+// 1. Interface Update
 interface CategoryFilters {
   styles: string[];
   subCategory: string;
   minPrice?: number;
   maxPrice?: number;
-  sort: 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC'; // 4가지 정렬 옵션
+  priceBasis: 'PRICE' | 'BID';
+  sort: 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC';
   myClosetOnly: boolean;
+  searchQuery?: string; // Added
 }
+
 
 interface Category {
   id: string;
@@ -32,19 +36,7 @@ interface Category {
   isLoading: boolean;
 }
 
-const MAJOR_CATEGORIES = ['바지', '소품', '아우터', '가방', '상의', '신발', '원피스/스커트'];
-
-const SUB_CATEGORIES: Record<string, string[]> = {
-  '바지': ['청바지', '슬랙스', '반바지', '레깅스', '코튼팬츠'],
-  '소품': ['모자', '벨트', '시계', '주얼리', '선글라스', '스카프'],
-  '아우터': ['코트', '재킷', '패딩', '점퍼', '가디건'],
-  '가방': ['숄더백', '크로스', '백팩', '클러치', '에코백'],
-  '상의': ['티셔츠', '셔츠', '니트', '후드', '맨투맨'],
-  '신발': ['운동화', '구두', '부츠', '샌들', '슬리퍼'],
-  '원피스/스커트': ['미니 원피스', '미디 원피스', '맥시 원피스', '투피스', '미니 스커트', '미디 스커트', '롱 스커트'],
-};
-
-const STYLES = ['캐주얼', '스트릿', '미니멀', '걸리시', '클래식', '빈티지', '오버핏', '페미닌', '오피스', '스포티', '엘레강스', '베이직'];
+// Hardcoded constants removed in favor of API data
 
 const DRAG_TYPE = 'CATEGORY';
 
@@ -53,7 +45,7 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat1',
     name: '아우터',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE', searchQuery: '' },
     page: 0,
     hasMore: true,
     isLoading: false,
@@ -62,7 +54,7 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat2',
     name: '상의',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE', searchQuery: '' },
     page: 0,
     hasMore: true,
     isLoading: false,
@@ -71,12 +63,13 @@ const INITIAL_CATEGORIES: Category[] = [
     id: 'cat3',
     name: '바지',
     items: [],
-    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+    filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE', searchQuery: '' },
     page: 0,
     hasMore: true,
     isLoading: false,
   },
 ];
+
 
 const SORT_OPTIONS = [
   { value: 'LATEST', label: '최신순' },
@@ -95,8 +88,8 @@ interface DraggableCategoryProps {
   toggleProductPin: (categoryId: string, productId: string) => void;
   loadMoreItems: (categoryId: string) => void;
   apiCategories?: CategoryResponse[];
+  apiStyles?: StyleOrBodyTypeResponse[];
   isPinningEnabled: boolean;
-  hasAnyPinGlobally: boolean;
 }
 
 
@@ -111,8 +104,8 @@ function DraggableCategory({
   toggleProductPin,
   loadMoreItems,
   apiCategories,
-  isPinningEnabled,
-  hasAnyPinGlobally
+  apiStyles,
+  isPinningEnabled
 }: DraggableCategoryProps) {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -202,6 +195,10 @@ function DraggableCategory({
     updateCategoryFilters(category.id, { ...category.filters, sort });
   };
 
+  const setPriceBasis = (priceBasis: 'PRICE' | 'BID') => {
+    updateCategoryFilters(category.id, { ...category.filters, priceBasis });
+  };
+
   const updateSubCategory = (sub: string) => {
     const nextSub = category.filters.subCategory === sub ? '' : sub;
     updateCategoryFilters(category.id, { ...category.filters, subCategory: nextSub });
@@ -257,6 +254,23 @@ function DraggableCategory({
       {showFilters && (
         <div className="mb-4 mx-4 space-y-4 bg-[#F4F7F8] p-4 rounded-lg">
 
+          {/* 0. Search Bar */}
+          <div className="relative">
+             <input 
+                 type="text" 
+                 placeholder="검색어 입력..." 
+                 value={category.filters.searchQuery || ''}
+                 onChange={(e) => updateCategoryFilters(category.id, { ...category.filters, searchQuery: e.target.value })}
+                 onKeyDown={(e) => {
+                     if (e.key === 'Enter') {
+                        e.currentTarget.blur();
+                     }
+                 }}
+                 className="w-full pl-9 pr-3 py-2 bg-white border border-gray-300 rounded-lg text-xs focus:ring-[#54738C] focus:border-[#54738C] outline-none"
+             />
+             <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          </div>
+
           {/* 1. Sort & MyCloset (Top Row) */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-1">
@@ -296,6 +310,28 @@ function DraggableCategory({
 
             {isPriceOpen && (
               <div className="p-3 border-t border-gray-200 space-y-3">
+                {/* Price Basis Selector */}
+                <div className="flex bg-[#F4F7F8] p-1 rounded-lg">
+                  <button
+                    onClick={() => setPriceBasis('PRICE')}
+                    className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${category.filters.priceBasis === 'PRICE'
+                      ? 'bg-white text-[#54738C] shadow-sm'
+                      : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                  >
+                    판매가
+                  </button>
+                  <button
+                    onClick={() => setPriceBasis('BID')}
+                    className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${category.filters.priceBasis === 'BID'
+                      ? 'bg-white text-[#54738C] shadow-sm'
+                      : 'text-gray-400 hover:text-gray-600'
+                      }`}
+                  >
+                    입찰가
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-2">
                   <div className="flex-1">
                     <input
@@ -344,7 +380,7 @@ function DraggableCategory({
               className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 hover:bg-gray-100 transition-colors"
             >
               <div className="flex items-center gap-2 max-w-[80%]">
-                <span className="text-xs font-semibold text-[#11181c] shrink-0">소분류</span>
+                <span className="text-xs font-semibold text-[#11181c] shrink-0">카테고리</span>
                 <span className="text-xs text-gray-500 truncate">
                   {category.filters.subCategory || '전체'}
                 </span>
@@ -382,15 +418,18 @@ function DraggableCategory({
           <div>
             <h4 className="text-xs font-semibold text-[#11181c] mb-2 px-1">스타일</h4>
             <div className="flex flex-wrap gap-2">
-              {STYLES.slice(0, 6).map(style => (
-                <button
-                  key={style}
-                  onClick={() => toggleStyle(style)}
-                  className={`px-2 py-1 rounded-full text-xs font-medium transition-colors ${category.filters.styles.includes(style) ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
-                >
-                  {style}
-                </button>
-              ))}
+              {(apiStyles || []).slice(0, 10).map((styleObj) => {
+                const style = styleObj.name;
+                return (
+                  <button
+                    key={style}
+                    onClick={() => toggleStyle(style)}
+                    className={`px-2 py-1 rounded-full text-xs font-medium transition-colors ${category.filters.styles.includes(style) ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
+                  >
+                    {style}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -398,35 +437,61 @@ function DraggableCategory({
       )}
 
       {/* Product List */}
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory px-4 min-h-[120px]">
-        {category.items.map((product) => {
-          const isPinned = category.pinnedProductIds?.has(product.id);
-          return (
-            <div key={product.id} className="relative flex-shrink-0 w-[120px] h-[120px] snap-center">
-              <div
-                onClick={() => navigate(`/product/${product.id}`)}
-                className="w-full h-full bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer"
-              >
-                <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
-              </div>
-              {(isPinned || (isPinningEnabled && !hasAnyPinGlobally)) && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleProductPin(category.id, product.id);
-                  }}
-                  className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90" : "bg-white/90 hover:bg-white"}`}
+      <div className="relative group/list">
+        {/* Left Scroll Button */}
+        <button
+          onClick={() => {
+            if (observerTarget.current?.parentElement) {
+              observerTarget.current.parentElement.scrollBy({ left: -200, behavior: 'smooth' });
+            }
+          }}
+          className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow-md z-10 opacity-0 group-hover/list:opacity-100 transition-opacity disabled:opacity-0"
+        >
+          <ChevronLeft size={20} className="text-gray-700" />
+        </button>
+
+        {/* Right Scroll Button */}
+        <button
+          onClick={() => {
+            if (observerTarget.current?.parentElement) {
+              observerTarget.current.parentElement.scrollBy({ left: 200, behavior: 'smooth' });
+            }
+          }}
+          className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow-md z-10 opacity-0 group-hover/list:opacity-100 transition-opacity"
+        >
+          <ChevronRight size={20} className="text-gray-700" />
+        </button>
+
+        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory px-4 min-h-[120px]">
+          {category.items.map((product) => {
+            const isPinned = category.pinnedProductIds?.has(product.id);
+            return (
+              <div key={product.id} className="relative flex-shrink-0 w-[120px] h-[120px] snap-center">
+                <div
+                  onClick={() => navigate(`/product/${product.id}`)}
+                  className="w-full h-full bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer"
                 >
-                  <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
-                </button>
-              )}
-            </div>
-          );
-        })}
-        <div ref={observerTarget} className="flex-shrink-0 w-8 h-[120px] flex items-center justify-center">
-          {category.isLoading && <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin"></div>}
+                  <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
+                </div>
+                {(isPinned || isPinningEnabled) && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleProductPin(category.id, product.id);
+                    }}
+                    className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90" : "bg-white/90 hover:bg-white"}`}
+                  >
+                    <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <div ref={observerTarget} className="flex-shrink-0 w-8 h-[120px] flex items-center justify-center">
+            {category.isLoading && <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin"></div>}
+          </div>
+          <div className="flex-shrink-0 w-4" />
         </div>
-        <div className="flex-shrink-0 w-4" />
       </div>
     </div>
   );
@@ -436,6 +501,7 @@ function DraggableCategory({
 
 
 function MarketplaceListingContent() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
@@ -463,9 +529,9 @@ function MarketplaceListingContent() {
   };
 
   const [categories, setCategories] = useState<Category[]>(() => loadFromStorage() || INITIAL_CATEGORIES);
-  const [searchQuery, setSearchQuery] = useState('');
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
+  const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isPinningEnabled, setIsPinningEnabled] = useState(false);
 
   // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
@@ -509,11 +575,21 @@ function MarketplaceListingContent() {
     let mounted = true;
     const fetchCats = async () => {
       try {
-        const res = await getCategoriesApi();
+        const [res, styleRes] = await Promise.all([
+          getCategoriesApi(),
+          getStylesApi()
+        ]);
+        
         if (!mounted) return;
 
-        console.log('[MarketplaceListing DEBUG] getCategoriesApi result:', res);
-        setApiCategories(res);
+        if (styleRes) {
+          setApiStyles(styleRes);
+        }
+
+        if (res) {
+          console.log('[MarketplaceListing DEBUG] getCategoriesApi result:', res);
+          setApiCategories(res);
+        }
 
         // 로컬 스토리지에 저장된 데이터가 없으면 초기값 세팅 (있으면 그것 사용)
         if (!localStorage.getItem('marketplace_categories')) {
@@ -521,7 +597,7 @@ function MarketplaceListingContent() {
             id: `cat_api_${c.id}`,
             name: c.name,
             items: [],
-            filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+            filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE', searchQuery: '' },
             page: 0,
             hasMore: true,
             isLoading: false,
@@ -543,16 +619,12 @@ function MarketplaceListingContent() {
 
   // Fetch Logic
   const fetchCategoryItems = async (category: Category, pageToFetch: number): Promise<{ items: any[], hasMore: boolean }> => {
-    // Fallback Map: API 로딩 지연/실패 시 사용
-    const FALLBACK_IDS: Record<string, number> = {
-      '가방': 1, '바지': 2, '상의': 3, '소품': 4, '신발': 5, '아우터': 6, '원피스/스커트': 7
-    };
-
+    // Fallback Map Removed - rely on API
     // 안전한 매칭 (Major Category)
     // apiCategories가 null일 수 있으므로 ?. 사용
     const apiCat = apiCategories?.find(c => c.name === category.name);
-    // API 데이터가 있으면 그 ID 사용, 없으면 Fallback ID 사용
-    const majorCategoryId = apiCat?.id ?? FALLBACK_IDS[category.name];
+    // API 데이터가 있으면 그 ID 사용
+    const majorCategoryId = apiCat?.id;
 
     // 만약 매칭되는 카테고리 ID를 못 찾았다면 (API 데이터 문제 or 이름 불일치) -> 비정상, fetch 중단하거나 전체조회?
     // 여기서는 안전하게 빈 배열 반환하여 엉뚱한 데이터 노출 방지
@@ -616,11 +688,51 @@ function MarketplaceListingContent() {
         const params: any = {
           page: pageToFetch,
           limit: limit,
-          sort: category.filters.sort,
         };
 
-        if (category.filters.minPrice !== undefined) params.minPrice = category.filters.minPrice;
-        if (category.filters.maxPrice !== undefined) params.maxPrice = category.filters.maxPrice;
+        // Determine Sort & Price Order
+        // 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC'
+        if (category.filters.sort === 'LATEST') {
+          params.sort = 'LATEST';
+        } else if (category.filters.sort === 'POPULAR') {
+          params.sort = 'POPULAR';
+        } else if (category.filters.sort === 'PRICE_ASC') {
+          // Sort is technically still needed if backend requires it, or maybe just priceOrder
+          // Controller default is LATEST, so we might need to send something else or rely on priceOrder
+          params.sort = 'LATEST'; // Default sort
+          params.priceBasis = category.filters.priceBasis;
+          params.priceOrder = 'ASC';
+        } else if (category.filters.sort === 'PRICE_DESC') {
+          params.sort = 'LATEST';
+          params.priceBasis = category.filters.priceBasis;
+          params.priceOrder = 'DESC';
+        }
+
+        // Map Styles: string[] -> number[]
+        if (category.filters.styles.length > 0) {
+          const mappedStyleIds = category.filters.styles
+             .map(sName => apiStyles.find(as => as.name === sName)?.id)
+             .filter((id): id is number => id !== undefined); 
+          
+          if (mappedStyleIds.length > 0) {
+            params.styleIds = mappedStyleIds;
+          }
+        }
+
+        if (category.filters.minPrice !== undefined) {
+          params.minPrice = category.filters.minPrice;
+          // Ensure priceBasis is sent if filtering by price, though sort logic adds it
+          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
+        }
+        if (category.filters.maxPrice !== undefined) {
+          params.maxPrice = category.filters.maxPrice;
+          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
+        }
+
+        // Search Query
+        if (category.filters.searchQuery) {
+            params.keyword = category.filters.searchQuery;
+        }
 
         const selectedSubName = category.filters.subCategory;
         if (selectedSubName) {
@@ -716,7 +828,7 @@ function MarketplaceListingContent() {
       id: `cat${Date.now()}`,
       name: majorCategory,
       items: [],
-      filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false },
+      filters: { styles: [], subCategory: '', sort: 'LATEST', myClosetOnly: false, priceBasis: 'PRICE', searchQuery: '' },
       page: 0,
       hasMore: true,
       isLoading: false
@@ -729,9 +841,6 @@ function MarketplaceListingContent() {
 
   const toggleProductPin = (categoryId: string, productId: string) => {
     setCategories(prevCategories => {
-      // 스타일 탭 전체에서 이미 핀이 한 개라도 꽂혀 있는지 확인
-      const hasAnyPinGlobally = prevCategories.some(cat => cat.pinnedProductIds && cat.pinnedProductIds.size > 0);
-
       return prevCategories.map(cat => {
         if (cat.id !== categoryId) return cat;
 
@@ -739,38 +848,60 @@ function MarketplaceListingContent() {
         const newPinnedSet = new Set(cat.pinnedProductIds || []);
 
         if (isPinned) {
-          // 이미 핀이 꽂혀 있는 경우, 해제는 언제나 가능합니다.
           newPinnedSet.delete(productId);
         } else {
-          // 새로운 핀을 꽂으려 할 때 이미 다른 핀이 어딘가에(현재 카테고리 포함) 있으면 차단합니다.
-          if (hasAnyPinGlobally) {
-            // alert("핀은 한 번에 한 개만 꽂을 수 있습니다. 다른 핀을 꽂으려면 기존 핀을 해제해주세요.");
-            return cat;
-          }
           newPinnedSet.add(productId);
         }
 
-        return { ...cat, pinnedProductIds: newPinnedSet.size > 0 ? newPinnedSet : undefined };
+        return { 
+          ...cat, 
+          pinnedProductIds: newPinnedSet.size > 0 ? newPinnedSet : undefined 
+        };
       });
     });
   };
 
-  const hasPinnedItem = categories.some(cat => cat.pinnedProductIds && cat.pinnedProductIds.size > 0);
+  const totalPinnedCount = categories.reduce((acc, cat) => acc + (cat.pinnedProductIds?.size || 0), 0);
+  const hasPinnedItem = totalPinnedCount > 0;
   const showAIButton = isPinningEnabled || hasPinnedItem;
 
-  const handleMainButtonClick = async () => {
-    if (!showAIButton) {
+  const handleAIRec = () => {
+    if (!isPinningEnabled) {
       setIsPinningEnabled(true);
       return;
     }
 
-    if (!hasPinnedItem) {
+    if (totalPinnedCount === 0) {
       alert("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
       return;
     }
 
-    // AI recommendation logic (placeholder)
     alert("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
+  };
+
+  const handleFitting = () => {
+    if (!isPinningEnabled) {
+      setIsPinningEnabled(true);
+      return;
+    }
+
+    if (totalPinnedCount === 0) {
+      alert("피팅하고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
+      return;
+    }
+
+    const params = new URLSearchParams();
+    categories.forEach(cat => {
+      if (cat.pinnedProductIds) {
+        const productId = Array.from(cat.pinnedProductIds)[0];
+        if (cat.name === '상의') params.set('topId', productId);
+        else if (cat.name === '바지' || cat.name === '원피스/스커트') params.set('bottomId', productId);
+        else if (cat.name === '신발') params.set('shoesId', productId);
+        else if (cat.name === '소품') params.set('headId', productId);
+        else if (cat.name === '아우터') params.set('topId', productId);
+      }
+    });
+    navigate(`/virtual-fitting?${params.toString()}`);
   };
 
   const handleResetPinning = () => {
@@ -790,31 +921,43 @@ function MarketplaceListingContent() {
       <Header title="RE:FIT" showLogo={true} />
 
       <div className="pt-[60px]">
-        <div className="sticky top-[60px] z-20 bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 flex items-center gap-2 border-b border-gray-100 transition-all">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-            <input
-              type="text"
-              placeholder="상품명으로 검색"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#F4F7F8] border border-transparent rounded-lg py-2.5 pl-9 pr-4 text-sm focus:outline-none focus:border-[#54738C] transition-colors"
-            />
+        <div className="sticky top-[60px] z-20 bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 flex items-center justify-between border-b border-gray-100 transition-all">
+          <div className="flex flex-col">
+            <h2 className="text-sm font-bold text-gray-800">
+              {isPinningEnabled ? "아이템을 선택해주세요" : "마켓플레이스 탐색 중"}
+            </h2>
+            <p className="text-[10px] text-gray-500">
+              {isPinningEnabled 
+                ? (totalPinnedCount > 0 ? `${totalPinnedCount}개의 아이템 선택됨` : "의류에 핀을 꽂아보세요")
+                : "카테고리별 상품을 둘러보세요"
+              }
+            </p>
           </div>
-          <button
-            onClick={handleMainButtonClick}
-            className={`h-10 px-4 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 flex-shrink-0 text-white ${
-              showAIButton 
-                ? "bg-gradient-to-br from-[#2281B9] to-[#1a6591]" 
-                : "bg-gray-800"
-            }`}
-            title={showAIButton ? "AI 조합 추천" : "상품 고정하기"}
-          >
-            {showAIButton ? <Sparkles size={18} /> : <Pin size={18} />}
-            <span className="text-sm font-medium">
-              {showAIButton ? "AI 추천" : "핀 꽂기"}
-            </span>
-          </button>
+          
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleAIRec}
+              className={`h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white ${
+                isPinningEnabled 
+                  ? "bg-gradient-to-br from-[#FF9D6C] to-[#F57F7A]" 
+                  : "bg-gray-800"
+              }`}
+            >
+              <Sparkles size={14} />
+              <span className="text-xs font-bold whitespace-nowrap">AI 추천</span>
+            </button>
+
+            <button
+              onClick={handleFitting}
+              className={`h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white ${
+                isPinningEnabled 
+                  ? "bg-gradient-to-br from-[#54738C] to-[#3d5669]" 
+                  : "bg-gray-800"
+              }`}
+            >
+              <Shirt size={14} />
+              <span className="text-xs font-bold whitespace-nowrap">가상 피팅</span>
+            </button>
 
           {showAIButton && (
             <button
@@ -825,13 +968,13 @@ function MarketplaceListingContent() {
               <RotateCcw size={18} />
             </button>
           )}
+          </div>
         </div>
 
         <div className="pt-4">
           {categories.map((category, index) => {
-            // Derive subCategories from API for this category
             const apiCat = apiCategories?.find(c => c.name === category.name);
-            const subCats = apiCat?.children?.map(child => child.name) || (SUB_CATEGORIES[category.name] || []);
+            const subCats = apiCat?.children?.map(child => child.name) || [];
 
             return (
               <div key={category.id} className="mb-4">
@@ -845,8 +988,8 @@ function MarketplaceListingContent() {
                   toggleProductPin={toggleProductPin}
                   loadMoreItems={loadMoreItems}
                   apiCategories={apiCategories ?? undefined}
+                  apiStyles={apiStyles}
                   isPinningEnabled={isPinningEnabled}
-                  hasAnyPinGlobally={hasPinnedItem}
                 />
               </div>
             );
@@ -878,7 +1021,7 @@ function MarketplaceListingContent() {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 max-h-[400px] overflow-y-auto">
-              {(apiCategories ? apiCategories.map(c => c.name) : MAJOR_CATEGORIES).map(category => {
+              {(apiCategories || []).map(c => c.name).map(category => {
                 const isSelected = categories.some(c => c.name === category);
                 return (
                   <button

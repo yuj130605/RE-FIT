@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
-import { Plus, RefreshCcw, ChevronRight, Loader2 } from "lucide-react";
+import { Plus, RefreshCcw, ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { getMyClothesApi } from "@/api/clothes";
@@ -20,6 +20,19 @@ export default function Closet() {
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
   const scrollLeftRef = useRef(0);
+
+  const scrollRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const scroll = (category: string, direction: 'left' | 'right') => {
+    const container = scrollRefs.current[category];
+    if (container) {
+      const scrollAmount = 300; // Adjust as needed
+      container.scrollBy({
+        left: direction === 'left' ? -scrollAmount : scrollAmount,
+        behavior: 'smooth'
+      });
+    }
+  };
 
   // Redux
   const userId = useSelector((state: RootState) => state.auth.userId);
@@ -256,7 +269,11 @@ export default function Closet() {
           <div
             ref={scrollContainerRef}
             onWheel={handleWheel}
-            className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseLeave}
+            className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing"
           >
             {categories.map((category) => (
               <button
@@ -313,35 +330,54 @@ export default function Closet() {
                       )}
                     </div>
 
-                    <div
-                      onWheel={handleWheel}
-                      onScroll={(e) => handleHorizontalScroll(e, category)}
-                      className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing"
-                      onMouseDown={handleMouseDown}
-                      onMouseMove={handleMouseMove}
-                      onMouseUp={handleMouseUp}
-                      onMouseLeave={handleMouseLeave}
-                    >
-                      {categoryProducts.map((product) => (
-                        <div
-                          key={product.clothesId}
-                          onClick={() => { if (dragDistanceRef.current < 5) navigate(`/product/${product.clothesId}`); }}
-                          className="flex-shrink-0 w-[120px] h-[120px] bg-gray-50 rounded-xl overflow-hidden shadow-sm"
-                        >
-                          <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
-                        </div>
-                      ))}
-                      
-                      {/* Loading more indicator inside the list */}
-                      {filterCategory === "전체" && categoryHasMore[category] && (
-                        <div className="flex-shrink-0 w-[120px] h-[120px] flex items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-100">
-                          {isFetchingMore[category] ? (
-                            <Loader2 className="w-6 h-6 text-[#54738C] animate-spin" />
-                          ) : (
-                            <span className="text-[10px] text-gray-400 text-center px-2">당겨서 더 보기</span>
-                          )}
-                        </div>
-                      )}
+                    <div className="relative group/list">
+                      {/* Left Button */}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); scroll(category, 'left'); }}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-700 opacity-0 group-hover/list:opacity-100 transition-opacity disabled:opacity-0"
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+
+                      <div
+                        ref={(el) => { scrollRefs.current[category] = el; }}
+                        onWheel={handleWheel}
+                        onScroll={(e) => handleHorizontalScroll(e, category)}
+                        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing"
+                        onMouseDown={handleMouseDown}
+                        onMouseMove={handleMouseMove}
+                        onMouseUp={handleMouseUp}
+                        onMouseLeave={handleMouseLeave}
+                      >
+                        {categoryProducts.map((product) => (
+                          <div
+                            key={product.clothesId}
+                            onClick={() => { if (dragDistanceRef.current < 5) navigate(`/product/${product.clothesId}`); }}
+                            className="flex-shrink-0 w-[120px] h-[120px] bg-gray-50 rounded-xl overflow-hidden shadow-sm"
+                          >
+                            <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
+                          </div>
+                        ))}
+                        
+                        {/* Loading more indicator inside the list */}
+                        {filterCategory === "전체" && categoryHasMore[category] && (
+                          <div className="flex-shrink-0 w-[120px] h-[120px] flex items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-100">
+                            {isFetchingMore[category] ? (
+                              <Loader2 className="w-6 h-6 text-[#54738C] animate-spin" />
+                            ) : (
+                              <span className="text-[10px] text-gray-400 text-center px-2">당겨서 더 보기</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right Button */}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); scroll(category, 'right'); }}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-700 opacity-0 group-hover/list:opacity-100 transition-opacity disabled:opacity-0"
+                      >
+                        <ChevronRight size={18} />
+                      </button>
                     </div>
                   </div>
                 );

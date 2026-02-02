@@ -1,9 +1,12 @@
-import { Home, Sparkles, Camera, ShoppingBag, User, MessageCircle } from "lucide-react";
+import { Home, Sparkles, Camera, ShoppingBag, User, LogIn } from "lucide-react";
 import { useNavigate, useLocation } from "react-router";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/store";
 
 export default function BottomNav({ currentPage }: { currentPage?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
 
   // Determine current page from URL if not provided
   const getCurrentPage = () => {
@@ -14,21 +17,26 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
     if (path.startsWith("/virtual-fitting") || path.startsWith("/fitting")) return "virtualFitting";
     if (path.startsWith("/my-closet") || path.startsWith("/closet")) return "closet";
     if (path.startsWith("/my-page")) return "myPage";
+    if (path.startsWith("/login")) return "login";
     return "";
   };
 
   const activePage = getCurrentPage();
 
-  const navItems = [
+  const navItems = isAuthenticated ? [
     { id: "home", label: "홈", icon: Home, path: "/home" },
     { id: "marketplace", label: "스타일", icon: Sparkles, path: "/marketplace" },
     { id: "virtualFitting", label: "피팅", icon: Camera, path: "/virtual-fitting" },
     { id: "closet", label: "옷장", icon: ShoppingBag, path: "/my-closet" },
     { id: "myPage", label: "마이", icon: User, path: "/my-page" },
+  ] : [
+    { id: "home", label: "홈", icon: Home, path: "/home" },
+    { id: "marketplace", label: "스타일", icon: Sparkles, path: "/marketplace" },
+    { id: "login", label: "로그인", icon: LogIn, path: "/login" },
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-w-md mx-auto">
+    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-w-md mx-auto z-50">
       <div className="flex items-center justify-around py-2 px-2">
         {navItems.map((item) => {
           const Icon = item.icon;

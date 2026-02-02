@@ -49,12 +49,16 @@ export default function CreateAvatar() {
 
     try {
       setIsGenerating(true);
+
       if (uploadedFile instanceof File) {
         try {
           // Send both file and realismLevel to API
-          await updateUserAvatarApi(userId, uploadedFile, realismLevel);
-        } catch (apiError) {
+          const responseMessage = await updateUserAvatarApi(userId, uploadedFile, realismLevel);
+          alert(responseMessage); // Show server response as alert
+        } catch (apiError: any) {
           console.error("API error, but proceeding for UX:", apiError);
+          const errorMessage = apiError.response?.data || "업로드 중 오류가 발생했지만 진행합니다.";
+          alert(errorMessage);
         }
       }
 
@@ -108,37 +112,48 @@ export default function CreateAvatar() {
       {/* Header */}
       <div className={`text-center pb-2 px-6 ${isEditMode ? 'pt-20' : 'pt-4'}`}>
         <img src={refitLogo} alt="RE:FIT" className="h-10 mx-auto mb-3" />
-        <h2 className="text-xl font-bold text-gray-900 mb-1">AI 아바타 생성</h2>
-        <p className="text-sm text-gray-500">리얼리즘 단계에 따라 아바타가 생성됩니다</p>
+        <h2 className="text-xl font-bold text-gray-900 mb-1">가상 아바타 생성</h2>
+        <p className="text-sm text-gray-500">아바타는 가상 피팅에 활용됩니다</p>
       </div>
 
       {/* Content */}
       <div className="flex-1 flex flex-col items-center px-6 py-4">
         
         {/* Realism Level Selection */}
-        <div className="w-full mb-8 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-          <div className="flex items-center gap-2 mb-4">
+        <div className="w-full mb-8">
+          <div className="flex items-center gap-2 mb-6">
             <Info size={16} className="text-[#54738C]" />
-            <span className="text-sm font-semibold text-gray-700">리얼리즘 단계 선택 (1-5)</span>
+            <span className="text-sm font-semibold text-gray-700">리얼리즘 단계 선택</span>
           </div>
-          <div className="flex justify-between items-center gap-2">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <button
-                key={level}
-                onClick={() => setRealismLevel(level)}
-                className={`flex-1 h-12 rounded-xl font-bold transition-all duration-200 ${
-                  realismLevel === level
-                    ? "bg-[#54738C] text-white shadow-md scale-105"
-                    : "bg-white text-gray-400 border border-gray-200 hover:border-[#54738C]/50"
-                }`}
-              >
-                {level}
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-between mt-2 px-1">
-            <span className="text-[10px] text-gray-400 font-medium">부드럽게</span>
-            <span className="text-[10px] text-gray-400 font-medium">사실적으로</span>
+          
+          <div className="relative px-4">
+            {/* Connecting Line */}
+            <div className="absolute top-1/2 left-4 right-4 h-0.5 bg-gray-200 -z-10 -translate-y-1/2" />
+            
+            <div className="flex justify-between items-center">
+              {[1, 2, 3].map((level) => (
+                <button
+                  key={level}
+                  onClick={() => setRealismLevel(level)}
+                  className="group relative flex flex-col items-center justify-center"
+                >
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 z-10 ${
+                    realismLevel === level
+                      ? "bg-[#54738C] border-white shadow-lg scale-110"
+                      : "bg-white border-gray-200 hover:border-[#54738C]/50"
+                  }`}>
+                    {realismLevel === level && (
+                      <div className="w-4 h-4 bg-white rounded-full" />
+                    )}
+                  </div>
+                  <span className={`absolute -bottom-8 text-xs font-medium whitespace-nowrap transition-colors ${
+                    realismLevel === level ? "text-[#54738C]" : "text-gray-400"
+                  }`}>
+                    {level === 1 ? "낮음" : level === 2 ? "보통" : "높음"}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -146,21 +161,23 @@ export default function CreateAvatar() {
         <div className="mb-8 relative w-full flex justify-center">
           <div className="w-64 h-80 bg-gradient-to-b from-gray-50 to-white rounded-3xl overflow-hidden shadow-lg flex items-center justify-center border border-gray-100">
             {isGenerating ? (
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center p-4 text-center">
                 <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#54738C] mb-4"></div>
-                <p className="text-xs text-gray-500 font-medium">{realismLevel}단계로 생성 중...</p>
+                <p className="text-xs text-gray-500 font-medium whitespace-pre-wrap">
+                  사진 업로드 중...
+                </p>
               </div>
             ) : uploadedImage ? (
               <img
                 src={uploadedImage}
                 alt="Avatar"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover object-top"
               />
             ) : (
               <div className="text-center text-gray-400">
                 <Camera className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-xs font-medium">사진을 업로드하면</p>
-                <p className="text-xs font-medium">아바타가 생성됩니다</p>
+                <p className="text-xs font-medium">아바타 생성을 위해</p>
+                <p className="text-xs font-medium">사진을 업로드해주세요</p>
               </div>
             )}
           </div>
