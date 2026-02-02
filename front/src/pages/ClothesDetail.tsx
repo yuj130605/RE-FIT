@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ChevronLeft, ChevronDown, X, Bell, Edit, Trash2, MessageCircle, Eye, EyeOff, Heart } from "lucide-react";
+import { ChevronLeft, ChevronDown, X, Bell, Edit, Trash2, Eye, EyeOff, Heart } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
@@ -32,6 +32,9 @@ import {
   addWishlistApi,
   removeWishlistApi
 } from "@/api/wishlist";
+import {
+  getUserProfileApi
+} from "@/api/user";
 
 import type { ClothesDetailResponse } from "@/types/clothes";
 import type { PurchaseRequestDto } from "@/types/purchase";
@@ -40,6 +43,7 @@ import TradeTypeModal from "@/components/TradeTypeModal";
 import BidModal from "@/components/BidModal";
 import AuctionRegisterModal from "@/components/AuctionRegisterModal";
 import BidHistoryModal from "@/components/BidHistoryModal";
+import FloatingChatButton from "@/components/FloatingChatButton";
 
 // import type { PurchaseRequestDto } from "@/types/purchase";
 // import type { BidDto } from "@/types/auction";
@@ -52,9 +56,11 @@ export default function ClothesDetail() {
 
   // Redux: Get current user info
   const userId = useSelector((state: RootState) => state.auth.userId);
+  const authNickname = useSelector((state: RootState) => state.auth.nickname);
 
   const [product, setProduct] = useState<ClothesDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ownerNickname, setOwnerNickname] = useState<string>("");
 
   // UI States
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -107,6 +113,22 @@ export default function ClothesDetail() {
       setProduct(data);
       setIsPrivate(Number(data.isPrivate) === 1 || (data.isPrivate as any) === true);
 
+      if (data.ownerId) {
+        if (data.isOwner && authNickname) {
+          setOwnerNickname(authNickname);
+        } else {
+          try {
+            const ownerProfile = await getUserProfileApi(data.ownerId);
+            setOwnerNickname(ownerProfile.nickname ?? "");
+          } catch (error) {
+            console.error("Failed to load owner profile", error);
+            setOwnerNickname("");
+          }
+        }
+      } else {
+        setOwnerNickname("");
+      }
+
       // Check wishlist status
       if (userId) {
         const wishlistRes = await getWishlistApi({ size: 100 });
@@ -122,7 +144,7 @@ export default function ClothesDetail() {
 
   useEffect(() => {
     loadProduct();
-  }, [clothesId, userId]);
+  }, [clothesId, userId, authNickname]);
 
   // Load received requests if owner
   useEffect(() => {
@@ -297,20 +319,22 @@ export default function ClothesDetail() {
       try {
         const d = new Date(end);
         if (!isNaN(d.getTime())) {
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, "0");
-          const dd = String(d.getDate()).padStart(2, "0");
-          endIso = `${yyyy}-${mm}-${dd}T23:59:59`;
-        } else {
-          const m = String(end).match(/^(\d{4}-\d{2}-\d{2})/);
-          endIso = m ? `${m[1]}T23:59:59` : String(end);
+          // Format as LocalDateTime: yyyy-MM-ddTHH:mm:ss
+          const year = d.getFullYear();
+          const month = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          const hours = String(d.getHours()).padStart(2, "0");
+          const minutes = String(d.getMinutes()).padStart(2, "0");
+          const seconds = String(d.getSeconds()).padStart(2, "0");
+          endIso = `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
         }
       } catch (e) {
         endIso = String(end);
       }
 
-      // Accept as Auction — send only expected field `auctionEndAt`
+      // Accept as Auction — send expected fields `auction` and `auctionEndAt`
       await acceptPurchaseRequestAsAuctionApi(selectedOfferId, {
+        auction: true,
         auctionEndAt: endIso,
       });
       alert("경매가 시작되었습니다!");
@@ -522,6 +546,16 @@ export default function ClothesDetail() {
           <div className="text-gray-500">사이즈</div>
           <div className="text-gray-900 text-right">{product.size || '정보 없음'}</div>
 
+          <div className="text-gray-500">스타일</div>
+          <div className="text-gray-900 text-right">
+            {product.styles && product.styles.length > 0 ? product.styles.join(", ") : "정보 없음"}
+          </div>
+
+          <div className="text-gray-500">옷 주인</div>
+          <div className="text-gray-900 text-right">
+            {ownerNickname || "정보 없음"}
+          </div>
+
           <div className="text-gray-500">구매 일시</div>
           <div className="text-gray-900 text-right">{product.purchasedAt ? new Date(product.purchasedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '-'}</div>
         </div>
@@ -664,19 +698,17 @@ export default function ClothesDetail() {
       />
 
       {/* Floating Chat Button */}
-      <button
-        onClick={handleChat}
-        className="fixed bottom-28 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-40"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button>
+      {/* Floating Chat Button */}
+      <FloatingChatButton />
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
-          {toastMessage}
-        </div>
-      )}
-    </div>
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
+    </div >
   );
 }

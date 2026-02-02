@@ -13,8 +13,8 @@ export default function OffersListModal({ isOpen, onClose, offers, onAccept, onR
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
-      <div className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto">
+    <div onClick={onClose} className="fixed inset-0 bg-black/50 z-50 flex items-end max-w-md mx-auto">
+      <div onClick={(e) => e.stopPropagation()} className="bg-white w-full rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">구매 요청 내역</h2>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full">

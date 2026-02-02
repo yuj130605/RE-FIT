@@ -56,20 +56,20 @@ export default function PurchaseBids() {
 
   const confirmCancel = async () => {
     if (!selectedPurchase) return;
-    
+
     if (selectedPurchase.sellerConfirmed) {
-        alert("판매자가 이미 확정하여 취소할 수 없습니다.");
-        return;
+      alert("판매자가 이미 확정하여 취소할 수 없습니다.");
+      return;
     }
 
     try {
-        await cancelTradeApi(selectedPurchase.tradeId);
-        loadPurchases();
-        setShowCancelModal(false);
-        setSelectedPurchase(null);
+      await cancelTradeApi(selectedPurchase.tradeId);
+      loadPurchases();
+      setShowCancelModal(false);
+      setSelectedPurchase(null);
     } catch (error) {
-        console.error("Failed to cancel trade:", error);
-        alert("거래 취소에 실패했습니다.");
+      console.error("Failed to cancel trade:", error);
+      alert("거래 취소에 실패했습니다.");
     }
   };
 
@@ -81,13 +81,13 @@ export default function PurchaseBids() {
   const confirmPurchase = async () => {
     if (!selectedPurchase) return;
     try {
-        await confirmTradeByBuyerApi(selectedPurchase.tradeId);
-        loadPurchases();
-        setShowConfirmModal(false);
-        setSelectedPurchase(null);
+      await confirmTradeByBuyerApi(selectedPurchase.tradeId);
+      loadPurchases();
+      setShowConfirmModal(false);
+      setSelectedPurchase(null);
     } catch (error) {
-        console.error("Failed to confirm trade:", error);
-        alert("구매 확정에 실패했습니다.");
+      console.error("Failed to confirm trade:", error);
+      alert("구매 확정에 실패했습니다.");
     }
   };
 
@@ -106,8 +106,8 @@ export default function PurchaseBids() {
         <button
           onClick={() => setActiveTab("TRADING")}
           className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "TRADING"
-              ? "text-[#54738C]"
-              : "text-gray-500"
+            ? "text-[#54738C]"
+            : "text-gray-500"
             }`}
         >
           거래중
@@ -118,8 +118,8 @@ export default function PurchaseBids() {
         <button
           onClick={() => setActiveTab("CONFIRMED")}
           className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === "CONFIRMED"
-              ? "text-[#54738C]"
-              : "text-gray-500"
+            ? "text-[#54738C]"
+            : "text-gray-500"
             }`}
         >
           구매완료
@@ -131,7 +131,7 @@ export default function PurchaseBids() {
 
       <div className="p-4 space-y-3">
         {isLoading ? (
-            <div className="text-center py-10 text-gray-500">로딩 중...</div>
+          <div className="text-center py-10 text-gray-500">로딩 중...</div>
         ) : purchases && purchases.length > 0 ? (
           purchases.map((purchase) => (
             <div
@@ -161,11 +161,11 @@ export default function PurchaseBids() {
                         완료
                       </span>
                     )}
-                     {purchase.status === "CANCELED" && (
-                        <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
-                            <X className="w-3 h-3" />
-                            취소됨
-                        </span>
+                    {purchase.status === "CANCELED" && (
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1">
+                        <X className="w-3 h-3" />
+                        취소됨
+                      </span>
                     )}
                   </div>
                   <p className="text-sm text-gray-500 mb-1">
@@ -192,8 +192,8 @@ export default function PurchaseBids() {
                     onClick={() => handleCancelTransaction(purchase)}
                     disabled={purchase.sellerConfirmed}
                     className={`flex-1 py-2 border rounded-xl text-sm font-medium ${purchase.sellerConfirmed
-                        ? "border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
-                        : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                      ? "border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
+                      : "border-gray-300 text-gray-700 hover:bg-gray-50"
                       }`}
                   >
                     거래 취소
@@ -203,8 +203,8 @@ export default function PurchaseBids() {
                     onClick={() => handleConfirmPurchase(purchase)}
                     disabled={purchase.buyerConfirmed}
                     className={`flex-1 py-2 rounded-xl text-sm font-medium ${purchase.buyerConfirmed
-                        ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                        : "bg-[#54738C] text-white hover:bg-[#435c70]"
+                      ? "bg-gray-200 text-gray-500 cursor-not-allowed"
+                      : "bg-[#54738C] text-white hover:bg-[#435c70]"
                       }`}
                   >
                     {purchase.buyerConfirmed ? "확정완료" : "구매 확정"}

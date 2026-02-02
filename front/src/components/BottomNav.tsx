@@ -14,7 +14,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
     const path = location.pathname;
     if (path === "/home" || path === "/") return "home";
     if (path.startsWith("/marketplace")) return "marketplace";
-    if (path.startsWith("/virtual-fitting") || path.startsWith("/fitting")) return "virtualFitting";
+    if (path.startsWith("/virtual-fitting")) return "virtualFitting";
     if (path.startsWith("/my-closet") || path.startsWith("/closet")) return "closet";
     if (path.startsWith("/my-page")) return "myPage";
     if (path.startsWith("/login")) return "login";
@@ -53,8 +53,8 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
               />
               <span
                 className={`text-xs ${isActive
-                    ? "text-[#54738C] font-medium"
-                    : "text-gray-400"
+                  ? "text-[#54738C] font-medium"
+                  : "text-gray-400"
                   }`}
               >
                 {item.label}

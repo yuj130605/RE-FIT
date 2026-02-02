@@ -7,6 +7,7 @@ import {
   deleteClothesApi,
   registClothesApi,
   patchSalesInfoApi,
+  toggleClothesVisibilityApi,
 } from "@/api/clothes";
 import { getCategoriesApi, getStylesApi } from "@/api/metadata";
 import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
@@ -40,6 +41,7 @@ export default function EditClothes() {
   const [styleIds, setStyleIds] = useState<number[]>([]);
   const [size, setSize] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [initialIsPrivate, setInitialIsPrivate] = useState<boolean | null>(null);
   const [salePrice, setSalePrice] = useState("");
   const [description, setDescription] = useState("");
 
@@ -82,7 +84,9 @@ export default function EditClothes() {
       const mappedStyleIds = (data.styles || []).map((s) => stylesRes.find(st => st.name === s)?.id).filter(Boolean) as number[];
       setStyleIds(mappedStyleIds || []);
       setSize(data.size || "");
-      setIsPrivate(data.isPrivate === 1);
+      const privateValue = data.isPrivate === 1 || (data.isPrivate as any) === true;
+      setIsPrivate(privateValue);
+      setInitialIsPrivate(privateValue);
       setSalePrice(data.price ? String(data.price.toLocaleString()) : "");
       setDescription(data.description || "");
     } catch (error) {
@@ -161,6 +165,10 @@ export default function EditClothes() {
           console.error("PATCH /sales-info failed:", err.response?.data ?? err.message ?? err);
           throw err; // rethrow to be caught by outer catch
         }
+      }
+
+      if (initialIsPrivate !== null && isPrivate !== initialIsPrivate) {
+        await toggleClothesVisibilityApi(Number(clothesId));
       }
 
       alert("상품이 수정되었습니다!");
