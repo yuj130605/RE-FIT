@@ -67,6 +67,26 @@ public class PurchaseRequestController {
     }
 
     /**
+     * 사용자가 받은 모든 구매 요청 목록 조회
+     *
+     * @param userId 인증된 사용자 ID
+     * @param page   페이지 번호 (1부터 시작)
+     * @param size   페이지 크기
+     * @return 구매 요청 목록 (페이징)
+     */
+    @GetMapping("/received")
+    public ResponseEntity<PageResponse<PurchaseRequestDto>> getReceivedRequests(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        log.info("받은 모든 구매 요청 목록 조회: userId={}, page={}, size={}", userId, page, size);
+        Pageable pageable = PageRequest.of(page - 1, size);
+
+        return ResponseEntity.ok(purchaseRequestService.getReceivedRequests(getUserId(userId), pageable));
+    }
+
+    /**
      * 구매 요청 수락 (경매 시작)
      *
      * @param requestId 구매 요청 ID

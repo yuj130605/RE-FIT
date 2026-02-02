@@ -36,6 +36,16 @@ public class PurchaseRequestDto {
     private Integer offerPrice;
 
     /**
+     * 의류 ID
+     */
+    private Integer clothesId;
+
+    /**
+     * 의류 이미지 URL
+     */
+    private String clothesImageUrl;
+
+    /**
      * 엔티티를 DTO로 변환
      */
     public static PurchaseRequestDto from(PurchaseRequest request) {
@@ -44,6 +54,8 @@ public class PurchaseRequestDto {
                 .offererId(request.getOfferer().getUserId())
                 .offererNickname(request.getOfferer().getNickname())
                 .offerPrice(request.getOfferPrice())
+                .clothesId(request.getClothes().getClothesId())
+                .clothesImageUrl(request.getClothes().getImageUrl())
                 .build();
     }
 }
