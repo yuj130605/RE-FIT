@@ -95,7 +95,7 @@ public class PurchaseRequestService {
         /**
          * 의류 소유자가 받은 구매 요청 목록 조회
          */
-        public PageResponse<PurchaseRequestDto> getReceivedRequests(Integer clothesId,
+        public PageResponse<PurchaseRequestDto> getReceivedRequestsByClothes(Integer clothesId,
                         Integer userId, Pageable pageable) {
                 // 의류 존재 여부 확인
                 Clothes clothes = clothesRepository.findById(clothesId)
@@ -120,7 +120,7 @@ public class PurchaseRequestService {
         /**
          * 사용자가 받은 모든 구매 요청 목록 조회 (내 의류 전체)
          */
-        public PageResponse<PurchaseRequestDto> getReceivedRequests(Integer userId, Pageable pageable) {
+        public PageResponse<PurchaseRequestDto> getReceivedRequestsByUser(Integer userId, Pageable pageable) {
                 // 구매 요청 목록 조회 (페이징)
                 Page<PurchaseRequest> requestPage = purchaseRequestRepository
                                 .findByClothes_Owner_UserId(userId, pageable);
