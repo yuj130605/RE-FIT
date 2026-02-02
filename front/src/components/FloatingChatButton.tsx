@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router";
-// import { useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 // import { getChatRoomsApi } from "@/api/chat";
 // import { Client } from "@stomp/stompjs";
 // import SockJS from "sockjs-client";
@@ -14,7 +14,7 @@ export default function FloatingChatButton({
   unreadCount: propUnreadCount,
 }: FloatingChatButtonProps) {
   const navigate = useNavigate();
-  // const userId = useSelector((s: any) => s.auth?.userId);
+  const isAuthenticated = useSelector((s: any) => s.auth?.isAuthenticated);
   const [internalUnread] = useState(0);
 
   // NOTE: 채팅 기능 구현 시 주석 해제 및 라이브러리 설치 필요 (@stomp/stompjs, sockjs-client)
@@ -59,6 +59,11 @@ export default function FloatingChatButton({
   */
 
   const displayCount = propUnreadCount !== undefined ? propUnreadCount : internalUnread;
+
+  // 로그인하지 않은 경우 버튼을 표시하지 않음
+  if (!isAuthenticated) {
+    return null;
+  }
 
   return (
     <button
