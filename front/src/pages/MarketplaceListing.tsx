@@ -622,11 +622,13 @@ function MarketplaceListingContent() {
         if (cat.id !== categoryId) return cat;
 
         const isPinned = cat.pinnedProductIds?.has(productId);
-        const newPinnedSet = new Set(cat.pinnedProductIds || []);
+        // Radio Behavior: clear others in this category
+        const newPinnedSet = new Set<string>();
 
         if (isPinned) {
-          newPinnedSet.delete(productId);
+          // Toggle off is allowed
         } else {
+          // Add new one (others implicitly cleared by starting with empty set)
           newPinnedSet.add(productId);
         }
 
@@ -650,6 +652,11 @@ function MarketplaceListingContent() {
 
     if (totalPinnedCount === 0) {
       alert("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
+      return;
+    }
+
+    if (totalPinnedCount > 1) {
+      alert("AI 조합 추천은 핀을 한 개만 선택한 경우에만 가능합니다.");
       return;
     }
 
