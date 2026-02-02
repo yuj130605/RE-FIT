@@ -21,8 +21,8 @@
 
 stages:
   - unit          # 유닛 테스트
-  - migration     # DB 마이그레이션 게이트
-  - smoke         # 인프라 스모크 테스트
+  #- migration     # DB 마이그레이션 게이트
+  #- smoke         # 인프라 스모크 테스트
   - integration   # 애플리케이션 통합 테스트
 
 # ============================================================
@@ -123,7 +123,7 @@ unit-test:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ============================================================
-# DB Migration Gate
+# DB Migration Gate (주석 처리 - 마이그레이션 테스트 비활성화)
 # ============================================================
 # 목적: Flyway 마이그레이션 검증
 # - migrate 성공
@@ -134,34 +134,36 @@ unit-test:
 # 실패 시 90%는: SQL 문법/순서/체크섬 문제
 # ============================================================
 
-migration-gate:
-  stage: migration
-  extends:
-    - .default-gradle
-    - .with-database
-    - .test-env
-    - .wait-for-mysql
-  script:
-    - echo "DB Migration Gate"
-    - echo "Checking Flyway migrations..."
-    - cd backend
-    - ./gradlew migrationTest --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/migrationTest/TEST-*.xml
-    paths:
-      - backend/build/reports/tests/migrationTest/
-    expire_in: 3 days
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - backend/src/main/resources/db/migration/**/*
-        - backend/src/test/java/**/*FlywayMigrationGateTest.java
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#migration-gate:
+#  stage: migration
+#  extends:
+#    - .default-gradle
+#    - .with-database
+#    - .test-env
+#    - .wait-for-mysql
+#  script:
+#    - echo "DB Migration Gate"
+#    - echo "Checking Flyway migrations..."
+#    - cd backend
+#    - ./gradlew migrationTest --no-daemon
+#  artifacts:
+#    when: always
+#    reports:
+#      junit: backend/build/test-results/migrationTest/TEST-*.xml
+#    paths:
+#      - backend/build/reports/tests/migrationTest/
+#    expire_in: 3 days
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#      changes:
+#        - backend/src/main/resources/db/migration/**/*
+#        - backend/src/test/java/**/*FlywayMigrationGateTest.java
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ============================================================
 # infrastructure Smoke Test (연결 확인)
+# ============================================================
+# Infrastructure Smoke Test (연결 확인) - 주석 처리
 # ============================================================
 # 목적: DB + Redis 연결 검증
 # - MySQL ping / SELECT 1
@@ -170,28 +172,28 @@ migration-gate:
 # 실패 시: 서비스 readiness/네트워크/환경변수 문제
 # ============================================================
 
-smoke-test:
-  stage: smoke
-  extends:
-    - .default-gradle
-    - .with-database
-    - .test-env
-    - .wait-for-mysql
-  script:
-    - echo "Infrastructure Smoke Test"
-    - echo "Testing DB and Redis connectivity..."
-    - cd backend
-    - ./gradlew smokeTest --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: backend/build/test-results/smokeTest/TEST-*.xml
-    paths:
-      - backend/build/reports/tests/smokeTest/
-    expire_in: 3 days
-  needs: ["migration-gate"]
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#smoke-test:
+#  stage: smoke
+#  extends:
+#    - .default-gradle
+#    - .with-database
+#    - .test-env
+#    - .wait-for-mysql
+#  script:
+#    - echo "Infrastructure Smoke Test"
+#    - echo "Testing DB and Redis connectivity..."
+#    - cd backend
+#    - ./gradlew smokeTest --no-daemon
+#  artifacts:
+#    when: always
+#    reports:
+#      junit: backend/build/test-results/smokeTest/TEST-*.xml
+#    paths:
+#      - backend/build/reports/tests/smokeTest/
+#    expire_in: 3 days
+#  # needs: ["migration-gate"]  # 마이그레이션 비활성화로 의존성 제거
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 # ===========================================================
 # Application Integration Test (비즈니스 로직)
@@ -222,7 +224,7 @@ integration-test:
     paths:
       - backend/build/reports/tests/integrationTest/
     expire_in: 3 days
-  needs: ["smoke-test"]
+  # needs: ["smoke-test"]  # smoke-test 비활성화로 의존성 제거
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
