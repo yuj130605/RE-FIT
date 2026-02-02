@@ -95,6 +95,8 @@ export default function ClothesDetail() {
     description: "",
   });
 
+  const [isOfferSubmitting, setIsOfferSubmitting] = useState(false);
+
   // Simple Toast State
   const [toastMessage, setToastMessage] = useState("");
 
@@ -259,6 +261,9 @@ export default function ClothesDetail() {
       return;
     }
 
+    if (isOfferSubmitting) return;
+    setIsOfferSubmitting(true);
+
     try {
       await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
       alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
@@ -274,6 +279,8 @@ export default function ClothesDetail() {
       } else {
         alert("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
       }
+    } finally {
+      setIsOfferSubmitting(false);
     }
   };
 
@@ -694,9 +701,12 @@ export default function ClothesDetail() {
 
               <button
                 onClick={handleSubmitOffer}
-                className="w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
+                disabled={isOfferSubmitting}
+                className={`w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold transition-colors ${
+                  isOfferSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#435c70]'
+                }`}
               >
-                제안 보내기
+                {isOfferSubmitting ? "전송 중..." : "제안 보내기"}
               </button>
             </div>
           </div>
