@@ -46,12 +46,20 @@ fi
 if [ -z "$(docker ps --format '{{.Names}}' | grep 'nginx-proxy')" ]; then
     echo "common infra (nginx, db, redis) not running, starting..."
     docker compose --env-file "$LOCAL_ENV_PATH" -f docker-compose.common.yml up -d
+
+# Nginx 설정 변경 적용을 위해 강제 재시작
+echo "restarting nginx to apply configs..."
+docker compose --env-file "$LOCAL_ENV_PATH" -f docker-compose.common.yml restart nginx-proxy
     
     echo "waiting for db/nginx initialization (30s)..."
     sleep 30
 else
     echo "common infra is already running.."
 fi
+
+# Nginx 설정 변경 적용을 위해 강제 재시작 (무조건 실행)
+echo "restarting nginx to apply configs..."
+docker compose --env-file "$LOCAL_ENV_PATH" -f docker-compose.common.yml restart nginx-proxy
 
 # 1. 현재 실행 중인 환경 확인 (Blue가 켜져 있는지 확인)
 IS_BLUE=$(docker ps --format "{{.Names}}" | grep -E "^backend-blue$")
