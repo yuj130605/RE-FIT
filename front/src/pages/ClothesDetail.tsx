@@ -32,6 +32,9 @@ import {
   addWishlistApi,
   removeWishlistApi
 } from "@/api/wishlist";
+import {
+  getUserProfileApi
+} from "@/api/user";
 
 import type { ClothesDetailResponse } from "@/types/clothes";
 import type { PurchaseRequestDto } from "@/types/purchase";
@@ -52,9 +55,11 @@ export default function ClothesDetail() {
 
   // Redux: Get current user info
   const userId = useSelector((state: RootState) => state.auth.userId);
+  const authNickname = useSelector((state: RootState) => state.auth.nickname);
 
   const [product, setProduct] = useState<ClothesDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ownerNickname, setOwnerNickname] = useState<string>("");
 
   // UI States
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -107,6 +112,22 @@ export default function ClothesDetail() {
       setProduct(data);
       setIsPrivate(Number(data.isPrivate) === 1 || (data.isPrivate as any) === true);
 
+      if (data.ownerId) {
+        if (data.isOwner && authNickname) {
+          setOwnerNickname(authNickname);
+        } else {
+          try {
+            const ownerProfile = await getUserProfileApi(data.ownerId);
+            setOwnerNickname(ownerProfile.nickname ?? "");
+          } catch (error) {
+            console.error("Failed to load owner profile", error);
+            setOwnerNickname("");
+          }
+        }
+      } else {
+        setOwnerNickname("");
+      }
+
       // Check wishlist status
       if (userId) {
         const wishlistRes = await getWishlistApi({ size: 100 });
@@ -122,7 +143,7 @@ export default function ClothesDetail() {
 
   useEffect(() => {
     loadProduct();
-  }, [clothesId, userId]);
+  }, [clothesId, userId, authNickname]);
 
   // Load received requests if owner
   useEffect(() => {
@@ -515,6 +536,16 @@ export default function ClothesDetail() {
 
           <div className="text-gray-500">사이즈</div>
           <div className="text-gray-900 text-right">{product.size || '정보 없음'}</div>
+
+          <div className="text-gray-500">스타일</div>
+          <div className="text-gray-900 text-right">
+            {product.styles && product.styles.length > 0 ? product.styles.join(", ") : "정보 없음"}
+          </div>
+
+          <div className="text-gray-500">옷 주인</div>
+          <div className="text-gray-900 text-right">
+            {ownerNickname || "정보 없음"}
+          </div>
 
           <div className="text-gray-500">구매 일시</div>
           <div className="text-gray-900 text-right">{product.purchasedAt ? new Date(product.purchasedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '-'}</div>
