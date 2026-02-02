@@ -24,7 +24,7 @@ fi
 # 0.1 Nginx 설정 파일 초기화 (없으면 생성)
 # 이 파일이 없으면 Nginx가 시작하자마자 죽어서(Crash) 배포가 실패함
 if [ ! -f "./nginx/service-url.inc" ]; then
-    echo "nginx/service-url.inc 파일이 없습니다. 기본값(Blue)으로 생성합니다."
+    echo "nginx/service-url.inc 파일이 없습니다. 기본값(Blue)으로 생성합니다.."
     mkdir -p ./nginx
     cat > ./nginx/service-url.inc <<EOF
 set \$backend_url "backend-blue:8081";
