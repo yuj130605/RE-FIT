@@ -174,7 +174,7 @@ export default function ClothesDetail() {
     try {
       await toggleClothesVisibilityApi(clothesId);
       setIsPrivate(!isPrivate); // Optimistic update
-      alert(!isPrivate ? "상품이 비공개되었습니다" : "상품이 공개되었습니다");
+      setToastMessage(!isPrivate ? "상품이 비공개되었습니다" : "상품이 공개되었습니다");
     } catch (error) {
       console.error("Failed to toggle privacy", error);
     }
@@ -184,13 +184,13 @@ export default function ClothesDetail() {
   const handleSubmitBid = async (bidValue: number) => {
     try {
       await placeBidApi(clothesId, { bidPrice: bidValue });
-      alert(`₩${bidValue.toLocaleString()}에 입찰했습니다`);
+      setToastMessage(`₩${bidValue.toLocaleString()}에 입찰했습니다`);
       setShowBidModal(false);
       loadProduct(); // Refresh product data to show new current bid
     } catch (error: any) {
       console.error("Failed to place bid", error);
       const errorMessage = error.response?.data?.message || "입찰에 실패했습니다.";
-      alert(errorMessage);
+      setToastMessage(errorMessage);
     }
   };
 
@@ -198,10 +198,14 @@ export default function ClothesDetail() {
     if (confirm("정말 삭제하시겠습니까?")) {
       try {
         await deleteClothesApi(clothesId);
-        alert("상품이 삭제되었습니다");
-        navigate(-1);
-      } catch (error) {
+        setToastMessage("상품이 삭제되었습니다");
+        setTimeout(() => {
+          navigate(-1);
+        }, 1000);
+      } catch (error: any) {
         console.error("Failed to delete", error);
+        const errorMessage = error.response?.data?.message || "삭제에 실패했습니다.";
+        setToastMessage(errorMessage);
       }
     }
   };
@@ -218,7 +222,7 @@ export default function ClothesDetail() {
 
   const handleWishlistToggle = async () => {
     if (!userId) {
-      alert("로그인이 필요합니다.");
+      setToastMessage("로그인이 필요합니다.");
       return;
     }
 
@@ -257,7 +261,7 @@ export default function ClothesDetail() {
   const handleSubmitOffer = async () => {
     const priceValue = parseInt(offerPrice.replace(/,/g, ''));
     if (isNaN(priceValue) || priceValue <= 0) {
-      alert("올바른 가격을 입력해주세요");
+      setToastMessage("올바른 가격을 입력해주세요");
       return;
     }
 
@@ -266,18 +270,18 @@ export default function ClothesDetail() {
 
     try {
       await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
-      alert(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
+      setToastMessage(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
       setShowOfferModal(false);
       setOfferPrice("");
     } catch (error: any) {
       console.error("Failed to submit offer", error);
       const errorMessage = error.response?.data?.message;
       if (error.response?.status === 409 || (error.response?.status === 400 && errorMessage === "이미 구매 요청을 보냈습니다.")) {
-        alert("이미 구매 제안을 보낸 상품입니다.");
+        setToastMessage("이미 구매 제안을 보낸 상품입니다.");
         setShowOfferModal(false);
         setOfferPrice("");
       } else {
-        alert("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
+        setToastMessage("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
       }
     } finally {
       setIsOfferSubmitting(false);
@@ -296,11 +300,11 @@ export default function ClothesDetail() {
     if (!selectedOfferId) return;
     try {
       await acceptPurchaseRequestAsFixedApi(selectedOfferId);
-      alert("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
+      setToastMessage("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
       navigate("/chat"); // TODO: Chat room creation might be handled by backend
     } catch (error) {
-      console.error("Failed to accept as fixed.", error);
-      alert("거래 성사 실패");
+      console.error("Failed to accept as fixed", error);
+      setToastMessage("거래 성사 실패");
     }
   };
 
@@ -318,7 +322,7 @@ export default function ClothesDetail() {
   const handleSubmitAuction = async (auctionEndAt?: string) => {
     const end = auctionEndAt ?? auctionData.auctionEndAt;
     if (!end || !selectedOfferId) {
-      alert("경매 종료일을 입력해주세요");
+      setToastMessage("경매 종료일을 입력해주세요");
       return;
     }
 
@@ -346,26 +350,26 @@ export default function ClothesDetail() {
         auction: true,
         auctionEndAt: endIso,
       });
-      alert("경매가 시작되었습니다!");
+      setToastMessage("경매가 시작되었습니다!");
       setShowAuctionModal(false);
       // Refresh product to show auction status
       window.location.reload();
     } catch (error: any) {
       console.error("Failed to start auction", error, error.response?.data ?? error.message);
-      alert("경매 시작 실패");
+      setToastMessage("경매 시작 실패");
     }
   };
 
   const handleChat = async () => {
     if (!product) return;
     if (!userId) {
-      alert("로그인이 필요합니다.");
+      setToastMessage("로그인이 필요합니다.");
       navigate("/login");
       return;
     }
 
     if (!product.ownerId) {
-      alert("판매자 정보를 찾을 수 없습니다.");
+      setToastMessage("판매자 정보를 찾을 수 없습니다.");
       return;
     }
 
@@ -374,7 +378,7 @@ export default function ClothesDetail() {
       navigate(`/chat/${res.roomId}`);
     } catch (error) {
       console.error("Failed to create/get chat room", error);
-      alert("채팅방 연결에 실패했습니다.");
+      setToastMessage("채팅방 연결에 실패했습니다.");
     }
   };
 
@@ -382,7 +386,7 @@ export default function ClothesDetail() {
     if (confirm("제안을 거절하시겠습니까?")) {
       try {
         await deletePurchaseRequestApi(requestId);
-        alert("제안을 거절했습니다");
+        setToastMessage("제안을 거절했습니다");
         loadReceivedRequests(); // Refresh list
       } catch (error) {
         console.error("Failed to reject", error);
@@ -395,13 +399,7 @@ export default function ClothesDetail() {
   const fetchBidHistory = async () => {
     if (isNaN(clothesId)) return;
 
-    // Check if user is owner (as currently required by backend API)
-    // If not owner, the API will likely return 403 Forbidden.
-    if (userId !== product?.ownerId) {
-      console.warn("Only owners can view full bid history currently.");
-      setBidHistory([]);
-      return;
-    }
+
 
     try {
       const res = await getBidHistoryApi(clothesId, { size: 100 });
@@ -750,6 +748,7 @@ export default function ClothesDetail() {
         onClose={() => setShowBidModal(false)}
         currentPrice={product.currentBid || product.minimumBid || 0}
         onSubmit={handleSubmitBid}
+        isHighestBidder={!!product.isHighestBidder}
       />
 
       {/* 입찰 내역 모달 */}

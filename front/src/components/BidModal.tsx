@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
 interface BidModalProps {
@@ -6,6 +6,7 @@ interface BidModalProps {
   onClose: () => void;
   currentPrice: number;
   onSubmit: (bidAmount: number) => void;
+  isHighestBidder?: boolean;
 }
 
 export default function BidModal({
@@ -13,9 +14,17 @@ export default function BidModal({
   onClose,
   currentPrice,
   onSubmit,
+  isHighestBidder = false,
 }: BidModalProps) {
-  const [bidAmount, setBidAmount] = useState("");
+  const [bidAmount, setBidAmount] = useState(currentPrice ? (currentPrice + 100).toString() : "100");
   const [bidError, setBidError] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setBidAmount(currentPrice ? (currentPrice + 100).toString() : "100");
+      setBidError("");
+    }
+  }, [isOpen, currentPrice]);
 
   if (!isOpen) return null;
 
@@ -25,48 +34,38 @@ export default function BidModal({
     setBidError("");
   };
 
+  const validate = (value: number) => {
+    if (isNaN(value) || value <= 0) {
+      return "올바른 입찰 금액을 입력해주세요";
+    }
+    if (value <= currentPrice) {
+      return `현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`;
+    }
+    if (value % 100 !== 0) {
+      return "입찰 금액은 100원 단위로 입력해주세요";
+    }
+    return "";
+  };
+
   const handleAmountChange = (value: string) => {
     setBidAmount(value);
-
     const bidValue = parseInt(value);
-
-    // 검증
-    if (value && !isNaN(bidValue) && bidValue < currentPrice) {
-      setBidError(
-        `현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`
-      );
-    } else {
-      setBidError("");
-    }
+    setBidError(validate(bidValue));
   };
 
   const handleQuickIncrease = (amount: number) => {
-    const currentBidValue = parseInt(bidAmount) || 0;
+    const currentBidValue = parseInt(bidAmount) || currentPrice;
     const newBidValue = currentBidValue + amount;
     setBidAmount(newBidValue.toString());
-
-    // 검증
-    if (newBidValue < currentPrice) {
-      setBidError(
-        `현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`
-      );
-    } else {
-      setBidError("");
-    }
+    setBidError(validate(newBidValue));
   };
 
   const handleSubmit = () => {
     const bidValue = parseInt(bidAmount);
-
-    if (!bidAmount || isNaN(bidValue) || bidValue <= 0) {
-      setBidError("올바른 입찰 금액을 입력해주세요");
-      return;
-    }
-
-    if (bidValue < currentPrice) {
-      setBidError(
-        `현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`
-      );
+    const error = validate(bidValue);
+    
+    if (error) {
+      setBidError(error);
       return;
     }
 
@@ -87,56 +86,73 @@ export default function BidModal({
           </button>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              입찰 금액
-            </label>
-            <div className="relative">
-              <input
-                type="number"
-                value={bidAmount}
-                onChange={(e) => handleAmountChange(e.target.value)}
-                placeholder="입찰 금액을 입력하세요"
-                className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${bidError ? "border-red-500" : "border-gray-300"
-                  }`}
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
-                원
-              </span>
+        {isHighestBidder ? (
+          <div className="py-8 text-center space-y-4">
+            <div className="w-16 h-16 bg-[#54738C]/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-2xl">🏆</span>
             </div>
-            {bidError && <p className="text-red-500 text-sm mt-2">{bidError}</p>}
-            <p className="text-gray-500 text-sm mt-2">
-              현재가: ₩{currentPrice.toLocaleString()}
+            <h3 className="text-lg font-bold text-gray-900">현재 최고 입찰자입니다!</h3>
+            <p className="text-gray-500">
+              이미 가장 높은 가격으로 입찰하셨습니다.<br />
+              다른 참가자가 더 높은 가격을 제시할 때까지 기다려주세요.
             </p>
-          </div>
-
-          {/* 빠른 증가 버튼 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              빠른 증가
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[1000, 5000, 10000].map((amount) => (
-                <button
-                  key={amount}
-                  type="button"
-                  onClick={() => handleQuickIncrease(amount)}
-                  className="py-2.5 px-4 bg-[#F4F7F8] hover:bg-[#54738C]/10 text-gray-700 rounded-xl text-sm font-medium transition-colors"
-                >
-                  +{amount.toLocaleString()}
-                </button>
-              ))}
+            <div className="pt-4">
+              <p className="text-sm text-gray-400">현재 입찰가</p>
+              <p className="text-2xl font-bold text-[#54738C]">₩{currentPrice.toLocaleString()}</p>
             </div>
           </div>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                입찰 금액
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  value={bidAmount}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  placeholder="입찰 금액을 입력하세요"
+                  className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${bidError ? "border-red-500" : "border-gray-300"
+                    }`}
+                />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
+                  원
+                </span>
+              </div>
+              {bidError && <p className="text-red-500 text-sm mt-2">{bidError}</p>}
+              <p className="text-gray-500 text-sm mt-2">
+                현재가: ₩{currentPrice.toLocaleString()}
+              </p>
+            </div>
 
-          <button
-            onClick={handleSubmit}
-            className="w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
-          >
-            입찰하기
-          </button>
-        </div>
+            {/* 빠른 증가 버튼 */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                빠른 증가
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {[100, 1000, 5000, 10000].map((amount) => (
+                  <button
+                    key={amount}
+                    type="button"
+                    onClick={() => handleQuickIncrease(amount)}
+                    className="py-2.5 px-2 bg-[#F4F7F8] hover:bg-[#54738C]/10 text-gray-700 rounded-xl text-xs font-medium transition-colors"
+                  >
+                    +{amount.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={handleSubmit}
+              className="w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold hover:bg-[#435c70] transition-colors"
+            >
+              입찰하기
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

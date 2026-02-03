@@ -25,6 +25,16 @@ export default function Wishlist() {
   const navigate = useNavigate();
   const [wishlistItems, setWishlistItems] = useState<WishlistItemResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   useEffect(() => {
     fetchData();
@@ -56,7 +66,7 @@ export default function Wishlist() {
       setWishlistItems((prev) => prev.filter((item) => item.clothesId !== clothesId));
     } catch (error) {
       console.error("Failed to remove wishlist item:", error);
-      alert("삭제에 실패했습니다.");
+      setToastMessage("삭제에 실패했습니다.");
     }
   };
 
@@ -137,6 +147,15 @@ export default function Wishlist() {
 
       {/* Bottom Navigation */}
       <BottomNav currentPage="myPage" />
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

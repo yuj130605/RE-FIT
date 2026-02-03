@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -38,14 +39,23 @@ public class ClothesFindAllResponse {
         private Integer clothesId;
         private String imageUrl;
         private CategoryResponse category;
+        private Integer currentBid;
+        private Integer bidCount;
+        private String auctionEndAt;
 
         @Builder
         public ClothesItemResponse(Integer clothesId,
                 String imageUrl,
-                CategoryResponse category) {
+                CategoryResponse category,
+                Integer currentBid,
+                Integer bidCount,
+                LocalDateTime auctionEndAt) {
             this.clothesId = clothesId;
             this.imageUrl = imageUrl;
             this.category = category;
+            this.currentBid = currentBid;
+            this.bidCount = bidCount;
+            this.auctionEndAt = auctionEndAt != null ? auctionEndAt.toString() : null;
         }
     }
 }
