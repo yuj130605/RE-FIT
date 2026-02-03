@@ -91,9 +91,20 @@ export default function CreateAvatar() {
       if (isEditMode) {
         navigate("/my-page");
       } else {
-        dispatch(updateOnboarded());
+        try {
+          const userProfile = await getUserProfileApi(userId);
+          // 성별, 닉네임, 체형 정보 확인
+          if (userProfile.nickname && userProfile.gender && userProfile.bodyTypeId) {
+            dispatch(updateOnboarded());
+          } else {
+            console.warn("온보딩 필수 정보(닉네임/성별/체형) 누락으로 완료 상태 변경 없었음.");
+          }
+        } catch (checkErr) {
+          console.error("프로필 확인 중 에러", checkErr);
+        }
         navigate("/home");
       }
+
     } catch (error) {
       setToastMessage("아바타 업로드 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
@@ -101,9 +112,18 @@ export default function CreateAvatar() {
     }
   };
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
     if (!isEditMode) {
-      dispatch(updateOnboarded());
+      try {
+        if (userId) {
+          const userProfile = await getUserProfileApi(userId);
+          if (userProfile.nickname && userProfile.gender && userProfile.bodyTypeId) {
+            dispatch(updateOnboarded());
+          }
+        }
+      } catch (e) {
+        console.error("Skip 중 프로필 확인 실패", e);
+      }
     }
     navigate("/home");
   };
