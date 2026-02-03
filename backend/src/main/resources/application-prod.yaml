@@ -44,3 +44,17 @@ spring:
 
 jwt:
   secret: ${JWT_SECRET}
+
+logging:
+  level:
+    root: INFO
+
+    # 애플리케이션 코드
+    com.ssafy.refit: DEBUG
+
+    # Spring Framework
+    org.springframework: INFO
+
+    # JPA / Hibernate
+    org.hibernate.SQL: INFO
+    org.hibernate.type.descriptor.sql: INFO
