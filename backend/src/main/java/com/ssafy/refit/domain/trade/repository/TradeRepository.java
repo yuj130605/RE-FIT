@@ -19,4 +19,7 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
 
     // 특정 옷이 특정 상태의 거래로 존재하는지 확인
     boolean existsByClothesIdAndStatus(Integer clothesId, TradeStatus status);
+
+    // 옷 삭제 시 해당 옷과 관련된 거래 내역 삭제
+    void deleteAllByClothesId(Integer clothesId);
 }

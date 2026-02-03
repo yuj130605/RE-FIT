@@ -244,6 +244,7 @@ public class PurchaseRequestService {
                                 .seller(clothes.getOwner())
                                 .buyer(request.getOfferer())
                                 .price(request.getOfferPrice())
+                                .clothesId(clothes.getClothesId())
                                 .imageUrl(clothes.getImageUrl())
                                 .productName(clothes.getProductName())
                                 .size(clothes.getSize())
