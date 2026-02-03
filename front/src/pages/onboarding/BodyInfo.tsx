@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { Ruler, Weight } from "lucide-react";
 import { updateUserProfileApi } from "@/api/user";
+import { checkNicknameApi } from "@/api/auth";
 import { getBodyTypesApi } from "@/api/metadata";
 import type { Gender } from "@/types/domain/userTypes";
 import type { StyleOrBodyTypeResponse } from "@/types/metadata";
@@ -11,7 +12,7 @@ import type { RootState } from "@/store";
 export default function BodyInfo() {
   const navigate = useNavigate();
   const userId = useSelector((state: RootState) => state.auth.userId);
-  
+
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
@@ -21,6 +22,10 @@ export default function BodyInfo() {
   const [heightError, setHeightError] = useState("");
   const [weightError, setWeightError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
+
+  const [nickname, setNickname] = useState("");
+  const [nicknameChecked, setNicknameChecked] = useState(false);
+  const [nicknameError, setNicknameError] = useState("");
 
   useEffect(() => {
     if (toastMessage) {
@@ -53,9 +58,9 @@ export default function BodyInfo() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) {
-        setToastMessage("로그인 정보가 없습니다.");
-        setTimeout(() => navigate("/login"), 1000);
-        return;
+      setToastMessage("로그인 정보가 없습니다.");
+      setTimeout(() => navigate("/login"), 1000);
+      return;
     }
 
     if (!gender || !bodyType || !height || !weight) {
@@ -64,7 +69,12 @@ export default function BodyInfo() {
     }
 
     // 추가 유효성 검사
-    if (heightError || weightError) {
+    if (heightError || weightError || nicknameError) {
+      return;
+    }
+
+    if (!nicknameChecked) {
+      setToastMessage("닉네임 중복 확인을 해주세요.");
       return;
     }
 
@@ -77,6 +87,7 @@ export default function BodyInfo() {
         height: parseFloat(height),
         weight: parseFloat(weight),
         bodyTypeId: selectedBodyType?.id || 1,
+        nickname: nickname,
       });
 
       navigate("/onboarding/style-preference");
@@ -96,7 +107,11 @@ export default function BodyInfo() {
     }
 
     // 에러가 없어야 함
-    if (heightError || weightError) {
+    if (heightError || weightError || nicknameError) {
+      return false;
+    }
+
+    if (!nickname || !nicknameChecked) {
       return false;
     }
 
@@ -144,6 +159,68 @@ export default function BodyInfo() {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Nickname */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              닉네임 <span className="text-red-500">*</span>
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.length > 10) return;
+                    setNickname(val);
+                    setNicknameChecked(false);
+                    setNicknameError("");
+                  }}
+                  placeholder="10자 이내 입력"
+                  className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] ${nicknameError ? "border-red-500" : "border-gray-300"}`}
+                  required
+                />
+                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">
+                  {nickname.length}/10
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!nickname) {
+                    setNicknameError("닉네임을 입력해주세요");
+                    return;
+                  }
+                  if (nickname.length > 10) {
+                    setNicknameError("10자 이내로 입력해주세요");
+                    return;
+                  }
+                  try {
+                    const response = await checkNicknameApi(nickname);
+                    if (response.available) {
+                      setNicknameChecked(true);
+                      setNicknameError("");
+                      setToastMessage("사용 가능한 닉네임입니다.");
+                    } else {
+                      setNicknameChecked(false);
+                      setNicknameError("이미 사용 중인 닉네임입니다.");
+                    }
+                  } catch (err) {
+                    setNicknameError("중복 확인 중 오류가 발생했습니다.");
+                  }
+                }}
+                disabled={nicknameChecked || !nickname}
+                className={`px-4 py-3 rounded-xl font-medium transition-colors whitespace-nowrap ${nicknameChecked
+                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  : "bg-[#54738C] text-white hover:bg-[#54738C]/90"
+                  }`}
+              >
+                중복확인
+              </button>
+            </div>
+            {nicknameError && <p className="text-red-500 text-sm mt-1">{nicknameError}</p>}
+            {nicknameChecked && !nicknameError && <p className="text-green-600 text-sm mt-1">사용 가능한 닉네임입니다</p>}
+          </div>
           {/* Height */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -260,8 +337,8 @@ export default function BodyInfo() {
                 type="button"
                 onClick={() => setGender("M")}
                 className={`flex-1 py-3 rounded-full border-2 font-medium transition-colors ${gender === "M"
-                    ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
-                    : "border-gray-300 text-gray-700"
+                  ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                  : "border-gray-300 text-gray-700"
                   }`}
               >
                 남성
@@ -270,8 +347,8 @@ export default function BodyInfo() {
                 type="button"
                 onClick={() => setGender("F")}
                 className={`flex-1 py-3 rounded-full border-2 font-medium transition-colors ${gender === "F"
-                    ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
-                    : "border-gray-300 text-gray-700"
+                  ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                  : "border-gray-300 text-gray-700"
                   }`}
               >
                 여성
@@ -291,8 +368,8 @@ export default function BodyInfo() {
                   type="button"
                   onClick={() => setBodyType(type.name)}
                   className={`py-3 rounded-full border-2 font-medium transition-colors ${bodyType === type.name
-                      ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
-                      : "border-gray-300 text-gray-700"
+                    ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
+                    : "border-gray-300 text-gray-700"
                     }`}
                 >
                   {type.name}

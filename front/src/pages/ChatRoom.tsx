@@ -345,8 +345,11 @@ export default function ChatRoom() {
   };
 
   const handleViewCloset = () => {
-    // TODO: 옷장 보기 기능 구현 예정
-    alert("옷장 보기 기능은 준비 중입니다.");
+    if (otherUserId) {
+      navigate(`/closet/${otherUserId}`);
+    } else {
+      alert("상대방 정보를 찾을 수 없습니다.");
+    }
     setShowMenu(false);
   };
 
@@ -491,7 +494,7 @@ export default function ChatRoom() {
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 flex flex-col"
+        className="flex-1 overflow-y-auto px-4 flex flex-col scrollbar-hide"
         style={{ minHeight: 0 }}
       >
         <div className="flex-1" />

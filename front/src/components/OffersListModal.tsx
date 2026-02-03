@@ -29,7 +29,7 @@ export default function OffersListModal({ isOpen, onClose, offers, onAccept, onR
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <p className="font-semibold text-gray-900 mb-1">{req.offererNickname}</p>
-                    <p className="text-lg font-bold text-[#54738C]">₩{req.offerPrice.toLocaleString()}</p>
+                    <p className="text-lg font-bold text-[#54738C]">{req.offerPrice.toLocaleString()}원</p>
                   </div>
                   <div className="text-xs text-gray-400">{req.createdAt}</div>
                 </div>

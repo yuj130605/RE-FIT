@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
+import { Clock } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import { searchPublicClothesApi } from "@/api/clothes";
@@ -316,8 +317,9 @@ export default function Home() {
                                         alt={product.productName || "Product"}
                                         className="w-full h-full object-cover"
                                     />
-                                    <div className="absolute top-2 left-2 bg-gradient-to-br from-[#F57F7A] to-[#F57F7A]/80 text-white px-2 py-1 rounded-md text-[10px] font-bold shadow-lg backdrop-blur-sm">
-                                        남은 시간: {getRemainingTime(product.auctionEndAt)}
+                                    <div className="absolute top-2 left-2 bg-gradient-to-br from-[#F57F7A] to-[#F57F7A]/80 text-white px-2 py-1 rounded-md text-[10px] font-bold shadow-lg backdrop-blur-sm flex items-center gap-1">
+                                        <Clock className="w-3 h-3" />
+                                        {getRemainingTime(product.auctionEndAt)}
                                     </div>
                                 </div>
                                 {/* Product Info */}

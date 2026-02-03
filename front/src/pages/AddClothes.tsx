@@ -205,7 +205,7 @@ export default function AddClothes() {
               </div>
             </div>
           ) : imagePreview ? (
-            <div className="w-full aspect-square bg-gray-50 relative">
+            <div className="border border-gray-200 w-full aspect-square bg-gray-50 relative">
               <img
                 src={imagePreview}
                 alt="업로드된 이미지"
@@ -298,6 +298,7 @@ export default function AddClothes() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={100}
               placeholder="예: 오버핏 후드 집업"
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
             />
@@ -312,14 +313,14 @@ export default function AddClothes() {
               <span className="text-sm text-gray-400">선택</span>
             </div>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
               <input
                 type="text"
                 value={purchasePrice}
                 onChange={(e) => handlePriceChange(e.target.value)}
                 placeholder="89,000"
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
               />
+              <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
             </div>
           </div>
 
@@ -373,6 +374,7 @@ export default function AddClothes() {
               type="text"
               value={size}
               onChange={(e) => setSize(e.target.value)}
+              maxLength={30}
               placeholder="예: M, 95, 270mm 등"
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
             />
@@ -413,14 +415,14 @@ export default function AddClothes() {
               <span className="text-sm text-gray-400">선택</span>
             </div>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
               <input
                 type="text"
                 value={salePrice}
                 onChange={(e) => handleSalePriceChange(e.target.value)}
                 placeholder="65,000"
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
               />
+              <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
             </div>
           </div>
 
@@ -435,6 +437,7 @@ export default function AddClothes() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              maxLength={300}
               placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요."
               rows={4}
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none"

@@ -20,7 +20,7 @@ export default function TradeTypeModal({
       <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl p-6 w-full max-w-sm">
         <h2 className="text-xl font-bold text-gray-900 mb-2">거래 방식 선택</h2>
         <p className="text-sm text-gray-600 mb-6">
-          제안 금액: <span className="font-bold text-[#54738C]">₩{offerPrice.toLocaleString()}</span>
+          제안 금액: <span className="font-bold text-[#54738C]">{offerPrice.toLocaleString()}원</span>
         </p>
 
         <div className="space-y-3">

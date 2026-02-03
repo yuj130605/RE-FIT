@@ -58,10 +58,7 @@ export default function Signup() {
       return;
     }
 
-    if (!isVerified) {
-      setToastMessage("이메일 인증을 완료해주세요.");
-      return;
-    }
+
 
     try {
       // 1. 회원가입 요청 (닉네임 없이)

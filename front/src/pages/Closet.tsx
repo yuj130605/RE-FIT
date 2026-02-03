@@ -14,7 +14,7 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 export default function Closet() {
   const navigate = useNavigate();
   const { userId: paramUserId } = useParams<{ userId: string }>();
-  
+
   // Redux
   const authUserId = useSelector((state: RootState) => state.auth.userId);
 
@@ -48,7 +48,7 @@ export default function Closet() {
   // Categories & Pagination
   const [allCategories, setAllCategories] = useState<any[]>([]);
   const [categories, setCategories] = useState<string[]>(["전체"]);
-  
+
   // Per-category pagination state for "All" view
   const [categoryPages, setCategoryPages] = useState<Record<string, number>>({});
   const [categoryHasMore, setCategoryHasMore] = useState<Record<string, boolean>>({});
@@ -61,7 +61,7 @@ export default function Closet() {
         setAllCategories(data);
         const mainNames = data.map((c: any) => c.name);
         setCategories(["전체", ...mainNames]);
-        
+
         // Initialize pagination states
         const initialPages: Record<string, number> = {};
         const initialHasMore: Record<string, boolean> = {};
@@ -105,10 +105,10 @@ export default function Closet() {
         const fetchPromises = allCategories.map(async (cat: any) => {
           const ids = [cat.id];
           if (cat.children) cat.children.forEach((child: any) => ids.push(child.id));
-          
+
           const res = await getMyClothesApi(targetUserId, { category: ids, page: 0, size: 20 });
           const items = res.items || [];
-          
+
           setCategoryHasMore(prev => ({ ...prev, [cat.name]: items.length === 20 }));
           setCategoryPages(prev => ({ ...prev, [cat.name]: 0 }));
           return items;
@@ -146,10 +146,10 @@ export default function Closet() {
       const ids = [targetCategory.id];
       if (targetCategory.children) targetCategory.children.forEach((child: any) => ids.push(child.id));
 
-      const res = await getMyClothesApi(targetUserId, { 
-        category: ids, 
-        page: nextPage, 
-        size: 20 
+      const res = await getMyClothesApi(targetUserId, {
+        category: ids,
+        page: nextPage,
+        size: 20
       });
 
       const newItems = res.items || [];
@@ -172,7 +172,7 @@ export default function Closet() {
 
   const handleHorizontalScroll = (e: React.UIEvent<HTMLDivElement>, categoryName: string) => {
     if (filterCategory !== "전체") return;
-    
+
     const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget;
     // Reach end (50px threshold)
     if (scrollLeft + clientWidth >= scrollWidth - 50) {
@@ -266,13 +266,13 @@ export default function Closet() {
   };
 
   return (
-    <div 
+    <div
       className="min-h-screen bg-white max-w-md mx-auto pb-20 relative"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <div 
+      <div
         className="absolute top-0 left-0 right-0 flex justify-center items-center overflow-hidden transition-all duration-200 pointer-events-none"
         style={{ height: `${pullOffset}px`, opacity: pullOffset / 80 }}
       >
@@ -307,14 +307,6 @@ export default function Closet() {
               </button>
             ))}
           </div>
-          {isMine && (
-            <button
-              onClick={() => navigate("/add-clothes")}
-              className="flex-shrink-0 h-10 px-4 bg-[#54738C] rounded-lg flex items-center justify-center gap-2 text-white hover:bg-[#54738C]/90 transition-colors"
-            >
-              <Plus size={20} />
-            </button>
-          )}
         </div>
 
         <div className="px-4 py-4">
@@ -325,8 +317,10 @@ export default function Closet() {
           ) : filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <p className="text-gray-500 text-sm mb-4">{isMine ? "등록된 옷이 없습니다" : "공개된 옷이 없습니다"}</p>
-              {isMine && (
+              {isMine ? (
                 <button onClick={() => navigate("/add-clothes")} className="px-6 py-3 bg-[#54738C] text-white rounded-lg text-sm">등록하기</button>
+              ) : (
+                <button onClick={() => navigate(-1)} className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg text-sm">뒤로가기</button>
               )}
             </div>
           ) : (
@@ -340,7 +334,7 @@ export default function Closet() {
 
                 return (
                   <div key={category} className="relative group">
-                    <div 
+                    <div
                       className="flex items-center justify-between mb-3 px-1 cursor-pointer"
                       onClick={() => handleCategoryClick(category)}
                     >
@@ -381,7 +375,7 @@ export default function Closet() {
                             <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
                           </div>
                         ))}
-                        
+
                         {/* Loading more indicator inside the list */}
                         {filterCategory === "전체" && categoryHasMore[category] && (
                           <div className="flex-shrink-0 w-[120px] h-[120px] flex items-center justify-center bg-gray-50 rounded-xl border-2 border-dashed border-gray-100">
@@ -408,6 +402,28 @@ export default function Closet() {
             </div>
           )}
         </div>
+
+        {isMine && (
+          <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 pointer-events-none z-40 h-0 overflow-visible">
+            <button
+              onClick={() => navigate("/add-clothes")}
+              className="absolute bottom-40 right-6 w-14 h-14 bg-[#54738C] rounded-full flex items-center justify-center shadow-lg hover:bg-[#54738C]/90 transition-all hover:scale-110 pointer-events-auto"
+            >
+              <Plus size={24} className="text-white" />
+            </button>
+          </div>
+        )}
+
+        {!isMine && (
+          <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 pointer-events-none z-40 h-0 overflow-visible">
+            <button
+              onClick={() => navigate(-1)}
+              className="absolute bottom-24 right-6 px-6 py-3 bg-gray-200 text-gray-700 rounded-full shadow-lg hover:bg-gray-300 transition-all text-sm font-medium pointer-events-auto"
+            >
+              뒤로가기
+            </button>
+          </div>
+        )}
 
         <FloatingChatButton />
 

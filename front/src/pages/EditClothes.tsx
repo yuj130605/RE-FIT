@@ -235,10 +235,10 @@ export default function EditClothes() {
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto pb-20">
       {/* Header */}
-        <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
+      <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between">
         <button onClick={() => {
-            if (window.history.state && window.history.state.idx > 0) navigate(-1);
-            else navigate(`/product/${clothesId}`, { replace: true });
+          if (window.history.state && window.history.state.idx > 0) navigate(-1);
+          else navigate(`/product/${clothesId}`, { replace: true });
         }} className="p-1.5 hover:bg-gray-100 rounded-lg">
           <X className="w-5 h-5 text-gray-600" />
         </button>
@@ -259,7 +259,7 @@ export default function EditClothes() {
               className="hidden"
               onChange={handleImageChange}
             />
-            <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden">
+            <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
               {imagePreview ? (
                 <>
                   <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
@@ -348,6 +348,7 @@ export default function EditClothes() {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={100}
             placeholder="예: 오버핏 후드 집업"
             className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
           />
@@ -360,7 +361,6 @@ export default function EditClothes() {
             <span className="text-sm text-gray-400">선택</span>
           </div>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
             <input
               type="text"
               value={purchasePrice}
@@ -369,8 +369,9 @@ export default function EditClothes() {
                 setPurchasePrice(num === '' ? '' : parseInt(num).toLocaleString());
               }}
               placeholder="89,000"
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
             />
+            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
           </div>
         </div>
 
@@ -407,7 +408,7 @@ export default function EditClothes() {
             <label className="text-base font-medium text-gray-900">사이즈</label>
             <span className="text-sm text-gray-400">선택</span>
           </div>
-          <input type="text" value={size} onChange={(e) => setSize(e.target.value)} placeholder="예: M, 95, 270mm 등" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
+          <input type="text" value={size} onChange={(e) => setSize(e.target.value)} maxLength={30} placeholder="예: M, 95, 270mm 등" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
         </div>
 
         {/* Privacy Toggle */}
@@ -428,12 +429,12 @@ export default function EditClothes() {
         {/* Sale Price */}
         <div>
           <div className="flex items-center justify-between mb-3">
-              <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
-              <span className="text-sm text-gray-400">선택</span>
-            </div>
+            <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
+            <span className="text-sm text-gray-400">선택</span>
+          </div>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">₩</span>
-            <input type="text" value={salePrice} onChange={(e) => { const num = e.target.value.replace(/[^0-9]/g,''); setSalePrice(num === '' ? '' : parseInt(num).toLocaleString()); }} placeholder="65,000" className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
+            <input type="text" value={salePrice} onChange={(e) => { const num = e.target.value.replace(/[^0-9]/g, ''); setSalePrice(num === '' ? '' : parseInt(num).toLocaleString()); }} placeholder="65,000" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
+            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
           </div>
         </div>
 
@@ -443,7 +444,7 @@ export default function EditClothes() {
             <label className="text-base font-medium text-gray-900">판매 설명</label>
             <span className="text-sm text-gray-400">선택</span>
           </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
         </div>
 
         {/* Delete Button removed per request */}
