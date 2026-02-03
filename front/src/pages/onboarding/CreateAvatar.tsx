@@ -120,8 +120,8 @@ export default function CreateAvatar() {
       <div className="flex-1 flex flex-col items-center px-6 py-4">
 
         {/* Realism Level Selection */}
-        <div className="w-full mb-8">
-          <div className="flex items-center gap-2 mb-6">
+        <div className="w-full mb-12">
+          <div className="flex items-center gap-2 mb-8">
             <Info size={16} className="text-[#54738C]" />
             <span className="text-sm font-semibold text-gray-700">사진과 얼마나 닮게 할까요?</span>
           </div>
@@ -138,16 +138,16 @@ export default function CreateAvatar() {
                   className="group relative flex flex-col items-center justify-center"
                 >
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center border-4 transition-all duration-300 z-10 ${realismLevel === level
-                      ? "bg-[#54738C] border-white shadow-lg scale-110"
-                      : "bg-white border-gray-200 hover:border-[#54738C]/50"
+                    ? "bg-[#54738C] border-white shadow-lg scale-110"
+                    : "bg-white border-gray-200 hover:border-[#54738C]/50"
                     }`}>
                     {realismLevel === level && (
                       <div className="w-4 h-4 bg-white rounded-full" />
                     )}
                   </div>
-                  <span className={`absolute -bottom-8 text-xs font-medium whitespace-nowrap transition-colors ${realismLevel === level ? "text-[#54738C]" : "text-gray-400"
+                  <span className={`absolute -bottom-7 text-xs font-semibold whitespace-nowrap transition-colors ${realismLevel === level ? "text-[#54738C]" : "text-gray-400"
                     }`}>
-                    {level === 1 ? "낮음" : level === 2 ? "보통" : "높음"}
+                    {level === 1 ? "조금" : level === 2 ? "보통" : "많이"}
                   </span>
                 </button>
               ))}

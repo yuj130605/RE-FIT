@@ -13,6 +13,34 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
+    if (!isInitialized) return;
+
+    // 25분마다 토큰 갱신 (1500초 * 1000)
+    // 엑세스 토큰 만료(보통 1시간) 전에 미리 갱신하여 세션 유지
+    const intervalId = setInterval(async () => {
+      const hasToken = localStorage.getItem('accessToken');
+      if (hasToken) {
+        try {
+          const refreshRes = await refreshTokenApi();
+          const newAccessToken = refreshRes.accessToken;
+          
+          localStorage.setItem('accessToken', newAccessToken);
+          // Redux 스토어의 토큰만 업데이트 (import 필요)
+          // 여기서는 dispatch를 직접 사용하기 위해 action import가 필요하지만
+          // 상단 import가 충돌날 수 있으므로 로컬스토리지 업데이트가 핵심입니다.
+          // Redux 상태 동기화를 위해 dispatch 사용
+           dispatch({ type: 'auth/updateAccessToken', payload: newAccessToken });
+        } catch (error) {
+          console.warn("Background silent refresh failed:", error);
+          // 백그라운드 갱신 실패 시 로그아웃 하지 않음 (다음 API 호출 시 인터셉터가 처리하도록 둠)
+        }
+      }
+    }, 25 * 60 * 1000);
+
+    return () => clearInterval(intervalId);
+  }, [isInitialized, dispatch]);
+
+  useEffect(() => {
     const initAuth = async () => {
       // localStorage에 액세스 토큰이 있는 경우만 시도
       const hasToken = localStorage.getItem('accessToken');

@@ -246,11 +246,6 @@ export default function MyPage() {
           </div>
         </div>
 
-
-
-        {/* Floating Chat Button */}
-        <FloatingChatButton />
-
         {/* Bottom Navigation */}
         <BottomNav currentPage="myPage" />
       </div>
