@@ -159,6 +159,24 @@ export default function SalesHistory() {
                     <h3 className="font-semibold text-gray-900 break-words">
                       제품명: {sale.productName}
                     </h3>
+                    {sale.status === "TRADING" && (
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1 shrink-0">
+                        <Clock className="w-3 h-3" />
+                        거래중
+                      </span>
+                    )}
+                    {sale.status === "CONFIRMED" && (
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-green-50 text-green-600 flex items-center gap-1 shrink-0">
+                        <CheckCircle className="w-3 h-3" />
+                        완료
+                      </span>
+                    )}
+                    {sale.status === "CANCELED" && (
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-50 text-red-600 flex items-center gap-1 shrink-0">
+                        <X className="w-3 h-3" />
+                        취소됨
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-500 mb-1 break-words">
                     구매자: {sale.counterpartNickname}
