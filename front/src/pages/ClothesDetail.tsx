@@ -484,9 +484,9 @@ export default function ClothesDetail() {
     return () => clearInterval(interval);
   }, [product?.auctionEndAt, isAuction]);
 
-  // Polling for auction current price
+  // Polling for product status updates (auction status, price, trading status, etc.)
   useEffect(() => {
-    if (!isAuction || !product) return;
+    if (!product) return;
 
     const intervalId = setInterval(async () => {
       try {
@@ -495,16 +495,16 @@ export default function ClothesDetail() {
         setProduct((prev) => {
           if (!prev) return null;
 
-          // Check for changes in price-related fields
+          // Check for significant changes
           const isPriceChanged = prev.currentBid !== newData.currentBid;
           const isBidCountChanged = prev.bidCount !== newData.bidCount;
           const isBidderCountChanged = prev.bidderCount !== newData.bidderCount;
           const isStatusChanged = prev.isBidding !== newData.isBidding;
-          // Note: isHighestBidder might change if user was outbid
           const isHighestBidderChanged = prev.isHighestBidder !== newData.isHighestBidder;
           const isTradingChanged = prev.isTrading !== newData.isTrading;
+          const isAuctionEndChanged = prev.auctionEndAt !== newData.auctionEndAt;
 
-          if (isPriceChanged || isBidCountChanged || isBidderCountChanged || isStatusChanged || isHighestBidderChanged || isTradingChanged) {
+          if (isPriceChanged || isBidCountChanged || isBidderCountChanged || isStatusChanged || isHighestBidderChanged || isTradingChanged || isAuctionEndChanged) {
             return {
               ...prev,
               currentBid: newData.currentBid,
@@ -514,18 +514,20 @@ export default function ClothesDetail() {
               is_bidding: newData.is_bidding,
               isHighestBidder: newData.isHighestBidder,
               isTrading: newData.isTrading,
-              // Only update price-related fields to minimize re-renders and keep UX smooth
+              auctionEndAt: newData.auctionEndAt,
+              minimumBid: newData.minimumBid,
+              price: newData.price
             };
           }
           return prev;
         });
       } catch (error) {
-        console.error("Price polling failed", error);
+        console.error("Polling failed", error);
       }
     }, 4000); // Poll every 4 seconds
 
     return () => clearInterval(intervalId);
-  }, [isAuction, clothesId]);
+  }, [product, clothesId]);
 
   // Helper to check if auction is closing within 1 hour
   const isClosingSoon = (endTime?: string) => {
