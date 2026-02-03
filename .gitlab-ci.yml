@@ -118,11 +118,10 @@ variables:
 # 1. Backend Build Check
 backend-build:
   stage: build-check
-  extends: .default-gradle
   script:
     - echo "🏗️ Backend Build Check..."
-    - cd backend
-    - ./gradlew clean assemble -x test --no-daemon
+    - |
+      docker run --rm -v "$(pwd)/backend":/app -w /app gradle:8.10-jdk21 ./gradlew clean assemble -x test --no-daemon
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
@@ -131,14 +130,10 @@ backend-build:
 # 2. Frontend Build Check
 frontend-build:
   stage: build-check
-  image: node:20-alpine
-  tags:
-    - ci
   script:
     - echo "🏗️ Frontend Build Check..."
-    - cd front
-    - npm ci
-    - npm run build
+    - |
+      docker run --rm -v "$(pwd)/front":/app -w /app node:20-alpine /bin/sh -c "npm ci && npm run build"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
@@ -147,14 +142,10 @@ frontend-build:
 # 3. AI Build Check (Dependency & Syntax)
 ai-build:
   stage: build-check
-  image: python:3.11-slim
-  tags:
-    - ci
   script:
     - echo "🏗️ AI Build Check..."
-    - cd ai
-    - pip install --no-cache-dir -r requirements.txt
-    - python -m compileall .
+    - |
+      docker run --rm -v "$(pwd)/ai":/app -w /app python:3.11-slim /bin/sh -c "pip install --no-cache-dir -r requirements.txt && python -m compileall ."
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
