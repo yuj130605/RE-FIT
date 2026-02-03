@@ -119,6 +119,7 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="refit@refit.com"
                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                maxLength={300}
                 required
               />
             </div>
@@ -137,6 +138,7 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="비밀번호를 입력하세요"
                 className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                maxLength={300}
                 required
               />
               <button
