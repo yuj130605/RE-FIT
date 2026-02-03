@@ -3,7 +3,7 @@ import type { BidRequestDto, BidDto, PageResponse } from "@/types/auction.ts";
 
 /**
  * 입찰하기
- * POST /api/auctions/{clothesId}/bid
+ * POST /api/auctions/{clothesId}/bid,
  */
 export const placeBidApi = async (
   clothesId: number,
