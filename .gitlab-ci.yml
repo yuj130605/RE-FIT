@@ -94,14 +94,16 @@ variables:
 # ============================================================
 
 # 1. Backend Build Check
-
-
 backend-build:
   stage: build-check
   extends: .default-gradle
+  tags: [docker]
   script:
     - cd backend
     - ./gradlew clean assemble -x test --no-daemon
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [backend/**/*]
 
 frontend-build:
   stage: build-check
@@ -112,6 +114,9 @@ frontend-build:
     - npm ci
     - export NODE_OPTIONS="--max-old-space-size=4096"
     - npm run build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [front/**/*]
 
 ai-build:
   stage: build-check
@@ -121,14 +126,25 @@ ai-build:
     - cd ai
     - pip install --no-cache-dir -r requirements.txt
     - python -m compileall .
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [ai/**/*]
 
 deploy:
   stage: deploy
-  tags: [deploy]
+  tags: [shell]
   script:
     - cd infra
     - chmod +x deploy.sh
     - ./deploy.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - backend/**/*
+        - front/**/*
+        - ai/**/*
+        - infra/**/*
+
 
 
 # ============================================================
