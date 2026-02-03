@@ -281,9 +281,24 @@ export default function Closet() {
         </div>
       </div>
 
-      <Header title={!isMine && closetOwnerNickname ? `${closetOwnerNickname}님의 옷장` : "RE:FIT"} showLogo={isMine} />
+      {!isMine ? (
+        <div className="fixed top-0 left-0 right-0 bg-white z-50 max-w-md mx-auto border-b border-gray-100">
+          <div className="flex items-center justify-between px-4 h-[56px]">
+            <button
+              onClick={() => navigate(-1)}
+              className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full transition-colors"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+            <h1 className="text-lg font-semibold">{closetOwnerNickname}님의 옷장</h1>
+            <div className="w-10" />
+          </div>
+        </div>
+      ) : (
+        <Header title="RE:FIT" showLogo={true} />
+      )}
 
-      <div className="pt-[60px]">
+      <div className="pt-[56px]">
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
           <div
             ref={scrollContainerRef}
@@ -410,17 +425,6 @@ export default function Closet() {
               className="absolute bottom-40 right-6 w-14 h-14 bg-[#54738C] rounded-full flex items-center justify-center shadow-lg hover:bg-[#54738C]/90 transition-all hover:scale-110 pointer-events-auto"
             >
               <Plus size={24} className="text-white" />
-            </button>
-          </div>
-        )}
-
-        {!isMine && (
-          <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 pointer-events-none z-40 h-0 overflow-visible">
-            <button
-              onClick={() => navigate(-1)}
-              className="absolute bottom-24 right-6 px-6 py-3 bg-gray-200 text-gray-700 rounded-full shadow-lg hover:bg-gray-300 transition-all text-sm font-medium pointer-events-auto"
-            >
-              뒤로가기
             </button>
           </div>
         )}
