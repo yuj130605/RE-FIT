@@ -132,7 +132,7 @@ ai-build:
 
 deploy:
   stage: deploy
-  tags: [shell]
+  tags: [deploy]
   script:
     - cd infra
     - chmod +x deploy.sh
