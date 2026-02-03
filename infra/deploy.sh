@@ -40,10 +40,10 @@ if [ ! -d "$WORKSPACE_AI_DATA_PATH" ] || [ -z "$(ls -A "$WORKSPACE_AI_DATA_PATH"
         if [ "$SERVER_REAL" == "$WORKSPACE_REAL" ]; then
             echo "ℹ️ 원본과 대상 경로가 동일합니다. 복사를 건너뜁니다."
         else
-            # 권한 문제 해결을 위해 sudo 사용 및 소유권 변경
+            # 권한 문제 해결을 위해 sudo 사용 및 권한 777 부여 (다음 빌드 시 삭제 가능하도록)
             sudo cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
-            sudo chown -R $(whoami):$(whoami) "$WORKSPACE_AI_DATA_PATH"
-            echo "AI 데이터 복사 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
+            sudo chmod -R 777 "$WORKSPACE_AI_DATA_PATH"
+            echo "AI 데이터 복사 및 권한 설정(777) 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
         fi
     else
         echo "⚠️ 원본 AI 데이터를 찾을 수 없습니다: $SERVER_AI_DATA_PATH"
