@@ -76,6 +76,10 @@ public class ClothesAndSalesInfoDetailResponse {
 
     /** 옷 주인 사용자 ID */
     private Integer ownerId;
+    /** 거래 진행 중 여부 (TRADING) */
+    private Boolean isTrading;
+    /** 삭제 가능 여부 */
+    private Boolean isDeletable;
 
     @Builder
     public ClothesAndSalesInfoDetailResponse(
@@ -101,7 +105,9 @@ public class ClothesAndSalesInfoDetailResponse {
             Integer isBidding,
             Boolean isHighestBidder,
             Boolean isOwner,
-            Integer ownerId) {
+            Integer ownerId,
+            Boolean isTrading,
+            Boolean isDeletable) {
         this.thumbnail = thumbnail;
         this.images = images;
         this.productName = productName;
@@ -125,5 +131,7 @@ public class ClothesAndSalesInfoDetailResponse {
         this.isHighestBidder = isHighestBidder;
         this.isOwner = isOwner;
         this.ownerId = ownerId;
+        this.isTrading = isTrading;
+        this.isDeletable = isDeletable;
     }
 }

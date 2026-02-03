@@ -579,11 +579,29 @@ export default function ClothesDetail() {
                 <button onClick={handleTogglePrivacy} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
                   {isPrivate ? <EyeOff className="w-5 h-5 text-gray-600" /> : <Eye className="w-5 h-5 text-gray-600" />}
                 </button>
-                <button onClick={() => navigate(`/edit-product/${clothesId}`)} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-                  <Edit className="w-5 h-5 text-gray-600" />
+                <button
+                  onClick={() => {
+                    if (product.isDeletable === false) {
+                      setToastMessage("거래 또는 경매 진행 중인 상품은 수정할 수 없습니다");
+                      return;
+                    }
+                    navigate(`/edit-product/${clothesId}`);
+                  }}
+                  className={`w-10 h-10 flex items-center justify-center rounded-full ${product.isDeletable === false ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-50 text-gray-600'}`}
+                >
+                  <Edit className="w-5 h-5" />
                 </button>
-                <button onClick={handleDelete} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-                  <Trash2 className="w-5 h-5 text-gray-600" />
+                <button
+                  onClick={() => {
+                    if (product.isDeletable === false) {
+                      setToastMessage("거래 또는 경매 진행 중인 상품은 삭제할 수 없습니다");
+                      return;
+                    }
+                    handleDelete();
+                  }}
+                  className={`w-10 h-10 flex items-center justify-center rounded-full ${product.isDeletable === false ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-50 text-gray-600'}`}
+                >
+                  <Trash2 className="w-5 h-5" />
                 </button>
               </>
             )}

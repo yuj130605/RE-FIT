@@ -53,6 +53,7 @@ export namespace PublicClothes {
     isBidding?: number;
     is_bidding?: number;
     createdAt?: string;
+    isTrading?: boolean;
   }
 }
 
@@ -84,6 +85,8 @@ export interface ClothesDetailResponse {
   isHighestBidder?: boolean;
   isOwner?: boolean;
   ownerId?: number;
+  isTrading?: boolean;
+  isDeletable?: boolean;
 }
 
 // 옷 정보 수정

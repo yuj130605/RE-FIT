@@ -15,4 +15,7 @@ public interface AddedClothesImageRepository extends JpaRepository<AddedClothesI
     List<AddedClothesImage> findAllByClothes_ClothesId(Integer clothesId);
 
     Optional<AddedClothesImage> findByImageIdAndClothes_ClothesId(Long imageId, Integer clothesId);
+
+    // 옷 ID로 모든 추가 이미지 삭제
+    void deleteAllByClothes_ClothesId(Integer clothesId);
 }

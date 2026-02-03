@@ -13,5 +13,8 @@ import java.util.List;
 public interface ClothesStyleRepository extends JpaRepository<ClothesStyle, ClothesStyleId>, JpaSpecificationExecutor<ClothesStyle> {
 
     List<ClothesStyle> findByClothes_ClothesId(Integer clothesId);
+
     void deleteAllByClothes(Clothes clothes);
+
+    void deleteAllByClothes_ClothesId(Integer clothesId);
 }
