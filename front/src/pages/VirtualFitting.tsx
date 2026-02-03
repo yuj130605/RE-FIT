@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
-import { X, RotateCcw, Sparkles, ExternalLink, Pin, PinOff } from "lucide-react";
+import { X, RotateCcw, Sparkles, ExternalLink, Pin, PinOff, Ban } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -41,12 +41,14 @@ const LoadingOverlay = () => {
   return (
     <div className="fixed inset-0 bg-white/95 z-50 flex flex-col items-center justify-center animate-fade-in text-center px-6">
       <div className="w-16 h-16 border-4 border-[#54738C]/30 border-t-[#54738C] rounded-full animate-spin mb-8" />
-      <div className="h-12 flex items-center justify-center">
-        <p className="text-xl font-bold text-gray-800 transition-opacity duration-300">
+      <div className="h-12 flex items-center justify-center overflow-hidden">
+        <p key={msgIndex} className="text-xl font-bold text-gray-800 animate-fade-in-up">
           {messages[msgIndex]}
         </p>
       </div>
       <style>{`
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeInUp 0.5s ease-out; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         .animate-fade-in { animation: fadeIn 0.3s ease-out; }
       `}</style>
@@ -66,6 +68,9 @@ export default function VirtualFitting() {
     outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null
   });
   const [pinnedItems, setPinnedItems] = useState<Record<FittingPart, boolean>>({
+    outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false
+  });
+  const [excludedParts, setExcludedParts] = useState<Record<FittingPart, boolean>>({
     outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false
   });
   const [isSimulating, setIsSimulating] = useState(false);
@@ -154,34 +159,51 @@ export default function VirtualFitting() {
         setSelectedClothes(newSelected);
       } else {
         // 2. Load from SessionStorage if no params
-        const saved = sessionStorage.getItem('virtualFittingState');
+        const storageKey = `virtualFittingState_${userId}`;
+        const saved = sessionStorage.getItem(storageKey);
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
             if (parsed.selectedClothes) setSelectedClothes(parsed.selectedClothes);
+            else setSelectedClothes({ outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null }); // Reset if invalid
+            
             if (parsed.pinnedItems) setPinnedItems(parsed.pinnedItems);
+            else setPinnedItems({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
+
+            if (parsed.excludedParts) setExcludedParts(parsed.excludedParts);
+            else setExcludedParts({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
+
             if (parsed.fittingResultUrl) setFittingResultUrl(parsed.fittingResultUrl);
+            else setFittingResultUrl(null);
           } catch (e) {
             console.error("Failed to parse saved state", e);
           }
+        } else {
+          // No saved state for this user -> Reset to default
+          setSelectedClothes({ outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null });
+          setPinnedItems({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
+          setExcludedParts({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
+          setFittingResultUrl(null);
         }
       }
       setIsInitialized(true);
     };
 
     loadState();
-  }, [searchParams]);
+  }, [searchParams, userId]);
 
   // Save State to SessionStorage on Change
   useEffect(() => {
     if (!isInitialized) return;
+    const storageKey = `virtualFittingState_${userId}`;
     const state = {
       selectedClothes,
       pinnedItems,
-      fittingResultUrl // Optional: persist result too? User just said "selected item", but keeping result is nice.
+      excludedParts,
+      fittingResultUrl 
     };
-    sessionStorage.setItem('virtualFittingState', JSON.stringify(state));
-  }, [selectedClothes, pinnedItems, fittingResultUrl, isInitialized]);
+    sessionStorage.setItem(storageKey, JSON.stringify(state));
+  }, [selectedClothes, pinnedItems, excludedParts, fittingResultUrl, isInitialized, userId]);
 
   // Fetch User Avatar
   useEffect(() => {
@@ -204,6 +226,15 @@ export default function VirtualFitting() {
     return '소품';
   };
 
+  // Normalize various possible API field names for product items
+  const normalizeApiItem = (it: any) => {
+    const id = it.clothesId ?? it.id ?? it.usedItemId ?? null;
+    const name = it.productName ?? it.product_name ?? it.name ?? it.title ?? '';
+    const imageUrl = it.imageUrl ?? it.image_url ?? it.thumbnail ?? it.image ?? '';
+    const price = it.price ?? it.purchasePrice ?? it.purchase_price ?? it.purchasedPrice ?? 0;
+    return { id, name, imageUrl, price };
+  };
+
   const handleRemoveItem = (part: FittingPart) => {
     if (pinnedItems[part]) {
       setToastMessage("핀 고정된 아이템은 삭제할 수 없습니다.");
@@ -215,6 +246,14 @@ export default function VirtualFitting() {
   const togglePin = (part: FittingPart) => {
     if (!selectedClothes[part]) return; // Cannot pin empty
     setPinnedItems(prev => ({ ...prev, [part]: !prev[part] }));
+  };
+
+  const toggleExclude = (part: FittingPart) => {
+    // If item exists, remove it first? Or just toggle exclude?
+    // User said: "If category is empty, press once -> X".
+    // If item exists, we probably shouldn't be here (renderBox handles it) or we treat it as remove+exclude?
+    // Let's assume this is called on the empty slot.
+    setExcludedParts(prev => ({ ...prev, [part]: !prev[part] }));
   };
 
   const handleReset = () => {
@@ -266,47 +305,116 @@ export default function VirtualFitting() {
       let hasUpdates = false;
 
       await Promise.all(parts.map(async ({ key, majorId }) => {
-        // Skip if pinned
+        // Skip if pinned or excluded
         if (pinnedItems[key]) return;
+        if (excludedParts[key]) return;
 
         try {
           // 1) Get total pages
           const metaRes = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 1 });
           const totalPages = metaRes.totalPages ?? 0;
-          if (totalPages <= 0) return;
 
-          // 2) Try random pages
+          // If totalPages is not available or zero, try fetching the first page with multiple items
+          if (totalPages <= 0) {
+            const res = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 50 });
+            if (res.items && res.items.length > 0) {
+              const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
+                const norm = normalizeApiItem(randomItem);
+                let detailName = norm.name;
+                let detailPrice = norm.price;
+                let detailImage = norm.imageUrl;
+
+                if (norm.id) {
+                   try {
+                     const detail = await getClothesDetailApi(Number(norm.id));
+                     detailName = detail.productName;
+                     detailPrice = detail.price ?? 0;
+                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                   } catch (e) {
+                      // ignore detail fetch fail
+                   }
+                }
+
+                newSelected[key] = {
+                  id: Number(norm.id) || randomItem.clothesId || null,
+                  name: detailName || '상품명 없음',
+                  imageUrl: detailImage || '',
+                  price: detailPrice || 0,
+                  categoryName: getCategoryName(key)
+                };
+              hasUpdates = true;
+            }
+            return;
+          }
+
+          // 2) Try random pages (if totalPages present)
           let picked = false;
           for (let attempt = 0; attempt < 3; attempt += 1) {
             const randomPage = Math.floor(Math.random() * totalPages);
-            const res = await searchPublicClothesApi({ majorCategory: majorId, page: randomPage, limit: 50 });
-            if (res.items && res.items.length > 0) {
-              const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
-              newSelected[key] = {
-                id: randomItem.clothesId,
-                name: randomItem.productName || '상품명 없음',
-                imageUrl: randomItem.imageUrl,
-                price: randomItem.price,
-                categoryName: getCategoryName(key)
-              };
-              picked = true;
-              hasUpdates = true;
-              break;
+            try {
+              const res = await searchPublicClothesApi({ majorCategory: majorId, page: randomPage, limit: 50 });
+              if (res.items && res.items.length > 0) {
+                const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
+                const norm = normalizeApiItem(randomItem);
+                let detailName = norm.name;
+                let detailPrice = norm.price;
+                let detailImage = norm.imageUrl;
+
+                if (norm.id) {
+                   try {
+                     const detail = await getClothesDetailApi(Number(norm.id));
+                     detailName = detail.productName;
+                     detailPrice = detail.price ?? 0;
+                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                   } catch (e) {
+                      // ignore detail fetch fail
+                   }
+                }
+
+                newSelected[key] = {
+                  id: Number(norm.id) || randomItem.clothesId || null,
+                  name: detailName || '상품명 없음',
+                  imageUrl: detailImage || '',
+                  price: detailPrice || 0,
+                  categoryName: getCategoryName(key)
+                };
+                picked = true;
+                hasUpdates = true;
+                break;
+              }
+            } catch (e) {
+              console.error(`Random page fetch failed for ${key} on page ${randomPage}`, e);
             }
           }
 
           if (!picked) {
-            // fallback
+            // fallback to first page
             const res = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 50 });
             if (res.items && res.items.length > 0) {
               const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
-              newSelected[key] = {
-                id: randomItem.clothesId,
-                name: randomItem.productName || '상품명 없음',
-                imageUrl: randomItem.imageUrl,
-                price: randomItem.price,
-                categoryName: getCategoryName(key)
-              };
+                const norm = normalizeApiItem(randomItem);
+                let detailName = norm.name;
+                let detailPrice = norm.price;
+                let detailImage = norm.imageUrl;
+
+                if (norm.id) {
+                   try {
+                     const detail = await getClothesDetailApi(Number(norm.id));
+                     detailName = detail.productName;
+                     detailPrice = detail.price ?? 0;
+                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                   } catch (e) {
+                      // ignore detail fetch fail
+                   }
+                }
+
+                newSelected[key] = {
+                  id: Number(norm.id) || randomItem.clothesId || null,
+                  name: detailName || '상품명 없음',
+                  imageUrl: detailImage || '',
+                  price: detailPrice || 0,
+                  categoryName: getCategoryName(key)
+                };
               hasUpdates = true;
             }
           }
@@ -362,37 +470,58 @@ export default function VirtualFitting() {
   const totalPrice = Object.values(selectedClothes)
     .reduce((sum, item) => sum + (item?.price || 0), 0);
 
+  const canRandom = Object.values(categoryIds).some(id => id !== 0);
+
   // Helper to render a Box
   const renderBox = (part: FittingPart, label: string) => {
     const item = selectedClothes[part];
     const isPinned = pinnedItems[part];
+    const isExcluded = excludedParts[part];
+
+    // Interaction for empty box: Toggle Exclude
+    const handleEmptyClick = () => {
+      toggleExclude(part);
+    };
 
     return (
-      <div className="w-[84px] h-[84px] bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-50 flex items-center justify-center relative flex-shrink-0 transition-transform hover:scale-105 group">
+      <div 
+        className={`w-[84px] h-[84px] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border flex items-center justify-center relative flex-shrink-0 transition-all ${
+          !item ? 'cursor-pointer hover:bg-gray-50' : ''
+        } ${isExcluded ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-50'}`}
+        onClick={!item ? handleEmptyClick : undefined}
+      >
         {item ? (
           <>
             <img src={item.imageUrl} alt={label} className="w-full h-full object-cover rounded-2xl" />
             
-            {/* Remove Button (Top Right) */}
-            <button
-              onClick={(e) => { e.stopPropagation(); handleRemoveItem(part); }}
-              className="absolute -top-3 -right-3 w-9 h-9 bg-gray-900 rounded-full flex items-center justify-center text-white shadow-md z-10 border-2 border-white opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <X size={16} />
-            </button>
+            {/* Remove Button (Top Right) - Hidden if Pinned */}
+            {!isPinned && (
+              <button
+                onClick={(e) => { e.stopPropagation(); handleRemoveItem(part); }}
+                className="absolute -top-2.5 -right-2.5 w-7 h-7 bg-[#FF5E5E] rounded-full flex items-center justify-center text-white shadow-md z-10 border border-white"
+              >
+                <X size={14} strokeWidth={2.5} />
+              </button>
+            )}
 
-            {/* Pin Button (Bottom Right) */}
+            {/* Pin Button (Bottom Left) - Constant Visibility, Distinct */}
             <button
               onClick={(e) => { e.stopPropagation(); togglePin(part); }}
-              className={`absolute -bottom-3 -right-3 w-9 h-9 rounded-full flex items-center justify-center shadow-md z-10 border-2 border-white transition-colors ${
-                isPinned ? 'bg-[#54738C] text-white' : 'bg-white text-gray-400 opacity-0 group-hover:opacity-100'
+              className={`absolute -bottom-2.5 -left-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow-md z-10 border border-white transition-colors ${
+                isPinned ? 'bg-[#54738C] text-white' : 'bg-white text-gray-400'
               }`}
             >
-              <Pin size={16} fill={isPinned ? "currentColor" : "none"} />
+              <Pin size={14} fill={isPinned ? "currentColor" : "none"} strokeWidth={2} />
             </button>
           </>
         ) : (
-          <span className="text-xs text-gray-300 font-medium">{label}</span>
+          isExcluded ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+               <X size={48} className="text-gray-300" strokeWidth={1.5} />
+            </div>
+          ) : (
+            <span className="text-xs text-gray-300 font-medium">{label}</span>
+          )
         )}
       </div>
     );
@@ -508,7 +637,8 @@ export default function VirtualFitting() {
         <div className="flex gap-3 mb-3">
           <button
             onClick={handleRandom}
-            className="flex-1 py-3.5 rounded-xl border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 hover:bg-[#54738C]/5 transition-colors"
+            disabled={!canRandom}
+            className={`flex-1 py-3.5 rounded-xl border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
           >
             <Sparkles size={18} />
             랜덤조합
