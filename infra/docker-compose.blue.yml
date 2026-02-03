@@ -67,7 +67,7 @@ services:
       - "8082"
     volumes:
 
-      - ../ai/app/chromadb_bgrm:/app/chromadb_bgrm
+      - /home/ubuntu/IdeaProjects/S14P11B206/ai/app/chromadb_bgrm:/app/chromadb_bgrm
       - ai_cache:/app/.cache
     restart: always
     networks:
