@@ -51,6 +51,10 @@ export const router = createBrowserRouter([
         element: <Signup />,
     },
     {
+        path: "/oauth/callback",
+        element: <OAuthCallback />,
+    },
+    {
         path: "/onboarding",
         children: [
             {
