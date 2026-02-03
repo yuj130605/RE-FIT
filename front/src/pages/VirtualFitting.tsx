@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getClothesDetailApi, searchPublicClothesApi } from "@/api/clothes";
-import { createFittingJobApi, getFittingJobStatusApi, getFittingHistoryApi } from "@/api/fitting";
+import { createFittingJobApi, getFittingJobStatusApi, getFittingHistoryApi, getActiveFittingJobApi } from "@/api/fitting";
 import { getCategoriesApi } from "@/api/metadata";
 import { getUserProfileApi } from "@/api/user";
 import type { RootState } from "@/store";
@@ -429,6 +429,30 @@ export default function VirtualFitting() {
       }
     }
   }, []);
+
+  // Restore active job on mount (페이지 재진입 시 진행 중인 작업 복원)
+  useEffect(() => {
+    const checkActiveJob = async () => {
+      try {
+        const activeJob = await getActiveFittingJobApi();
+        if (activeJob && (activeJob.status === "PENDING" || activeJob.status === "PROCESSING")) {
+          setIsProcessing(true);
+          setJobStatus(activeJob.status);
+          pollingAttemptsRef.current = 0;
+
+          // Start polling for the active job
+          pollJobStatus(activeJob.jobId);
+          pollingIntervalRef.current = setInterval(() => {
+            pollJobStatus(activeJob.jobId);
+          }, POLLING_INTERVAL);
+        }
+      } catch (e) {
+        // 로그인 안된 경우나 에러는 무시
+        console.debug("No active job found", e);
+      }
+    };
+    checkActiveJob();
+  }, [pollJobStatus]);
 
   const handleRemoveItem = (part: FittingPart) => {
     if (pinnedItems[part]) {

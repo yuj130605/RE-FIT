@@ -115,6 +115,16 @@ public class FittingService {
         }
 
         /**
+         * 사용자의 진행 중인 작업 조회
+         */
+        @Transactional(readOnly = true)
+        public FittingJobResponse getActiveJob(Integer userId) {
+                return fittingJobRepository.findActiveJobByUserId(userId)
+                                .map(FittingJobResponse::from)
+                                .orElse(null);
+        }
+
+        /**
          * 비동기 AI 피팅 처리
          */
         @Async("fittingTaskExecutor")

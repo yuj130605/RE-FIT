@@ -40,6 +40,19 @@ export const getFittingHistoryApi = async (): Promise<FittingJobResponse[]> => {
   return data;
 };
 
+/**
+ * 진행 중인 작업 조회
+ * GET /api/fittings/jobs/active
+ * 페이지 재진입 시 진행 중인 작업이 있는지 확인
+ */
+export const getActiveFittingJobApi = async (): Promise<FittingJobResponse | null> => {
+  const response = await api.get<FittingJobResponse>("/fittings/jobs/active");
+  if (response.status === 204) {
+    return null;
+  }
+  return response.data;
+};
+
 // ============================================================
 // 기존 동기 API (deprecated)
 // ============================================================
