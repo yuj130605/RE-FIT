@@ -214,29 +214,22 @@ export default function ChatRoom() {
     }
   }, [messages, isFetchingOlder]);
 
-  // Visual Viewport & Focus Logic
+  // Visual Viewport & Focus Logic - 키보드가 올라올 때 스크롤만 조정
   useEffect(() => {
-    const handleVisualViewportResize = () => {
-      const currentVisualViewport = window.visualViewport;
-      if (!currentVisualViewport) return;
-
-      // 키보드가 올라오거나 내려갈 때 스크롤 조정
-      // 특히 키보드가 올라올 때 마지막 메시지가 보이도록 함
-      // 약간의 지연을 주어 레이아웃 변경이 완료된 후 스크롤
+    const handleVisualViewportChange = () => {
+      // 키보드가 올라오거나 내려갈 때 마지막 메시지가 보이도록 스크롤 조정
       setTimeout(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 100);
     };
 
     if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", handleVisualViewportResize);
-      window.visualViewport.addEventListener("scroll", handleVisualViewportResize);
+      window.visualViewport.addEventListener("resize", handleVisualViewportChange);
     }
 
     return () => {
       if (window.visualViewport) {
-        window.visualViewport.removeEventListener("resize", handleVisualViewportResize);
-        window.visualViewport.removeEventListener("scroll", handleVisualViewportResize);
+        window.visualViewport.removeEventListener("resize", handleVisualViewportChange);
       }
     };
   }, []);
@@ -433,9 +426,12 @@ export default function ChatRoom() {
   }
 
   return (
-    <div className="h-screen bg-gray-50 max-w-md mx-auto flex flex-col overflow-hidden">
+    <div
+      className="bg-gray-50 max-w-md mx-auto flex flex-col overflow-hidden fixed inset-0"
+      style={{ height: '100dvh' }}
+    >
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 max-w-md mx-auto bg-white border-b border-gray-100">
+      <header className="flex-none bg-white border-b border-gray-100 z-10">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3 flex-1">
             <button
@@ -495,8 +491,10 @@ export default function ChatRoom() {
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto pt-[72px] pb-[80px] px-4"
+        className="flex-1 overflow-y-auto px-4 flex flex-col"
+        style={{ minHeight: 0 }}
       >
+        <div className="flex-1" />
         <div className="space-y-4 py-4">
           {isFetchingOlder && (
             <div className="flex justify-center py-2">
@@ -539,7 +537,7 @@ export default function ChatRoom() {
       </div>
 
       {/* Input Area */}
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 p-4">
+      <div className="flex-none bg-white border-t border-gray-200 p-4 z-10">
         <div className="flex items-end gap-2">
 
           <div className="flex-1 relative">
