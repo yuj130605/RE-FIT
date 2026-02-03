@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 
+const MAX_BID = 2100000000; // 21억
+
 interface BidModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -21,7 +23,8 @@ export default function BidModal({
 
   useEffect(() => {
     if (isOpen) {
-      setBidAmount(currentPrice ? (currentPrice + 100).toString() : "100");
+      const initialBid = currentPrice ? Math.min(currentPrice + 100, MAX_BID) : 100;
+      setBidAmount(initialBid.toString());
       setBidError("");
     }
   }, [isOpen, currentPrice]);
@@ -38,6 +41,9 @@ export default function BidModal({
     if (isNaN(value) || value <= 0) {
       return "올바른 입찰 금액을 입력해주세요";
     }
+    if (value > MAX_BID) {
+      return `최대 입찰 금액은 ${MAX_BID.toLocaleString()}원입니다`;
+    }
     if (value <= currentPrice) {
       return `현재가(${currentPrice.toLocaleString()}원)보다 높은 금액을 입력해주세요`;
     }
@@ -53,8 +59,8 @@ export default function BidModal({
     // Check constraints immediately on input
     if (numValue !== "") {
       let parsed = parseInt(numValue);
-      if (parsed > 2100000000) {
-        parsed = 2100000000;
+      if (parsed > MAX_BID) {
+        parsed = MAX_BID;
         numValue = parsed.toString();
       }
       const err = validate(parsed);
@@ -69,8 +75,8 @@ export default function BidModal({
     const currentBidValue = parseInt(bidAmount) || currentPrice;
     let newBidValue = currentBidValue + amount;
 
-    if (newBidValue > 2100000000) {
-      newBidValue = 2100000000;
+    if (newBidValue > MAX_BID) {
+      newBidValue = MAX_BID;
     }
 
     setBidAmount(newBidValue.toString());

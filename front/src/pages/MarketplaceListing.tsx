@@ -294,52 +294,59 @@ function DraggableCategory({
           <ChevronRight size={20} className="text-gray-700" />
         </button>
 
-        {/* 테두리 잘림 방지를 위해 padding 추가 */}
-        <div
-          ref={scrollContainerRef}
-          className="flex gap-3 overflow-x-auto py-2 pb-3 scrollbar-hide snap-x snap-mandatory px-4 min-h-[130px]"
-        >
-          {category.items.map((product) => {
-            const isPinned = category.pinnedProductIds?.has(product.id);
-            return (
-              <div key={product.id} className="relative flex-shrink-0 w-[120px] snap-center">
-                <div
-                  onClick={() => {
-                    if (currentMode !== 'NONE') {
-                      toggleProductPin(category.id, product.id);
-                    } else {
-                      navigate(`/product/${product.id}`);
-                    }
-                  }}
-                  className={`w-[120px] h-[120px] bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer transition-all duration-200 ${isPinned
-                    ? 'outline outline-2 outline-[#F57F7A] outline-offset-2 animate-card-select'
-                    : currentMode !== 'NONE'
-                      ? 'hover:scale-[1.02]'
-                      : ''
-                    }`}
-                >
-                  <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
-                </div>
-                {(isPinned || currentMode !== 'NONE') && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleProductPin(category.id, product.id);
+        {/* Empty State */}
+        {category.items.length === 0 && !category.isLoading && !category.hasMore ? (
+          <div className="flex items-center justify-center min-h-[130px] text-gray-400 text-sm px-4">
+            해당 옷이 없습니다
+          </div>
+        ) : (
+          /* 테두리 잘림 방지를 위해 padding 추가 */
+          <div
+            ref={scrollContainerRef}
+            className="flex gap-3 overflow-x-auto py-2 pb-3 scrollbar-hide snap-x snap-mandatory px-4 min-h-[130px]"
+          >
+            {category.items.map((product) => {
+              const isPinned = category.pinnedProductIds?.has(product.id);
+              return (
+                <div key={product.id} className="relative flex-shrink-0 w-[120px] snap-center">
+                  <div
+                    onClick={() => {
+                      if (currentMode !== 'NONE') {
+                        toggleProductPin(category.id, product.id);
+                      } else {
+                        navigate(`/product/${product.id}`);
+                      }
                     }}
-                    className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90 animate-pop-in" : "bg-white/90 hover:bg-white"
+                    className={`w-[120px] h-[120px] bg-[#F4F7F8] rounded-xl overflow-hidden cursor-pointer transition-all duration-200 ${isPinned
+                      ? 'outline outline-2 outline-[#F57F7A] outline-offset-2 animate-card-select'
+                      : currentMode !== 'NONE'
+                        ? 'hover:scale-[1.02]'
+                        : ''
                       }`}
                   >
-                    <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <div ref={observerTarget} className="flex-shrink-0 w-8 h-[120px] flex items-center justify-center">
-            {category.isLoading && <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin"></div>}
+                    <img src={product.thumnail} alt={product.productName} className="w-full h-full object-cover" />
+                  </div>
+                  {(isPinned || currentMode !== 'NONE') && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleProductPin(category.id, product.id);
+                      }}
+                      className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${isPinned ? "bg-[#F57F7A] hover:bg-[#F57F7A]/90 animate-pop-in" : "bg-white/90 hover:bg-white"
+                        }`}
+                    >
+                      <Pin size={14} className={isPinned ? "text-white fill-white" : "text-gray-600"} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <div ref={observerTarget} className="flex-shrink-0 w-8 h-[120px] flex items-center justify-center">
+              {category.isLoading && <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin"></div>}
+            </div>
+            <div className="flex-shrink-0 w-4" />
           </div>
-          <div className="flex-shrink-0 w-4" />
-        </div>
+        )}
       </div>
     </div>
   );
