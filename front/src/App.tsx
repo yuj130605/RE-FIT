@@ -56,8 +56,8 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
           const profileRes = await getUserProfileApi(userId);
           
           // 3. Redux 상태 복구
-          // 온보딩 여부는 성별, 키, 몸무게, 체형 정보가 모두 있는지로 판단
-          const isOnboarded = !!(profileRes.gender && profileRes.height && profileRes.weight && profileRes.bodyTypeId);
+          // 온보딩 여부는 닉네임, 성별, 키, 몸무게, 체형 정보가 모두 있는지로 판단
+          const isOnboarded = !!(profileRes.nickname && profileRes.gender && profileRes.height && profileRes.weight && profileRes.bodyTypeId);
           
           dispatch(loginSuccess({
             userId: profileRes.userId,
