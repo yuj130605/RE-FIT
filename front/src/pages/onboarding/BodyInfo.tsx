@@ -254,10 +254,10 @@ export default function BodyInfo() {
                   // 검증
                   if (value) {
                     const numValue = parseFloat(value);
-                    if (isNaN(numValue) || numValue < 100) {
-                      setHeightError("최소 100cm 이상 입력해주세요");
-                    } else if (numValue > 300) {
-                      setHeightError("최대 300cm 이하로 입력해주세요");
+                    if (isNaN(numValue)) {
+                      setHeightError("숫자만 입력해주세요");
+                    } else if (numValue < 100 || numValue > 300) {
+                      setHeightError("100~300cm 사이의 값을 입력해주세요");
                     } else {
                       setHeightError("");
                     }
@@ -307,10 +307,10 @@ export default function BodyInfo() {
                   // 검증
                   if (value) {
                     const numValue = parseFloat(value);
-                    if (isNaN(numValue) || numValue < 30) {
-                      setWeightError("최소 30kg 이상 입력해주세요");
-                    } else if (numValue > 300) {
-                      setWeightError("최대 300kg 이하로 입력해주세요");
+                    if (isNaN(numValue)) {
+                      setWeightError("숫자만 입력해주세요");
+                    } else if (numValue < 30 || numValue > 300) {
+                      setWeightError("30~300kg 사이의 값을 입력해주세요");
                     } else {
                       setWeightError("");
                     }

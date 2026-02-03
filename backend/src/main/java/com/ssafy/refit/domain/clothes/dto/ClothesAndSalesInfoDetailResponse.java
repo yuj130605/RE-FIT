@@ -57,6 +57,10 @@ public class ClothesAndSalesInfoDetailResponse {
     private Integer minimumBid;
     /** 입찰 수 (SalesInfo) */
     private Integer bidCount;
+
+    /** 입찰 인원 수 (bids 테이블 DISTINCT bidder_id) */
+    private Integer bidderCount;
+
     /** 경매 종료 일시 (SalesInfo) */
     private LocalDateTime auctionEndAt;
 
@@ -92,6 +96,7 @@ public class ClothesAndSalesInfoDetailResponse {
             Integer currentBid,
             Integer minimumBid,
             Integer bidCount,
+            Integer bidderCount,
             LocalDateTime auctionEndAt,
             Integer isBidding,
             Boolean isHighestBidder,
@@ -114,6 +119,7 @@ public class ClothesAndSalesInfoDetailResponse {
         this.currentBid = currentBid;
         this.minimumBid = minimumBid;
         this.bidCount = bidCount;
+        this.bidderCount = bidderCount;
         this.auctionEndAt = auctionEndAt;
         this.isBidding = isBidding;
         this.isHighestBidder = isHighestBidder;

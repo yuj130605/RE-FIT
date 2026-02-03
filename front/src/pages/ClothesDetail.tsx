@@ -458,15 +458,17 @@ export default function ClothesDetail() {
           // Check for changes in price-related fields
           const isPriceChanged = prev.currentBid !== newData.currentBid;
           const isBidCountChanged = prev.bidCount !== newData.bidCount;
+          const isBidderCountChanged = prev.bidderCount !== newData.bidderCount;
           const isStatusChanged = prev.isBidding !== newData.isBidding;
           // Note: isHighestBidder might change if user was outbid
           const isHighestBidderChanged = prev.isHighestBidder !== newData.isHighestBidder;
 
-          if (isPriceChanged || isBidCountChanged || isStatusChanged || isHighestBidderChanged) {
+          if (isPriceChanged || isBidCountChanged || isBidderCountChanged || isStatusChanged || isHighestBidderChanged) {
             return {
               ...prev,
               currentBid: newData.currentBid,
               bidCount: newData.bidCount,
+              bidderCount: newData.bidderCount,
               isBidding: newData.isBidding,
               is_bidding: newData.is_bidding,
               isHighestBidder: newData.isHighestBidder,
@@ -636,7 +638,7 @@ export default function ClothesDetail() {
                 <div className="text-2xl font-extrabold text-[#54738C]">{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}원</div>
               </div>
               <div className="text-sm text-gray-500 mt-1 flex items-center justify-between">
-                <span>시작가 {product.minimumBid?.toLocaleString()}원 · {product.bidCount || 0}명 입찰</span>
+                <span>시작가 {product.minimumBid?.toLocaleString()}원 · {product.bidderCount || 0}명 입찰</span>
                 <span className="text-xs text-[#54738C] font-medium underline">내역 보기</span>
               </div>
             </div>
