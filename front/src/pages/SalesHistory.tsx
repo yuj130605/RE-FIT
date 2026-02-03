@@ -156,11 +156,11 @@ export default function SalesHistory() {
                 />
                 <div className="flex-1">
                   <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-semibold text-gray-900">
+                    <h3 className="font-semibold text-gray-900 break-words">
                       제품명: {sale.productName}
                     </h3>
                   </div>
-                  <p className="text-sm text-gray-500 mb-1">
+                  <p className="text-sm text-gray-500 mb-1 break-words">
                     구매자: {sale.counterpartNickname}
                   </p>
                   <p className="text-base font-bold text-gray-900">

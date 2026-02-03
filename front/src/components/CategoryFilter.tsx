@@ -200,7 +200,11 @@ export default function CategoryFilter<T extends BaseFilters>({
                                         type="number"
                                         placeholder="최소원"
                                         value={tempMinPrice}
-                                        onChange={(e) => setTempMinPrice(e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (Number(val) > 2100000000) return;
+                                            setTempMinPrice(val);
+                                        }}
                                         className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:border-[#54738C] focus:outline-none"
                                     />
                                 </div>
@@ -210,7 +214,11 @@ export default function CategoryFilter<T extends BaseFilters>({
                                         type="number"
                                         placeholder="최대원"
                                         value={tempMaxPrice}
-                                        onChange={(e) => setTempMaxPrice(e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (Number(val) > 2100000000) return;
+                                            setTempMaxPrice(val);
+                                        }}
                                         className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:border-[#54738C] focus:outline-none"
                                     />
                                 </div>

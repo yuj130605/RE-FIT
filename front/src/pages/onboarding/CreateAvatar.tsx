@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { Camera, ChevronLeft, Upload, Info } from "lucide-react";
 import { updateUserAvatarApi, getUserProfileApi } from "@/api/user";
+import { updateOnboarded } from "@/features/auth/authSlice";
 import refitLogo from "@/assets/REFIT_logo.png";
 import type { RootState } from "@/store";
 import useImagePicker from "@/hooks/useImagePicker";
 
 export default function CreateAvatar() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const location = useLocation();
   const userId = useSelector((state: RootState) => state.auth.userId);
   const isEditMode = location.state?.isEditMode || false;
@@ -89,6 +91,7 @@ export default function CreateAvatar() {
       if (isEditMode) {
         navigate("/my-page");
       } else {
+        dispatch(updateOnboarded());
         navigate("/home");
       }
     } catch (error) {
@@ -99,6 +102,9 @@ export default function CreateAvatar() {
   };
 
   const handleSkip = () => {
+    if (!isEditMode) {
+      dispatch(updateOnboarded());
+    }
     navigate("/home");
   };
 

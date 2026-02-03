@@ -72,7 +72,7 @@ export default function ClothesDetail() {
 
   // Offer States
   const [showOfferModal, setShowOfferModal] = useState(false);
-  const [offerPrice, setOfferPrice] = useState("");
+
   const [showOffersListModal, setShowOffersListModal] = useState(false);
   const [receivedRequests, setReceivedRequests] = useState<PurchaseRequestDto[]>([]);
   // const [isLoadingRequests, setIsLoadingRequests] = useState(false);
@@ -212,18 +212,7 @@ export default function ClothesDetail() {
     }
   };
 
-  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^0-9]/g, '');
-    if (value === '') {
-      setOfferPrice('');
-      return;
-    }
-    let numValue = parseInt(value);
-    if (numValue > 2100000000) {
-      numValue = 2100000000;
-    }
-    setOfferPrice(numValue.toLocaleString());
-  };
+
 
   const handleWishlistToggle = async () => {
     if (!userId) {

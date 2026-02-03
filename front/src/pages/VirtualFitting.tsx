@@ -390,7 +390,7 @@ export default function VirtualFitting() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[10px] text-gray-500 mb-0.5">{item.categoryName}</p>
-                      <p className="text-xs font-medium text-gray-900 truncate">{item.name || '상품명 없음'}</p>
+                      <p className="text-xs font-medium text-gray-900 break-words line-clamp-2">{item.name || '상품명 없음'}</p>
                     </div>
                     <div className="flex items-center gap-3 ml-2">
                       <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
