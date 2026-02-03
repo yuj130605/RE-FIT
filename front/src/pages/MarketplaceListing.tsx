@@ -247,19 +247,19 @@ function DraggableCategory({
           onUpdate={(newFilters) => updateCategoryFilters(category.id, { ...category.filters, ...newFilters })}
           styles={apiStyles ?? []}
           subCategories={subCategories}
-          showSearch={!category.filters.myClosetOnly}
-          showPrice={!category.filters.myClosetOnly}
-          renderSourceSelector={() => (
+          showSearch={true}
+          showPrice={true}
+          renderSourceSelector={(filters, onUpdate) => (
             <button
-              onClick={() => updateCategoryFilters(category.id, {
-                ...category.filters,
-                myClosetOnly: !category.filters.myClosetOnly
+              onClick={() => onUpdate({
+                myClosetOnly: !filters.myClosetOnly
               })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${category.filters.myClosetOnly ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${filters.myClosetOnly ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
             >
-              {category.filters.myClosetOnly ? '내 옷장 ON' : '내 옷장 OFF'}
+              {filters.myClosetOnly ? '내 옷장 ON' : '내 옷장 OFF'}
             </button>
           )}
+          onClose={() => setShowFilters(false)}
         />
       )}
 
@@ -341,7 +341,7 @@ function DraggableCategory({
 
 function MarketplaceListingContent() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
@@ -410,6 +410,12 @@ function MarketplaceListingContent() {
       };
     }));
     setMode('NONE');
+
+    if (styleParam) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('style');
+      setSearchParams(nextParams, { replace: true });
+    }
   }, [styleParam]);
 
 
@@ -672,7 +678,7 @@ function MarketplaceListingContent() {
               }
             }
           } catch (e) {
-            // ignore 
+            // ignore
           }
         }
         return null;
