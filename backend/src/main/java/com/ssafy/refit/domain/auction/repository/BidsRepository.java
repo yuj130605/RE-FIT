@@ -67,4 +67,13 @@ public interface BidsRepository extends JpaRepository<Bid, Long> {
           )
         """)
     List<Bid> findHighestBidsBySalesInfoIds(@Param("salesInfoIds") List<Integer> salesInfoIds);
+
+    /**
+     * 입찰 인원 수 조회 (중복 제거)
+     *
+     * @param salesInfoId 판매 정보 ID
+     * @return 입찰 인원 수
+     */
+    @Query("SELECT COUNT(DISTINCT b.bidder.userId) FROM Bid b WHERE b.salesInfo.salesInfoId = :salesInfoId")
+    Integer countDistinctBidders(@Param("salesInfoId") Integer salesInfoId);
 }
