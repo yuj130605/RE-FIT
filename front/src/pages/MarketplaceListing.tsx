@@ -1,9 +1,9 @@
 import CategoryFilter from "@/components/CategoryFilter";
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Plus, X, GripVertical, Filter, Pin, Check, RotateCcw, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
+import { Plus, X, GripVertical, Filter, Pin, Check, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend, getEmptyImage } from 'react-dnd-html5-backend';
+import { getEmptyImage } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
 import { CustomDragLayer } from '@/components/MarketplaceDragLayer';
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -115,7 +115,18 @@ function DraggableCategory({
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null); // 가로 스크롤 컨테이너 ref
+  const prevFirstIdRef = useRef<string | undefined>(undefined); // 첫 번째 아이템 ID 추적용
   const [showFilters, setShowFilters] = useState(false);
+
+  // 첫 번째 아이템이 변경(예: 새 상품 등록 후 갱신)되면 스크롤을 맨 앞으로 초기화
+  useEffect(() => {
+    const firstId = category.items[0]?.id;
+    if (prevFirstIdRef.current !== undefined && firstId !== prevFirstIdRef.current) {
+      scrollContainerRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+    prevFirstIdRef.current = firstId;
+  }, [category.items]);
 
   const [{ isDragging }, drag, preview] = useDrag({
     type: DRAG_TYPE,
@@ -236,19 +247,19 @@ function DraggableCategory({
           onUpdate={(newFilters) => updateCategoryFilters(category.id, { ...category.filters, ...newFilters })}
           styles={apiStyles ?? []}
           subCategories={subCategories}
-          showSearch={!category.filters.myClosetOnly}
-          showPrice={!category.filters.myClosetOnly}
-          renderSourceSelector={() => (
+          showSearch={true}
+          showPrice={true}
+          renderSourceSelector={(filters, onUpdate) => (
             <button
-              onClick={() => updateCategoryFilters(category.id, {
-                ...category.filters,
-                myClosetOnly: !category.filters.myClosetOnly
+              onClick={() => onUpdate({
+                myClosetOnly: !filters.myClosetOnly
               })}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${category.filters.myClosetOnly ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${filters.myClosetOnly ? 'bg-[#54738C] text-white' : 'bg-white text-gray-700 border border-gray-300'}`}
             >
-              {category.filters.myClosetOnly ? '내 옷장 ON' : '내 옷장 OFF'}
+              {filters.myClosetOnly ? '내 옷장 ON' : '내 옷장 OFF'}
             </button>
           )}
+          onClose={() => setShowFilters(false)}
         />
       )}
 
@@ -257,9 +268,7 @@ function DraggableCategory({
         {/* Left Scroll Button */}
         <button
           onClick={() => {
-            if (observerTarget.current?.parentElement) {
-              observerTarget.current.parentElement.scrollBy({ left: -200, behavior: 'smooth' });
-            }
+            scrollContainerRef.current?.scrollBy({ left: -200, behavior: 'smooth' });
           }}
           className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow-md z-10 opacity-0 group-hover/list:opacity-100 transition-opacity disabled:opacity-0"
         >
@@ -269,9 +278,7 @@ function DraggableCategory({
         {/* Right Scroll Button */}
         <button
           onClick={() => {
-            if (observerTarget.current?.parentElement) {
-              observerTarget.current.parentElement.scrollBy({ left: 200, behavior: 'smooth' });
-            }
+            scrollContainerRef.current?.scrollBy({ left: 200, behavior: 'smooth' });
           }}
           className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center shadow-md z-10 opacity-0 group-hover/list:opacity-100 transition-opacity"
         >
@@ -279,7 +286,10 @@ function DraggableCategory({
         </button>
 
         {/* 테두리 잘림 방지를 위해 padding 추가 */}
-        <div className="flex gap-3 overflow-x-auto py-2 pb-3 scrollbar-hide snap-x snap-mandatory px-4 min-h-[130px]">
+        <div
+          ref={scrollContainerRef}
+          className="flex gap-3 overflow-x-auto py-2 pb-3 scrollbar-hide snap-x snap-mandatory px-4 min-h-[130px]"
+        >
           {category.items.map((product) => {
             const isPinned = category.pinnedProductIds?.has(product.id);
             return (
@@ -331,7 +341,7 @@ function DraggableCategory({
 
 function MarketplaceListingContent() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const styleParam = searchParams.get('style');
   const userId = useSelector((state: any) => state.auth?.userId);
 
@@ -400,6 +410,12 @@ function MarketplaceListingContent() {
       };
     }));
     setMode('NONE');
+
+    if (styleParam) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('style');
+      setSearchParams(nextParams, { replace: true });
+    }
   }, [styleParam]);
 
 
@@ -480,6 +496,9 @@ function MarketplaceListingContent() {
     fetchCats();
     return () => { mounted = false; };
   }, []);
+
+  // Revalidation Logic: 캐시된 데이터가 최신인지 확인하고 갱신
+  const revalidationRef = useRef(false);
 
   // Fetch Logic
   const fetchCategoryItems = async (category: Category, pageToFetch: number): Promise<{ items: any[], hasMore: boolean }> => {
@@ -636,6 +655,57 @@ function MarketplaceListingContent() {
       return { items: [], hasMore: false };
     }
   }
+
+  // Revalidation Effect: 컴포넌트 마운트 및 API 카테고리 로드 시점에 최신 데이터 확인
+  useEffect(() => {
+    if (!apiCategories || apiCategories.length === 0 || revalidationRef.current) return;
+
+    // items가 있는 카테고리가 하나라도 있어야 검사 의미 있음
+    if (categories.every(c => c.items.length === 0)) return;
+
+    const checkUpdates = async () => {
+      revalidationRef.current = true;
+
+      const updates = await Promise.all(categories.map(async (cat) => {
+        if (cat.items.length > 0 && !cat.isLoading) {
+          try {
+            const { items: newItems } = await fetchCategoryItems(cat, 0);
+            if (newItems.length > 0) {
+              const oldFirstId = String(cat.items[0]?.id);
+              const newFirstId = String(newItems[0]?.id);
+              if (oldFirstId !== newFirstId) {
+                return { id: cat.id, newItems };
+              }
+            }
+          } catch (e) {
+            // ignore
+          }
+        }
+        return null;
+      }));
+
+      const validUpdates = updates.filter(u => u !== null) as { id: string, newItems: any[] }[];
+      if (validUpdates.length > 0) {
+        console.log("[MarketplaceListing] Detect stale data, refreshing categories:", validUpdates.map(u => u.id));
+        setCategories(prev => prev.map(c => {
+          const update = validUpdates.find(u => u.id === c.id);
+          if (update) {
+            return {
+              ...c,
+              items: update.newItems,
+              page: 0,
+              hasMore: true,
+              isLoading: false
+            };
+          }
+          return c;
+        }));
+      }
+    };
+
+    checkUpdates();
+
+  }, [apiCategories]);
 
   const loadMoreItems = useCallback(async (categoryId: string) => {
     setCategories(prev => {

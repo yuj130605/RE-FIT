@@ -7,6 +7,7 @@ import { updateOnboarded } from "@/features/auth/authSlice";
 import refitLogo from "@/assets/REFIT_logo.png";
 import type { RootState } from "@/store";
 import useImagePicker from "@/hooks/useImagePicker";
+import useIsMobile from "@/hooks/useIsMobile";
 
 export default function CreateAvatar() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export default function CreateAvatar() {
   const location = useLocation();
   const userId = useSelector((state: RootState) => state.auth.userId);
   const isEditMode = location.state?.isEditMode || false;
+  const isMobile = useIsMobile();
 
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null); // Track file
@@ -261,14 +263,16 @@ export default function CreateAvatar() {
             {uploadedImage ? "사진 다시 고르기" : "사진 업로드"}
           </button>
 
-          {/* Camera Button */}
-          <button
-            onClick={selectCamera}
-            className="w-full bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
-          >
-            <Camera className="w-5 h-5" />
-            직접 촬영
-          </button>
+          {/* Camera Button - 모바일에서만 표시 */}
+          {isMobile && (
+            <button
+              onClick={selectCamera}
+              className="w-full bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+            >
+              <Camera className="w-5 h-5" />
+              직접 촬영
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import useIsMobile from '@/hooks/useIsMobile';
 
 interface ImageActionSheetProps {
     open: boolean;
@@ -13,6 +14,8 @@ const ImageActionSheet: React.FC<ImageActionSheetProps> = ({
     onSelectCamera,
     onSelectGallery,
 }) => {
+    const isMobile = useIsMobile();
+
     if (!open) return null;
 
     return (
@@ -22,15 +25,18 @@ const ImageActionSheet: React.FC<ImageActionSheetProps> = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex flex-col gap-3">
-                    <button
-                        onClick={() => {
-                            onSelectCamera();
-                            onClose();
-                        }}
-                        className="w-full py-4 text-center text-lg font-medium text-blue-600 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
-                    >
-                        사진 촬영
-                    </button>
+                    {/* 모바일에서만 사진 촬영 버튼 표시 */}
+                    {isMobile && (
+                        <button
+                            onClick={() => {
+                                onSelectCamera();
+                                onClose();
+                            }}
+                            className="w-full py-4 text-center text-lg font-medium text-blue-600 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors"
+                        >
+                            사진 촬영
+                        </button>
+                    )}
 
                     <button
                         onClick={() => {

@@ -87,11 +87,6 @@ export default function Login() {
   const handleSocialLogin = (provider: "kakao" | "google") => {
     let baseUrl = import.meta.env.VITE_API_BASE_URL;
 
-    // 카카오 로그인 시 .nip.io 제거
-    if (provider === "kakao" && baseUrl.includes(".nip.io")) {
-      baseUrl = baseUrl.replace(".nip.io", "");
-    }
-
     window.location.href = `${baseUrl}/oauth2/authorization/${provider}`;
   };
 
