@@ -705,7 +705,7 @@ export default function ClothesDetail() {
       </div>
 
       {/* Bottom Actions */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto z-50">
         <div className="flex items-center gap-3">
           {!isOwner ? (
             <>
