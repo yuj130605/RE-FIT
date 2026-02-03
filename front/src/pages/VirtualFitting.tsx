@@ -336,7 +336,7 @@ export default function VirtualFitting() {
                 }
 
                 newSelected[key] = {
-                  id: Number(norm.id) || randomItem.clothesId || null,
+                  id: Number(norm.id) || randomItem.clothesId || 0,
                   name: detailName || '상품명 없음',
                   imageUrl: detailImage || '',
                   price: detailPrice || 0,
@@ -372,7 +372,7 @@ export default function VirtualFitting() {
                 }
 
                 newSelected[key] = {
-                  id: Number(norm.id) || randomItem.clothesId || null,
+                  id: Number(norm.id) || randomItem.clothesId || 0,
                   name: detailName || '상품명 없음',
                   imageUrl: detailImage || '',
                   price: detailPrice || 0,
@@ -409,7 +409,7 @@ export default function VirtualFitting() {
                 }
 
                 newSelected[key] = {
-                  id: Number(norm.id) || randomItem.clothesId || null,
+                  id: Number(norm.id) || randomItem.clothesId || 0,
                   name: detailName || '상품명 없음',
                   imageUrl: detailImage || '',
                   price: detailPrice || 0,
