@@ -181,6 +181,7 @@ export default function Signup() {
                   }}
                   placeholder="example@email.com"
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
+                  maxLength={300}
                   required
                   disabled={isVerified}
                 />
@@ -259,6 +260,7 @@ export default function Signup() {
                 placeholder="8자 이상 입력하세요"
                 className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                 minLength={8}
+                maxLength={300}
                 required
               />
               <button
@@ -294,6 +296,7 @@ export default function Signup() {
                   : "border-gray-300 focus:ring-[#54738C]"
                   }`}
                 required
+                maxLength={300}
               />
             </div>
             {confirmPassword && (

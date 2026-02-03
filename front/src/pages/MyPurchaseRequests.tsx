@@ -187,7 +187,7 @@ export default function MyPurchaseRequests() {
                                         <p className="text-sm font-bold text-gray-900">
                                             제안가: {formatPrice(item.offerPrice)}원
                                         </p>
-                                        <p className="text-xs text-gray-500 mt-1 truncate">
+                                        <p className="text-xs text-gray-500 mt-1 break-words">
                                             {activeTab === "sent" ? "판매자: " : "제안자: "}
                                             {activeTab === "sent" ? item.receiverNickname : item.offererNickname}
                                         </p>

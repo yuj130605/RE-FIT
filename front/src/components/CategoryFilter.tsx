@@ -136,77 +136,71 @@ export default function CategoryFilter<T extends BaseFilters>({
         setTempMaxPrice("");
     };
 
+    // Style Expansion State
+    const [isStylesExpanded, setIsStylesExpanded] = useState(false);
+
     return (
         <div
             className={`
                 grid transition-[grid-template-rows,margin] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]
-                ${isVisible && !isClosing ? 'grid-rows-[1fr] mb-4' : 'grid-rows-[0fr] mb-0'}
+                ${isVisible && !isClosing ? 'grid-rows-[1fr] mb-6' : 'grid-rows-[0fr] mb-0'}
             `}
         >
-            <div className="overflow-hidden">
+            <div className="overflow-hidden px-1">
                 <div
                     className={`
-                        space-y-4 bg-[#F8FAFB] p-4 rounded-xl border border-gray-100 shadow-inner
+                        space-y-5 bg-white p-5 rounded-2xl border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.06)]
                         transform transition-all duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] origin-top
                         ${isVisible && !isClosing
                             ? 'opacity-100 translate-y-0 scale-100'
                             : 'opacity-0 -translate-y-3 scale-[0.98]'}
                     `}
                 >
-
-                    {/* 0. Search Bar */}
-                    {showSearch && (
-                        <div className="relative">
-                            <input
-                                type="text"
-                                placeholder="검색어 입력..."
-                                value={filters.searchQuery || ""}
-                                onChange={(e) =>
-                                    onUpdate({ searchQuery: e.target.value } as unknown as Partial<T>)
-                                }
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.currentTarget.blur();
+                    {/* 1. Header Row: Search + Sort + Closet Logic */}
+                    <div className="flex items-center gap-3">
+                        {/* Search Bar - Flex Grow */}
+                        {showSearch && (
+                            <div className="relative group flex-1">
+                                <input
+                                    type="text"
+                                    placeholder="검색어 입력"
+                                    value={filters.searchQuery || ""}
+                                    onChange={(e) =>
+                                        onUpdate({ searchQuery: e.target.value } as unknown as Partial<T>)
                                     }
-                                }}
-                                className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:ring-[#54738C] focus:border-[#54738C] outline-none"
-                            />
-                            <svg
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                        </div>
-                    )}
-
-                    {/* 1. My Closet (External) & Sort */}
-                    <div className="flex flex-col gap-3">
-                        {renderSourceSelector && (
-                            <div className="flex bg-gray-100 p-1 rounded-lg">
-                                {renderSourceSelector(filters, onUpdate)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.currentTarget.blur();
+                                        }
+                                    }}
+                                    className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-transparent rounded-xl text-sm focus:bg-white focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all placeholder:text-gray-400"
+                                />
+                                <svg
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#54738C] transition-colors"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
                             </div>
                         )}
 
+                        {/* Sort - Fixed Width */}
                         {(showSearch || showPrice) && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-bold text-gray-700 whitespace-nowrap">
-                                    정렬
-                                </span>
+                            <div className="relative w-[110px] shrink-0">
                                 <select
                                     value={filters.sort}
                                     onChange={(e) =>
                                         onUpdate({ sort: e.target.value as any } as unknown as Partial<T>)
                                     }
-                                    className="bg-white border border-gray-200 text-gray-700 text-xs rounded-lg focus:ring-[#54738C] focus:border-[#54738C] block w-full p-2"
+                                    className="appearance-none w-full bg-white border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#54738C] focus:border-[#54738C] px-3 py-2.5 outline-none font-medium pr-8 truncate"
                                 >
                                     {SORT_OPTIONS.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
@@ -214,141 +208,89 @@ export default function CategoryFilter<T extends BaseFilters>({
                                         </option>
                                     ))}
                                 </select>
+                                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
                             </div>
                         )}
                     </div>
 
-                    {/* 2. Price Range */}
-                    {showPrice && (
-                        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                            <button
-                                onClick={() => setIsPriceOpen(!isPriceOpen)}
-                                className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 hover:bg-gray-100 transition-colors"
-                            >
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-[#11181c]">
-                                        가격 범위
-                                    </span>
-                                    {(filters.minPrice !== undefined ||
-                                        filters.maxPrice !== undefined) && (
-                                            <span className="text-[10px] text-[#54738C] font-medium bg-[#54738C]/10 px-1.5 py-0.5 rounded">
-                                                설정됨
-                                            </span>
-                                        )}
-                                </div>
-                                {isPriceOpen ? (
-                                    <ChevronUp size={14} className="text-gray-500" />
-                                ) : (
-                                    <ChevronDown size={14} className="text-gray-500" />
-                                )}
-                            </button>
-
-                            {isPriceOpen && (
-                                <div className="p-3 border-t border-gray-200 space-y-3">
-                                    <div className="flex bg-[#F4F7F8] p-1 rounded-lg">
-                                        <button
-                                            onClick={() =>
-                                                onUpdate({ priceBasis: "PRICE" } as unknown as Partial<T>)
-                                            }
-                                            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${filters.priceBasis === "PRICE"
-                                                ? "bg-white text-[#54738C] shadow-sm"
-                                                : "text-gray-400 hover:text-gray-600"
-                                                }`}
-                                        >
-                                            판매가
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                onUpdate({ priceBasis: "BID" } as unknown as Partial<T>)
-                                            }
-                                            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${filters.priceBasis === "BID"
-                                                ? "bg-white text-[#54738C] shadow-sm"
-                                                : "text-gray-400 hover:text-gray-600"
-                                                }`}
-                                        >
-                                            입찰가
-                                        </button>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                        <div className="flex-1">
-                                            <input
-                                                type="number"
-                                                placeholder="최소원"
-                                                value={tempMinPrice}
-                                                onChange={(e) => setTempMinPrice(e.target.value)}
-                                                className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:border-[#54738C] focus:outline-none"
-                                            />
-                                        </div>
-                                        <span className="text-gray-400 text-xs">~</span>
-                                        <div className="flex-1">
-                                            <input
-                                                type="number"
-                                                placeholder="최대원"
-                                                value={tempMaxPrice}
-                                                onChange={(e) => setTempMaxPrice(e.target.value)}
-                                                className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:border-[#54738C] focus:outline-none"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={applyPriceRange}
-                                            disabled={!!isPriceInvalid}
-                                            className={`flex-1 py-1.5 rounded text-xs font-medium text-white transition-colors ${isPriceInvalid
-                                                ? "bg-gray-300 cursor-not-allowed"
-                                                : "bg-[#54738C] hover:bg-[#435c70]"
-                                                }`}
-                                        >
-                                            가격 적용
-                                        </button>
-                                        <button
-                                            onClick={resetPriceRange}
-                                            className="px-3 py-1.5 rounded text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200"
-                                        >
-                                            <RotateCcw size={14} />
-                                        </button>
-                                    </div>
-                                    {isPriceInvalid && (
-                                        <p className="text-[10px] text-red-500">
-                                            최소 가격이 최대 가격보다 큽니다.
-                                        </p>
-                                    )}
-                                </div>
-                            )}
+                    {/* 2. My Closet (Toggle Area) */}
+                    {renderSourceSelector && (
+                        <div className="flex justify-start">
+                            {renderSourceSelector(filters, onUpdate)}
                         </div>
                     )}
 
-                    {/* 3. SubCategory */}
+                    <div className="h-px bg-gray-100" />
+
+                    {/* 3. Styles (Collapsible) */}
+                    {showSearch && styles.length > 0 && (
+                        <div>
+                            <div className="flex items-center justify-between mb-3 px-1">
+                                <h4 className="text-sm font-bold text-gray-800">
+                                    스타일
+                                </h4>
+                                <button
+                                    onClick={() => setIsStylesExpanded(!isStylesExpanded)}
+                                    className="text-xs text-gray-400 hover:text-[#54738C] flex items-center gap-1"
+                                >
+                                    {isStylesExpanded ? '접기' : '더보기'}
+                                    {isStylesExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                </button>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {(isStylesExpanded ? styles : styles.slice(0, 10)).map((styleObj) => {
+                                    const style = styleObj.name;
+                                    const isSelected = filters.styles.includes(style);
+                                    return (
+                                        <button
+                                            key={style}
+                                            onClick={() => {
+                                                const newStyles = isSelected
+                                                    ? filters.styles.filter((s) => s !== style)
+                                                    : [...filters.styles, style];
+                                                onUpdate({ styles: newStyles } as unknown as Partial<T>);
+                                            }}
+                                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${isSelected
+                                                ? "bg-black border-black text-white shadow-md transform scale-105"
+                                                : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                                                }`}
+                                        >
+                                            #{style}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 4. SubCategory */}
                     {showSubCategory && subCategories.length > 0 && (
-                        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                            <button
+                        <div className={`rounded-xl border transition-all duration-200 ${isSubCatOpen ? 'border-gray-200 bg-white ring-2 ring-gray-50' : 'border-gray-200 bg-gray-50/50'}`}>
+                           <button
                                 onClick={() => setIsSubCatOpen(!isSubCatOpen)}
-                                className="w-full flex items-center justify-between px-3 py-2 bg-gray-50 hover:bg-gray-100 transition-colors"
+                                className="w-full flex items-center justify-between px-4 py-3"
                             >
                                 <div className="flex items-center gap-2 max-w-[80%]">
-                                    <span className="text-xs font-semibold text-[#11181c] shrink-0">
+                                    <span className="text-sm font-bold text-gray-800 shrink-0">
                                         카테고리
                                     </span>
-                                    <span className="text-xs text-gray-500 truncate">
+                                    <span className="text-xs text-[#54738C] font-semibold truncate bg-[#54738C]/10 px-2 py-0.5 rounded-full">
                                         {filters.subCategory || "전체"}
                                     </span>
                                 </div>
-                                {isSubCatOpen ? (
-                                    <ChevronUp size={14} className="text-gray-500" />
-                                ) : (
-                                    <ChevronDown size={14} className="text-gray-500" />
-                                )}
+                                <div className={`transition-transform duration-200 ${isSubCatOpen ? 'rotate-180' : ''}`}>
+                                    <ChevronDown size={18} className="text-gray-400" />
+                                </div>
                             </button>
 
                             {isSubCatOpen && (
-                                <div className="p-3 border-t border-gray-200">
+                                <div className="p-4 border-t border-gray-100 animate-fade-in">
                                     <div className="flex flex-wrap gap-2">
                                         <button
                                             onClick={() => onUpdate({ subCategory: "" } as unknown as Partial<T>)}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${filters.subCategory === ""
-                                                ? "bg-[#54738C] text-white"
-                                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${filters.subCategory === ""
+                                                ? "bg-[#54738C] border-[#54738C] text-white shadow-md"
+                                                : "bg-white border-gray-200 text-gray-500 hover:bg-gray-50"
                                                 }`}
                                         >
                                             전체
@@ -359,9 +301,9 @@ export default function CategoryFilter<T extends BaseFilters>({
                                                 <button
                                                     key={sub}
                                                     onClick={() => onUpdate({ subCategory: sub } as unknown as Partial<T>)}
-                                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${isActive
-                                                        ? "bg-[#54738C] text-white"
-                                                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${isActive
+                                                        ? "bg-[#54738C] border-[#54738C] text-white shadow-md"
+                                                        : "bg-white border-gray-200 text-gray-500 hover:bg-gray-50"
                                                         }`}
                                                 >
                                                     {sub}
@@ -374,51 +316,120 @@ export default function CategoryFilter<T extends BaseFilters>({
                         </div>
                     )}
 
-                    {/* 4. Styles */}
-                    {showSearch && styles.length > 0 && (
-                        <div>
-                            <h4 className="text-xs font-semibold text-[#11181c] mb-2 px-1">
-                                스타일
-                            </h4>
-                            <div className="flex flex-wrap gap-2">
-                                {styles.map((styleObj) => {
-                                    const style = styleObj.name;
-                                    const isSelected = filters.styles.includes(style);
-                                    return (
+                    {/* 5. Price Range */}
+                    {showPrice && (
+                        <div className={`rounded-xl border transition-all duration-200 ${isPriceOpen ? 'border-gray-200 bg-white ring-2 ring-gray-50' : 'border-gray-200 bg-gray-50/50'}`}>
+                            <button
+                                onClick={() => setIsPriceOpen(!isPriceOpen)}
+                                className="w-full flex items-center justify-between px-4 py-3"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span className="text-sm font-bold text-gray-800">
+                                        가격 범위
+                                    </span>
+                                    {(filters.minPrice !== undefined || filters.maxPrice !== undefined) && (
+                                        <span className="text-[10px] text-[#54738C] font-bold bg-[#54738C]/10 px-2 py-0.5 rounded-full">
+                                            ON
+                                        </span>
+                                    )}
+                                </div>
+                                <div className={`transition-transform duration-200 ${isPriceOpen ? 'rotate-180' : ''}`}>
+                                    <ChevronDown size={18} className="text-gray-400" />
+                                </div>
+                            </button>
+
+                            {isPriceOpen && (
+                                <div className="p-4 border-t border-gray-100 space-y-4 animate-fade-in">
+                                    <div className="flex bg-gray-100 p-1 rounded-lg">
                                         <button
-                                            key={style}
-                                            onClick={() => {
-                                                const newStyles = isSelected
-                                                    ? filters.styles.filter((s) => s !== style)
-                                                    : [...filters.styles, style];
-                                                onUpdate({ styles: newStyles } as unknown as Partial<T>);
-                                            }}
-                                            className={`px-2 py-1 rounded-full text-xs font-medium transition-colors ${isSelected
-                                                ? "bg-[#54738C] text-white"
-                                                : "bg-white text-gray-700 border border-gray-300"
+                                            onClick={() =>
+                                                onUpdate({ priceBasis: "PRICE" } as unknown as Partial<T>)
+                                            }
+                                            className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${filters.priceBasis === "PRICE"
+                                                ? "bg-white text-[#54738C] shadow-sm"
+                                                : "text-gray-400 hover:text-gray-600"
                                                 }`}
                                         >
-                                            {style}
+                                            판매가
                                         </button>
-                                    );
-                                })}
-                            </div>
+                                        <button
+                                            onClick={() =>
+                                                onUpdate({ priceBasis: "BID" } as unknown as Partial<T>)
+                                            }
+                                            className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${filters.priceBasis === "BID"
+                                                ? "bg-white text-[#54738C] shadow-sm"
+                                                : "text-gray-400 hover:text-gray-600"
+                                                }`}
+                                        >
+                                            입찰가
+                                        </button>
+                                    </div>
+
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex-1 relative">
+                                            <input
+                                                type="number"
+                                                placeholder="0"
+                                                value={tempMinPrice}
+                                                onChange={(e) => setTempMinPrice(e.target.value)}
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
+                                            />
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MIN</span>
+                                        </div>
+                                        <span className="text-gray-300 font-light">~</span>
+                                        <div className="flex-1 relative">
+                                            <input
+                                                type="number"
+                                                placeholder="∞"
+                                                value={tempMaxPrice}
+                                                onChange={(e) => setTempMaxPrice(e.target.value)}
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
+                                            />
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MAX</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={applyPriceRange}
+                                            disabled={!!isPriceInvalid}
+                                            className={`flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all shadow-md ${isPriceInvalid
+                                                ? "bg-gray-300 cursor-not-allowed shadow-none"
+                                                : "bg-[#54738C] hover:bg-[#435c70] active:scale-[0.98]"
+                                                }`}
+                                        >
+                                            가격대 적용하기
+                                        </button>
+                                        <button
+                                            onClick={resetPriceRange}
+                                            className="px-4 py-2.5 rounded-lg text-gray-500 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                        >
+                                            <RotateCcw size={16} />
+                                        </button>
+                                    </div>
+                                    {isPriceInvalid && (
+                                        <p className="text-xs text-red-500 font-medium text-center">
+                                            최소 가격이 최대 가격보다 클 수 없습니다.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
 
-                    {/* 5. Action Buttons (Apply / Reset) */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-gray-200 mt-2">
+
+                    {/* 6. Action Buttons (Apply / Reset) */}
+                    <div className="flex items-center gap-3 pt-4 border-t border-gray-100 mt-4">
                         <button
                             onClick={handleReset}
-                            className="px-4 py-2.5 bg-gray-200 text-gray-700 rounded-lg text-sm font-bold hover:bg-gray-300 transition-colors"
+                            className="px-6 py-3.5 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors"
                         >
                             초기화
                         </button>
                         <button
                             onClick={handleApply}
-                            className="flex-1 py-2.5 bg-[#11181c] text-white rounded-lg text-sm font-bold hover:bg-black transition-colors shadow-lg"
+                            className="flex-1 py-3.5 bg-[#11181c] text-white rounded-xl text-sm font-bold hover:bg-black transition-all shadow-[0_4px_14px_rgba(0,0,0,0.15)] active:scale-[0.98]"
                         >
-                            필터 적용
+                            필터 결과 보기
                         </button>
                     </div>
                 </div>

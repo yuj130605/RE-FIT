@@ -15,7 +15,7 @@ export default function StylePreference() {
   const [isLoading, setIsLoading] = useState(false);
   const [styles, setStyles] = useState<{ id: number; name: string }[]>([]);
   const [toastMessage, setToastMessage] = useState("");
-  
+
   useEffect(() => {
     if (toastMessage) {
       const timer = setTimeout(() => {
@@ -58,28 +58,28 @@ export default function StylePreference() {
     }
 
     if (!userId) {
-        setToastMessage("로그인 정보가 없습니다.");
-        setTimeout(() => navigate("/login"), 1000);
-        return;
+      setToastMessage("로그인 정보가 없습니다.");
+      setTimeout(() => navigate("/login"), 1000);
+      return;
     }
 
     try {
-        setIsLoading(true);
+      setIsLoading(true);
 
-        try {
-            await saveUserPreferenceStylesApi(userId, { styleIds: selectedStyles });
-        } catch (apiError) {
-            // API 미연결 시 조용히 진행
-        }
+      try {
+        await saveUserPreferenceStylesApi(userId, { styleIds: selectedStyles });
+      } catch (apiError) {
+        // API 미연결 시 조용히 진행
+      }
 
-        // 온보딩 완료 상태를 로컬 상태에 반영 (새로고침 시 재진입 방지)
-        try {
-          dispatch(updateOnboarded());
-        } catch (e) {
-          // dispatch 실패해도 네비게이션은 계속함
-        }
+      // 온보딩 완료 상태를 로컬 상태에 반영 (새로고침 시 재진입 방지)
+      try {
+        dispatch(updateOnboarded());
+      } catch (e) {
+        // dispatch 실패해도 네비게이션은 계속함
+      }
 
-        navigate("/onboarding/create-avatar");
+      navigate("/onboarding/create-avatar");
     } catch (error) {
       setToastMessage("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
@@ -129,11 +129,10 @@ export default function StylePreference() {
               <button
                 key={style.id}
                 onClick={() => toggleStyle(style.id)}
-                className={`relative py-4 rounded-full border-2 font-medium transition-all ${
-                  isSelected
+                className={`relative py-4 rounded-full border-2 font-medium transition-all ${isSelected
                     ? "border-[#54738C] bg-[#54738C]/10 text-[#54738C]"
                     : "border-gray-300 text-gray-700 hover:border-gray-400"
-                }`}
+                  }`}
               >
                 {style.name}
                 {isSelected && (

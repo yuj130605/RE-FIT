@@ -123,11 +123,11 @@ export default function BodyInfo() {
       return false;
     }
 
-    if (heightNum < 100 || heightNum >= 300) {
+    if (heightNum < 100 || heightNum > 300) {
       return false;
     }
 
-    if (weightNum < 30 || weightNum >= 300) {
+    if (weightNum < 30 || weightNum > 300) {
       return false;
     }
 

@@ -48,14 +48,31 @@ export default function BidModal({
   };
 
   const handleAmountChange = (value: string) => {
-    setBidAmount(value);
-    const bidValue = parseInt(value);
-    setBidError(validate(bidValue));
+    let numValue = value.replace(/[^0-9]/g, ''); // Ensure only numbers
+
+    // Check constraints immediately on input
+    if (numValue !== "") {
+      let parsed = parseInt(numValue);
+      if (parsed > 2100000000) {
+        parsed = 2100000000;
+        numValue = parsed.toString();
+      }
+      const err = validate(parsed);
+      setBidError(err);
+    } else {
+      setBidError("");
+    }
+    setBidAmount(numValue);
   };
 
   const handleQuickIncrease = (amount: number) => {
     const currentBidValue = parseInt(bidAmount) || currentPrice;
-    const newBidValue = currentBidValue + amount;
+    let newBidValue = currentBidValue + amount;
+
+    if (newBidValue > 2100000000) {
+      newBidValue = 2100000000;
+    }
+
     setBidAmount(newBidValue.toString());
     setBidError(validate(newBidValue));
   };
@@ -63,7 +80,7 @@ export default function BidModal({
   const handleSubmit = () => {
     const bidValue = parseInt(bidAmount);
     const error = validate(bidValue);
-    
+
     if (error) {
       setBidError(error);
       return;
@@ -113,7 +130,7 @@ export default function BidModal({
                   value={bidAmount}
                   onChange={(e) => handleAmountChange(e.target.value)}
                   placeholder="입찰 금액을 입력하세요"
-                  className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${bidError ? "border-red-500" : "border-gray-300"
+                  className={`w-full px-4 py-3 pr-12 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${bidError ? "border-red-500" : "border-gray-300"
                     }`}
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
