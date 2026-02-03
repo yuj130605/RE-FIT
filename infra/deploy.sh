@@ -32,10 +32,19 @@ if [ ! -d "$WORKSPACE_AI_DATA_PATH" ] || [ -z "$(ls -A "$WORKSPACE_AI_DATA_PATH"
     echo "AI 데이터(ChromaDB)가 없어서 서버 원본에서 복사합니다..."
     if [ -d "$SERVER_AI_DATA_PATH" ]; then
         mkdir -p "$WORKSPACE_AI_DATA_PATH" || true
-        # 권한 문제 해결을 위해 sudo 사용 및 소유권 변경
-        sudo cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
-        sudo chown -R $(whoami):$(whoami) "$WORKSPACE_AI_DATA_PATH"
-        echo "AI 데이터 복사 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
+        
+        # 경로 동일 여부 체크 (서버 수동 실행 시 덮어쓰기 방지)
+        SERVER_REAL=$(readlink -f "$SERVER_AI_DATA_PATH")
+        WORKSPACE_REAL=$(readlink -f "$WORKSPACE_AI_DATA_PATH")
+        
+        if [ "$SERVER_REAL" == "$WORKSPACE_REAL" ]; then
+            echo "ℹ️ 원본과 대상 경로가 동일합니다. 복사를 건너뜁니다."
+        else
+            # 권한 문제 해결을 위해 sudo 사용 및 소유권 변경
+            sudo cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
+            sudo chown -R $(whoami):$(whoami) "$WORKSPACE_AI_DATA_PATH"
+            echo "AI 데이터 복사 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
+        fi
     else
         echo "⚠️ 원본 AI 데이터를 찾을 수 없습니다: $SERVER_AI_DATA_PATH"
     fi
