@@ -43,7 +43,7 @@ export default function OAuthCallback() {
           // Debugging UI
           setToastMessage(`토큰 수신 성공! 3초 뒤 이동합니다. (User: ${userId})`);
 
-          // 2. 유저 프로필 조회 (닉네임 가져오기)
+          // 2. 유저 프로필 조회 (닉네임 가져오기,)
           const profileRes = await getUserProfileApi(userId);
 
           // 3. Redux 상태 업데이트
