@@ -61,11 +61,6 @@ public class UserService {
             throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
         }
 
-        // 닉네임 중복 검사
-        if (userRepository.existsByNickname(request.getNickname())) {
-            throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
-        }
-
         // 비밀번호 암호화
         String encodedPassword = passwordEncoder.encode(request.getPassword());
 
@@ -73,7 +68,7 @@ public class UserService {
         User user = User.builder()
                 .email(request.getEmail())
                 .password(encodedPassword)
-                .nickname(request.getNickname())
+                .nickname(null) // 초기 가입 시 닉네임 없음 -> 온보딩 유도
                 .role(Role.ROLE_USER)
                 .build();
 
@@ -124,7 +119,8 @@ public class UserService {
      * 프로필 완성도 체크 (성별, 키, 몸무게, 체형)
      */
     private boolean isProfileIncomplete(User user) {
-        return user.getGender() == null
+        return user.getNickname() == null
+                || user.getGender() == null
                 || user.getHeight() == null
                 || user.getWeight() == null
                 || user.getBodyType() == null;

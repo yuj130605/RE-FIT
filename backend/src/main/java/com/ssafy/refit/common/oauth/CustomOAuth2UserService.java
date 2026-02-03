@@ -97,30 +97,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         }
         
         // [신규 가입]
-        // 닉네임 생성 (이름 미사용, 랜덤 생성)
-        // ex) google_a1b2c3d4...
-        String uuid = UUID.randomUUID().toString().replace("-", "");
-        // provider(max 10) + "_" (1) + uuid(32) = 약 43자 (50자 이내)
-        String nickname = provider + "_" + uuid;
-
-        // 길이 제한 방어 코드
-        if (nickname.length() > 50) {
-            nickname = nickname.substring(0, 50);
-        }
-
-        // 중복 방지 방어 코드
-        while(userRepository.existsByNickname(nickname)) {
-           String newUuid = UUID.randomUUID().toString().replace("-", "");
-           nickname = provider + "_" + newUuid;
-           if (nickname.length() > 50) {
-               nickname = nickname.substring(0, 50);
-           }
-        }
-
+        // 닉네임은 null로 설정하여 온보딩(프로필 설정)을 유도함
         User user = User.builder()
                 .email(email)
                 .password(null) // 소셜 로그인은 비번 없음
-                .nickname(nickname)
+                .nickname(null)
                 .role(Role.ROLE_USER) // 기본 유저
                 .provider(provider)
                 .providerId(providerId)
