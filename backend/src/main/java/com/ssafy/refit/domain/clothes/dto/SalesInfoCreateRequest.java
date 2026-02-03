@@ -1,5 +1,7 @@
 package com.ssafy.refit.domain.clothes.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -12,6 +14,8 @@ public class SalesInfoCreateRequest {
      * 판매 희망 가격
      * (즉시 거래 / 경매 공통)
      */
+    @Min(value = 0, message = "가격은 0원 이상이어야 합니다.")
+    @Max(value = 2100000000, message = "가격은 21억 원 이하여야 합니다.")
     private Integer price;
 
     /**
