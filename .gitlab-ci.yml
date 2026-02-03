@@ -140,6 +140,8 @@ deploy:
     - cd infra
     - chmod +x deploy.sh
     - ./deploy.sh
+    - sudo chown -R gitlab-runner:gitlab-runner "$CI_PROJECT_DIR" || true
+    - sudo chmod -R u+rwX "$CI_PROJECT_DIR" || true
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
       changes:
