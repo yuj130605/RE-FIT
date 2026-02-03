@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "@/features/auth/authSlice";
@@ -8,6 +8,16 @@ export default function OAuthCallback() {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   useEffect(() => {
     const processLogin = async () => {
@@ -48,12 +58,12 @@ export default function OAuthCallback() {
           }
         } catch (error) {
           console.error("Profile fetch failed:", error);
-          alert("로그인 정보 확인 중 오류가 발생했습니다.");
-          navigate("/login");
+          setToastMessage("로그인 정보 확인 중 오류가 발생했습니다.");
+          setTimeout(() => navigate("/login"), 1000);
         }
       } else {
-        alert("로그인에 실패했습니다.");
-        navigate("/login");
+        setToastMessage("로그인에 실패했습니다.");
+        setTimeout(() => navigate("/login"), 1000);
       }
     };
 
@@ -66,6 +76,15 @@ export default function OAuthCallback() {
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#54738C]" />
         <p className="text-gray-500">로그인 처리 중...</p>
       </div>
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

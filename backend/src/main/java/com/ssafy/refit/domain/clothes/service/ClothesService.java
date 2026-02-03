@@ -19,6 +19,8 @@ import com.ssafy.refit.domain.metadata.entity.Category;
 import com.ssafy.refit.domain.metadata.entity.Style;
 import com.ssafy.refit.domain.metadata.repository.CategoryRepository;
 import com.ssafy.refit.domain.metadata.repository.StyleRepository;
+import com.ssafy.refit.domain.trade.repository.TradeRepository;
+import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
@@ -63,6 +65,7 @@ public class ClothesService {
         private final UserRepository userRepository;
         private final StyleRepository styleRepository;
         private final SalesInfoRepository salesInfoRepository;
+        private final TradeRepository tradeRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
         private final ApplicationEventPublisher eventPublisher;
 
@@ -321,9 +324,32 @@ public class ClothesService {
          * 의류 엔티티를 목록 조회 응답용 DTO로 변환합니다.
          */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
+                SalesInfo salesInfo = clothes.getSalesInfos().stream()
+                        .reduce((first, second) -> second)
+                        .orElse(null);
+
+                Integer currentBid = (salesInfo != null) ? salesInfo.getCurrentBid() : null;
+                Integer bidCount = (salesInfo != null) ? salesInfo.getBidCount() : null;
+                
+                if (salesInfo != null && Boolean.TRUE.equals(salesInfo.getIsBidding())) {
+                     AuctionCacheDto cached = auctionCacheService.getCachedAuctionInfo(clothes.getClothesId());
+                     if (cached != null) {
+                         currentBid = cached.getCurrentBid();
+                         bidCount = cached.getBidCount();
+                     }
+                }
+
+                LocalDateTime auctionEndAt = (salesInfo != null) ? salesInfo.getAuctionEndAt() : null;
+                if (auctionEndAt != null) {
+                    auctionEndAt = auctionEndAt.minusHours(9);
+                }
+
                 return ClothesFindAllResponse.ClothesItemResponse.builder()
                                 .clothesId(clothes.getClothesId())
                                 .imageUrl(clothes.getImageUrl())
+                                .currentBid(currentBid)
+                                .bidCount(bidCount)
+                                .auctionEndAt(auctionEndAt)
                                 .build();
         }
 
@@ -521,6 +547,10 @@ public class ClothesService {
                         throw new ForbiddenException("해당 옷을 삭제할 권한이 없습니다.");
                 }
 
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 삭제할 수 없습니다.");
+                }
+
                 clothesRepository.deleteById(clothesId);
         }
 
@@ -552,6 +582,10 @@ public class ClothesService {
                         throw new ForbiddenException("권한이 없습니다.");
                 }
 
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 수정할 수 없습니다.");
+                }
+
                 // Upsert 로직: 있으면 수정, 없으면 생성
                 SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                                 .orElse(null);
@@ -579,6 +613,10 @@ public class ClothesService {
                                 .clothesId(clothesId)
                                 .price(request.getPrice())
                                 .build());
+        }
+
+        private boolean validateNoActiveTrade(Integer clothesId) {
+                return tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING);
         }
 
         @Transactional
@@ -647,6 +685,10 @@ public class ClothesService {
                 // 내 옷인지 권한 체크
                 if (clothes.getOwner() == null || !clothes.getOwner().getUserId().equals(userId)) {
                         throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
+                }
+
+                if(validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 생성할 수 없습니다.");
                 }
 
                 // 한 옷당 SalesInfo 1개만 허용한다면 중복 생성 방지

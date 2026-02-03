@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ChatRoomSummaryUpdateDto {
     private Integer roomId;
+    private ChatUserDto otherUser;
     private String lastMessage;
     private Long unreadCount;
     private LocalDateTime sentAt;

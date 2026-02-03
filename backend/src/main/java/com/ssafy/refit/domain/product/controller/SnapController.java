@@ -24,7 +24,7 @@ public class SnapController {
     /**
      * 코디 발견 API
      * 공개 유저 상품으로 완성 가능한 스냅 코디 목록 반환
-     * - 상의 + 하의 모두 매칭 가능한 스냅만 반환
+     * - 상의 + 하의 모두 매칭 가능한 스냅만 반환,
      */
     @GetMapping("/outfits/discover")
     public ResponseEntity<OutfitDiscoverResponseDto> discoverOutfits(

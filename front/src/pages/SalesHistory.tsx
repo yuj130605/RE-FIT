@@ -16,6 +16,16 @@ export default function SalesHistory() {
   const [activeTab, setActiveTab] = useState<"TRADING" | "CONFIRMED">("TRADING");
   const [sales, setSales] = useState<TradeHistoryResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // 모달 상태
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -63,7 +73,7 @@ export default function SalesHistory() {
       setSelectedSale(null);
     } catch (error) {
       console.error("Failed to cancel trade:", error);
-      alert("거래 취소에 실패했습니다.");
+      setToastMessage("거래 취소에 실패했습니다.");
     }
   };
 
@@ -81,7 +91,7 @@ export default function SalesHistory() {
       setSelectedSale(null);
     } catch (error) {
       console.error("Failed to confirm trade:", error);
-      alert("판매 확정에 실패했습니다.");
+      setToastMessage("판매 확정에 실패했습니다.");
     }
   };
 
@@ -271,6 +281,15 @@ export default function SalesHistory() {
           </div>
         </div>
       )}
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Camera, Image, UserX, AlertTriangle, MessageCircle } from "lucide-react";
 import Header from "@/components/Header";
@@ -8,6 +8,16 @@ export default function Settings() {
   const [cameraPermission, setCameraPermission] = useState<boolean>(true);
   const [albumPermission, setAlbumPermission] = useState<boolean>(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   const handleCameraPermissionToggle = () => {
     setCameraPermission(!cameraPermission);
@@ -25,8 +35,11 @@ export default function Settings() {
 
   const confirmDeleteAccount = () => {
     // 실제로는 여기서 계정 삭제 API 호출
-    alert("계정이 삭제되었습니다.");
-    navigate("/login");
+    // 실제로는 여기서 계정 삭제 API 호출
+    setToastMessage("계정이 삭제되었습니다.");
+    setTimeout(() => {
+      navigate("/login");
+    }, 1000);
   };
 
   return (
@@ -170,6 +183,14 @@ export default function Settings() {
         </div>
       )}
 
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

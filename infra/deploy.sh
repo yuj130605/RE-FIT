@@ -4,9 +4,13 @@
 # 무중단 배포 스크립트 (Blue/Green Deployment)
 # ============================================================
 
-# .env 파일 절대 경로 (서버 원본)
+# .env 파일 절대 경로 (서버 원본 - Git에 포함되지 않는 시크릿 파일)
 SERVER_ENV_PATH="/home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod"
 LOCAL_ENV_PATH="./env/.env.prod"
+
+# AI 데이터 절대 경로 (서버 원본 - Git에 포함되지 않는 대용량/로컬 데이터)
+SERVER_AI_DATA_PATH="/home/ubuntu/IdeaProjects/S14P11B206/ai/chromadb_bgrm"
+WORKSPACE_AI_DATA_PATH="../ai/chromadb_bgrm"
 
 echo "🚀 배포 시작: $(date)"
 
@@ -15,10 +19,20 @@ echo "환경변수 파일 로드 중..."
 mkdir -p ./env
 if [ -f "$SERVER_ENV_PATH" ]; then
     cp "$SERVER_ENV_PATH" "$LOCAL_ENV_PATH"
-    echo ".env 파일 복사 완료"
+    echo ".env 파일 복사 완료: $SERVER_ENV_PATH -> $LOCAL_ENV_PATH"
 else
-    echo "원본 .env 파일을 찾을 수 없습니다: $SERVER_ENV_PATH"
-    exit 1
+    echo "⚠️ 원본 .env 파일을 찾을 수 없습니다: $SERVER_ENV_PATH"
+    echo "배포를 중단하지 않으나, 컨테이너 실행 시 오류가 발생할 수 있습니다."
+fi
+
+# 0-1. AI 학습 데이터(ChromaDB) 복사
+echo "AI 데이터(ChromaDB) 로드 중..."
+if [ -d "$SERVER_AI_DATA_PATH" ]; then
+    mkdir -p "$WORKSPACE_AI_DATA_PATH"
+    cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
+    echo "AI 데이터 복사 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
+else
+    echo "⚠️ 원본 AI 데이터를 찾을 수 없습니다: $SERVER_AI_DATA_PATH"
 fi
 
 # 0.1 Nginx 설정 파일 초기화 (없으면 생성)

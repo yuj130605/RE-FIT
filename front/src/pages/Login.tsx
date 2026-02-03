@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 
@@ -7,7 +7,7 @@ import googleLogo from "@/assets/google_logo.png";
 import kakaoLogo from "@/assets/kakao_logo.png";
 
 // Redux store에 “액션을 보내기(dispatch)” 위해 사용함
-// const dispatch = useDispatch();
+// const dispatch = useDispatch();;
 // dispatch(어떤액션());
 // 즉, Redux 상태를 바꾸라고 명령 내리는 도구
 import { useDispatch } from "react-redux";
@@ -37,6 +37,16 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // 폼 제출 핸들러 
   const handleSubmit = async (e: React.FormEvent) => { // async : 비동기하겠다
@@ -45,7 +55,7 @@ export default function Login() {
     // 이메일 유효성 검증
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      alert("올바른 이메일 주소를 입력해주세요.");
+      setToastMessage("올바른 이메일 주소를 입력해주세요.");
       return;
     }
 
@@ -69,7 +79,7 @@ export default function Login() {
 
       navigate(isOnboarded ? "/home" : "/onboarding/body-info");
     } catch (err) {
-      alert("이메일 또는 비밀번호가 올바르지 않습니다.");
+      setToastMessage("이메일 또는 비밀번호가 올바르지 않습니다.");
     }
   };
 
@@ -215,6 +225,14 @@ export default function Login() {
 
 
       </div>
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

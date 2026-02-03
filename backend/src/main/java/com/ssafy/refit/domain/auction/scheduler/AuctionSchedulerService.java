@@ -77,7 +77,7 @@ public class AuctionSchedulerService {
     protected void closeAuctionsAndCreateTrades() {
         // 종료 시각이 지난 진행 중인 경매 조회
         List<SalesInfo> expiredAuctions = salesInfoRepository
-                .findByAuctionEndAtBeforeAndIsBidding(LocalDateTime.now(), true);
+                .findByAuctionEndAtBeforeAndIsBidding(LocalDateTime.now().plusSeconds(5), true);
 
         if (expiredAuctions.isEmpty()) {
             log.debug("종료할 경매가 없습니다.");

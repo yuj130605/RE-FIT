@@ -5,6 +5,8 @@ import { getCategoriesApi, getStylesApi } from "@/api/metadata";
 import { registClothesApi } from "@/api/clothes";
 import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
 import DatePicker from "@/components/DatePicker";
+import useImagePicker from "@/hooks/useImagePicker";
+import ImageActionSheet from "@/components/common/ImageActionSheet";
 
 // Fallback data for UI rendering (will be used if API fails or for initial render)
 const initialCategoryData = {
@@ -33,7 +35,7 @@ export default function AddClothes() {
   const [styleIds, setStyleIds] = useState<number[]>([]);
   const [size, setSize] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  
+
   // 판매 정보
   const [salePrice, setSalePrice] = useState("");
   const [description, setDescription] = useState("");
@@ -41,6 +43,28 @@ export default function AddClothes() {
   const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
+
+  const { renderInputs, selectCamera, selectGallery, isLoading: isImageLoading } = useImagePicker({
+    onImageSelected: (file, previewUrl) => {
+      setImage(file);
+      setImagePreview(previewUrl);
+    },
+    onError: (error) => {
+      setToastMessage("이미지를 불러오는데 실패했습니다.");
+      console.error(error);
+    }
+  });
 
   useEffect(() => {
     // Load categories and styles for ID resolution
@@ -52,19 +76,6 @@ export default function AddClothes() {
       setApiStyles(styles);
     }).catch(console.error);
   }, []);
-
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setImage(file);
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagePreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
 
   const removeImage = () => {
     setImage(null);
@@ -107,15 +118,15 @@ export default function AddClothes() {
 
     // Validation
     if (!image) {
-      alert("사진을 등록해주세요.");
+      setToastMessage("사진을 등록해주세요.");
       return;
     }
     if (!majorCategory) {
-      alert("카테고리를 선택해주세요.");
+      setToastMessage("카테고리를 선택해주세요.");
       return;
     }
     if (!subCategory) {
-      alert("세부 카테고리를 선택해주세요.");
+      setToastMessage("세부 카테고리를 선택해주세요.");
       return;
     }
 
@@ -123,7 +134,7 @@ export default function AddClothes() {
     const majorNode = apiCategories.find(c => c.name === majorCategory);
     if (!majorNode) {
       console.error("Major category not found in API response", majorCategory);
-      alert("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
+      setToastMessage("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
       return;
     }
 
@@ -131,7 +142,7 @@ export default function AddClothes() {
     const subNode = majorNode.children?.find(c => c.name === subCategory);
 
     if (!subNode) {
-      alert("선택한 세부 카테고리에 해당하는 ID를 찾을 수 없습니다. 다시 시도해주세요.");
+      setToastMessage("선택한 세부 카테고리에 해당하는 ID를 찾을 수 없습니다. 다시 시도해주세요.");
       return;
     }
     const targetCategoryId = subNode.id;
@@ -154,17 +165,17 @@ export default function AddClothes() {
         }]
       });
 
-      alert("옷장에 등록되었습니다.");
+      setToastMessage("옷장에 등록되었습니다.");
       navigate("/closet");
     } catch (error) {
       console.error("Failed to register clothes", error);
-      alert("등록에 실패했습니다.");
+      setToastMessage("등록에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const canComplete = image && majorCategory && subCategory && !isSubmitting;
+  const canComplete = image && majorCategory && subCategory && !isSubmitting && !isImageLoading;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto">
@@ -186,7 +197,14 @@ export default function AddClothes() {
       <div className="pt-[56px] pb-24">
         {/* Image Upload */}
         <div className="relative">
-          {imagePreview ? (
+          {isImageLoading ? (
+            <div className="w-full aspect-square bg-gray-50 flex items-center justify-center">
+              <div className="flex flex-col items-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#54738C] mb-2"></div>
+                <p className="text-sm text-gray-500">이미지 처리 중...</p>
+              </div>
+            </div>
+          ) : imagePreview ? (
             <div className="w-full aspect-square bg-gray-50 relative">
               <img
                 src={imagePreview}
@@ -201,19 +219,16 @@ export default function AddClothes() {
               </button>
             </div>
           ) : (
-            <label className="block w-full aspect-square bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors">
+            <button
+              onClick={() => setIsActionSheetOpen(true)}
+              className="block w-full aspect-square bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors"
+            >
               <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
                 <Plus className="w-12 h-12 mb-2" />
                 <p className="text-sm">사진을 추가해주세요</p>
                 <p className="text-xs mt-1">1장</p>
               </div>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-            </label>
+            </button>
           )}
         </div>
 
@@ -334,11 +349,10 @@ export default function AddClothes() {
                     key={style.id}
                     type="button"
                     onClick={() => handleStyleToggle(style.id)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                      styleIds.includes(style.id)
-                        ? "bg-[#54738C] text-white shadow-md"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id)
+                      ? "bg-[#54738C] text-white shadow-md"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
                   >
                     {style.name}
                   </button>
@@ -376,14 +390,12 @@ export default function AddClothes() {
               <button
                 type="button"
                 onClick={() => setIsPrivate(!isPrivate)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  isPrivate ? "bg-[#54738C]" : "bg-gray-300"
-                }`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? "bg-[#54738C]" : "bg-gray-300"
+                  }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    isPrivate ? "translate-x-6" : "translate-x-1"
-                  }`}
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? "translate-x-6" : "translate-x-1"
+                    }`}
                 />
               </button>
             </div>
@@ -445,6 +457,25 @@ export default function AddClothes() {
           {isSubmitting ? "등록 중..." : "완료"}
         </button>
       </div>
+      <ImageActionSheet
+        open={isActionSheetOpen}
+        onClose={() => setIsActionSheetOpen(false)}
+        onSelectCamera={selectCamera}
+        onSelectGallery={selectGallery}
+      />
+
+      {/* Hidden Inputs */}
+      {renderInputs()}
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }
+
