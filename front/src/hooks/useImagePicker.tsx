@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+// @ts-ignore
 import imageCompression from 'browser-image-compression';
 
 interface UseImagePickerReturn {
@@ -71,7 +72,7 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         <>
             <input
                 type="file"
-                accept="image/*"
+                accept=".png, .jpg, .jpeg, .heic"
                 capture="environment"
                 className="hidden"
                 ref={cameraInputRef}
@@ -79,7 +80,7 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
             />
             <input
                 type="file"
-                accept="image/*"
+                accept=".png, .jpg, .jpeg, .heic"
                 className="hidden"
                 ref={galleryInputRef}
                 onChange={handleFileChange}

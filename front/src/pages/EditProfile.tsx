@@ -128,12 +128,25 @@ export default function EditProfile() {
       return;
     }
 
+    const heightVal = parseFloat(height);
+    const weightVal = parseFloat(weight);
+
+    if (heightVal < 100 || heightVal > 300) {
+      setToastMessage("키는 100cm 이상 300cm 이하여야 합니다.");
+      return;
+    }
+
+    if (weightVal < 30 || weightVal > 300) {
+      setToastMessage("몸무게는 30kg 이상 300kg 이하여야 합니다.");
+      return;
+    }
+
     setIsLoading(true);
     try {
       const updateData: UpdateProfileRequest = {
         nickname: trimmedNickname,
-        height: parseFloat(height),
-        weight: parseFloat(weight),
+        height: heightVal,
+        weight: weightVal,
         gender: gender,
         bodyTypeId: bodyTypeId
       };

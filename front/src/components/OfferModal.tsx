@@ -37,7 +37,10 @@ export default function OfferModal({
       setOfferPrice("");
       return;
     }
-    const numValue = parseInt(value);
+    let numValue = parseInt(value);
+    if (numValue > 2100000000) {
+      numValue = 2100000000;
+    }
     setOfferPrice(numValue.toLocaleString());
   };
 
