@@ -48,14 +48,31 @@ export default function BidModal({
   };
 
   const handleAmountChange = (value: string) => {
-    setBidAmount(value);
-    const bidValue = parseInt(value);
-    setBidError(validate(bidValue));
+    let numValue = value.replace(/[^0-9]/g, ''); // Ensure only numbers
+
+    // Check constraints immediately on input
+    if (numValue !== "") {
+      let parsed = parseInt(numValue);
+      if (parsed > 2100000000) {
+        parsed = 2100000000;
+        numValue = parsed.toString();
+      }
+      const err = validate(parsed);
+      setBidError(err);
+    } else {
+      setBidError("");
+    }
+    setBidAmount(numValue);
   };
 
   const handleQuickIncrease = (amount: number) => {
     const currentBidValue = parseInt(bidAmount) || currentPrice;
-    const newBidValue = currentBidValue + amount;
+    let newBidValue = currentBidValue + amount;
+
+    if (newBidValue > 2100000000) {
+      newBidValue = 2100000000;
+    }
+
     setBidAmount(newBidValue.toString());
     setBidError(validate(newBidValue));
   };
@@ -63,7 +80,7 @@ export default function BidModal({
   const handleSubmit = () => {
     const bidValue = parseInt(bidAmount);
     const error = validate(bidValue);
-    
+
     if (error) {
       setBidError(error);
       return;

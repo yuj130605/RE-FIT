@@ -88,7 +88,11 @@ export default function AddClothes() {
       setPurchasePrice('');
       return;
     }
-    setPurchasePrice(parseInt(numValue).toLocaleString());
+    let parsedValue = parseInt(numValue);
+    if (parsedValue > 2100000000) {
+      parsedValue = 2100000000;
+    }
+    setPurchasePrice(parsedValue.toLocaleString());
   };
 
   const handleMajorCategorySelect = (category: string) => {
@@ -110,7 +114,11 @@ export default function AddClothes() {
       setSalePrice('');
       return;
     }
-    setSalePrice(parseInt(numValue).toLocaleString());
+    let parsedValue = parseInt(numValue);
+    if (parsedValue > 2100000000) {
+      parsedValue = 2100000000;
+    }
+    setSalePrice(parsedValue.toLocaleString());
   };
 
   const handleComplete = async () => {
