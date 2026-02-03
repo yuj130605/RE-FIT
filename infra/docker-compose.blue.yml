@@ -65,7 +65,7 @@ services:
     expose:
       - "8082"
     volumes:
-      - ../ai/chromadb_bgrm:/app/chromadb_bgrm
+
       - ai_cache:/app/.cache
     restart: always
     networks:

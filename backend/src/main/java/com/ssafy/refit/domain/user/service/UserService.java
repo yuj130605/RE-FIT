@@ -99,8 +99,10 @@ public class UserService {
         }
 
         // JWT 토큰 생성
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()), user.getRole().name());
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()), user.getRole().name());
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(user.getUserId()),
+                user.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(user.getUserId()),
+                user.getRole().name());
 
         // Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(user.getUserId()), refreshToken);
@@ -197,7 +199,8 @@ public class UserService {
 
     /**
      * 사용자 프로필 조회
-     * @param userId 조회할 사용자 ID
+     * 
+     * @param userId      조회할 사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
      * @return 본인이면 전체 정보, 타인이면 공개 정보만
      */
@@ -213,9 +216,10 @@ public class UserService {
 
     /**
      * 사용자 프로필 수정
-     * @param userId 수정할 사용자 ID
+     * 
+     * @param userId      수정할 사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
-     * @param request 수정 요청 데이터
+     * @param request     수정 요청 데이터
      * @return 수정된 프로필 정보
      */
     @Transactional
@@ -248,8 +252,7 @@ public class UserService {
                 request.getGender(),
                 request.getHeight(),
                 request.getWeight(),
-                bodyType
-        );
+                bodyType);
 
         return UserProfileResponse.from(user, true);
     }
@@ -340,9 +343,10 @@ public class UserService {
 
     /**
      * 비밀번호 변경
-     * @param userId 사용자 ID
+     * 
+     * @param userId      사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
-     * @param request 비밀번호 변경 요청
+     * @param request     비밀번호 변경 요청
      */
     @Transactional
     public void changePassword(Integer userId, String tokenUserId, ChangePasswordRequest request) {
@@ -376,9 +380,10 @@ public class UserService {
 
     /**
      * 회원 탈퇴
-     * @param userId 사용자 ID
+     * 
+     * @param userId      사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
-     * @param request 탈퇴 요청 (비밀번호)
+     * @param request     탈퇴 요청 (비밀번호)
      */
     @Transactional
     public void deleteAccount(Integer userId, String tokenUserId, DeleteAccountRequest request) {
@@ -409,7 +414,8 @@ public class UserService {
 
     /**
      * 사용자 아바타 URL 조회 (본인만)
-     * @param userId 조회할 사용자 ID
+     * 
+     * @param userId      조회할 사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
      * @return 아바타 URL 정보
      */
@@ -431,9 +437,10 @@ public class UserService {
 
     /**
      * 사용자 아바타 업데이트 (비동기)
-     * @param userId 업데이트할 사용자 ID
-     * @param tokenUserId 토큰에 저장된 사용자 ID
-     * @param image 아바타 이미지 파일
+     * 
+     * @param userId       업데이트할 사용자 ID
+     * @param tokenUserId  토큰에 저장된 사용자 ID
+     * @param image        아바타 이미지 파일
      * @param realismLevel 사실성 레벨 (1: 낮음, 2: 중간, 3: 높음)
      */
     @Transactional
@@ -471,7 +478,8 @@ public class UserService {
     /**
      * 사용자 아바타 삭제 (기본값으로 리셋)
      * - 성별에 따른 기본 아바타로 변경
-     * @param userId 삭제할 사용자 ID
+     * 
+     * @param userId      삭제할 사용자 ID
      * @param tokenUserId 토큰에 저장된 사용자 ID
      */
     @Transactional
@@ -529,7 +537,8 @@ public class UserService {
     /**
      * 사용자 구매 내역 조회
      */
-    public PageResponse<TradeHistoryResponse> getUserPurchaseHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+    public PageResponse<TradeHistoryResponse> getUserPurchaseHistory(Integer userId, String tokenUserId,
+            TradeStatus status, Pageable pageable) {
         // 본인 확인
         if (!userId.equals(Integer.parseInt(tokenUserId))) {
             throw new IllegalArgumentException("본인의 정보가 아닙니다.");
@@ -552,7 +561,8 @@ public class UserService {
     /**
      * 사용자 판매 내역 조회
      */
-    public PageResponse<TradeHistoryResponse> getUserSalesHistory(Integer userId, String tokenUserId, TradeStatus status, Pageable pageable) {
+    public PageResponse<TradeHistoryResponse> getUserSalesHistory(Integer userId, String tokenUserId,
+            TradeStatus status, Pageable pageable) {
         // 본인 확인
         if (!userId.equals(Integer.parseInt(tokenUserId))) {
             throw new IllegalArgumentException("본인의 정보가 아닙니다.");
