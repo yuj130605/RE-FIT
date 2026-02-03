@@ -130,7 +130,7 @@ export default function BidModal({
                   value={bidAmount}
                   onChange={(e) => handleAmountChange(e.target.value)}
                   placeholder="입찰 금액을 입력하세요"
-                  className={`w-full px-4 py-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent ${bidError ? "border-red-500" : "border-gray-300"
+                  className={`w-full px-4 py-3 pr-12 border rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${bidError ? "border-red-500" : "border-gray-300"
                     }`}
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
