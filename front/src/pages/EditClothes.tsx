@@ -255,7 +255,7 @@ export default function EditClothes() {
           <label className="block cursor-pointer">
             <input
               type="file"
-              accept="image/*"
+              accept=".png, .jpg, .jpeg, .heic"
               className="hidden"
               onChange={handleImageChange}
             />
@@ -459,7 +459,7 @@ export default function EditClothes() {
             <label className="text-base font-medium text-gray-900">판매 설명</label>
             <span className="text-sm text-gray-400">선택</span>
           </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
         </div>
 
         {/* Delete Button removed per request */}
