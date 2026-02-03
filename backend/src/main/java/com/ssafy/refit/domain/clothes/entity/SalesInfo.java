@@ -29,7 +29,7 @@ public class SalesInfo {
     @Column(name = "price")
     private Integer price; // 판매 희망 가격
 
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", length = 1000)
     private String description; // 판매 설명
 
     @Column(name = "is_bidding", nullable = false, columnDefinition = "TINYINT")

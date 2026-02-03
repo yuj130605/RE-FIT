@@ -1,5 +1,6 @@
 package com.ssafy.refit.domain.clothes.dto;
 
+import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,5 +17,6 @@ public class SalesInfoCreateRequest {
     /**
      * 판매 설명
      */
+    @Size(max = 1000, message = "설명은 1000자 이하여야 합니다.")
     private String description;
 }
