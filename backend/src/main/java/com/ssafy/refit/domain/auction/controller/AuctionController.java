@@ -16,7 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 경매 관련 API 컨트롤러
+ * 경매 관련 API 컨트롤러,
  */
 @RestController
 @RequestMapping("/api/auctions")
