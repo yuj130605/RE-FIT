@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, AlertCircle } from "lucide-react";
 import DateTimePicker from "@/components/DateTimePicker";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -18,12 +18,22 @@ export default function AuctionRegisterModal({
 }: AuctionRegisterModalProps) {
   const [auctionEndAt, setAuctionEndAt] = useState("");
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
     if (!auctionEndAt) {
-      alert("경매 종료일을 입력해주세요");
+      setToastMessage("경매 종료일을 입력해주세요");
       return;
     }
     setIsConfirmOpen(true);
@@ -102,6 +112,15 @@ export default function AuctionRegisterModal({
           </div>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
 
       <ConfirmModal
         isOpen={isConfirmOpen}

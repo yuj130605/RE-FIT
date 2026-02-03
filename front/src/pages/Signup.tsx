@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff, User, Check } from "lucide-react";
 import { useDispatch } from "react-redux";
@@ -24,6 +24,16 @@ export default function Signup() {
   const [codeSent, setCodeSent] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [isSendingCode, setIsSendingCode] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,27 +41,27 @@ export default function Signup() {
     // 이메일 유효성 검증
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      alert("올바른 이메일 주소를 입력해주세요.");
+      setToastMessage("올바른 이메일 주소를 입력해주세요.");
       return;
     }
 
     if (password !== confirmPassword) {
-      alert("비밀번호가 일치하지 않습니다.");
+      setToastMessage("비밀번호가 일치하지 않습니다.");
       return;
     }
 
     if (!emailChecked) {
-      alert("이메일 중복 확인을 해주세요.");
+      setToastMessage("이메일 중복 확인을 해주세요.");
       return;
     }
 
     if (!isVerified) {
-      alert("이메일 인증을 완료해주세요.");
+      setToastMessage("이메일 인증을 완료해주세요.");
       return;
     }
 
     if (!nicknameChecked) {
-      alert("닉네임 중복 확인을 해주세요.");
+      setToastMessage("닉네임 중복 확인을 해주세요.");
       return;
     }
 
@@ -79,27 +89,27 @@ export default function Signup() {
 
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.message || "회원가입에 실패했습니다.");
+      setToastMessage(err.response?.data?.message || "회원가입에 실패했습니다.");
     }
   };
 
   const handleCheckEmail = async () => {
     if (!email) {
-      alert("이메일을 입력해주세요.");
+      setToastMessage("이메일을 입력해주세요.");
       return;
     }
     try {
       const response = await checkEmailApi(email);
       if (response.available) {
         setEmailChecked(true);
-        alert("사용 가능한 이메일입니다. 인증 코드를 발송해주세요.");
+        setToastMessage("사용 가능한 이메일입니다. 인증 코드를 발송해주세요.");
       } else {
         setEmailChecked(false);
-        alert("이미 사용 중인 이메일입니다.");
+        setToastMessage("이미 사용 중인 이메일입니다.");
       }
     } catch (err) {
       console.error(err);
-      alert("이메일 확인 중 오류가 발생했습니다.");
+      setToastMessage("이메일 확인 중 오류가 발생했습니다.");
     }
   };
 
@@ -108,10 +118,10 @@ export default function Signup() {
     try {
       await sendVerificationCodeApi({ email });
       setCodeSent(true);
-      alert("인증 코드가 이메일로 전송되었습니다.");
+      setToastMessage("인증 코드가 이메일로 전송되었습니다.");
     } catch (err) {
       console.error(err);
-      alert("인증 코드 전송 실패");
+      setToastMessage("인증 코드 전송 실패");
     } finally {
       setIsSendingCode(false);
     }
@@ -122,34 +132,34 @@ export default function Signup() {
       const response = await verifyCodeApi({ email, code: verificationCode });
       if (response.verified) {
         setIsVerified(true);
-        alert("이메일 인증이 완료되었습니다.");
+        setToastMessage("이메일 인증이 완료되었습니다.");
       } else {
-        alert("인증 코드가 일치하지 않습니다.");
+        setToastMessage("인증 코드가 일치하지 않습니다.");
       }
     } catch (err) {
       console.error(err);
-      alert("인증 실패");
+      setToastMessage("인증 실패");
     }
   };
 
   const handleCheckNickname = async () => {
     if (!nickname) {
-      alert("닉네임을 입력해주세요.");
+      setToastMessage("닉네임을 입력해주세요.");
       return;
     }
     try {
       const response = await checkNicknameApi(nickname);
       if (response.available) {
         setNicknameChecked(true);
-        alert("사용 가능한 닉네임입니다.");
+        setToastMessage("사용 가능한 닉네임입니다.");
       } else {
         setNicknameChecked(false);
-        alert("이미 사용 중인 닉네임입니다.");
+        setToastMessage("이미 사용 중인 닉네임입니다.");
       }
       // setTimer(300); // 5분 // This line was in the provided diff but seems misplaced.
     } catch (err) {
       console.error(err);
-      alert("닉네임 확인 중 오류가 발생했습니다.");
+      setToastMessage("닉네임 확인 중 오류가 발생했습니다.");
       // alert("인증 코드 발송에 실패했습니다."); // This line was in the provided diff but seems misplaced.
     }
   };
@@ -402,6 +412,15 @@ export default function Signup() {
           </button>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

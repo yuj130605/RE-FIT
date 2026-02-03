@@ -332,6 +332,16 @@ function MarketplaceListingContent() {
   const [apiCategories, setApiCategories] = useState<CategoryResponse[] | null>(null);
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isPinningEnabled, setIsPinningEnabled] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // 페이지 진입 시 초기화 및 URL 스타일 파라미터 적용
   useEffect(() => {
@@ -687,16 +697,16 @@ function MarketplaceListingContent() {
     }
 
     if (totalPinnedCount === 0) {
-      alert("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
+      setToastMessage("추천받고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
       return;
     }
 
     if (totalPinnedCount > 1) {
-      alert("AI 조합 추천은 핀을 한 개만 선택한 경우에만 가능합니다.");
+      setToastMessage("AI 조합 추천은 핀을 한 개만 선택한 경우에만 가능합니다.");
       return;
     }
 
-    alert("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
+    setToastMessage("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
   };
 
   const handleFitting = () => {
@@ -706,7 +716,7 @@ function MarketplaceListingContent() {
     }
 
     if (totalPinnedCount === 0) {
-      alert("피팅하고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
+      setToastMessage("피팅하고 싶은 아이템의 '핀' 아이콘을 눌러주세요!");
       return;
     }
 
@@ -861,6 +871,15 @@ function MarketplaceListingContent() {
           </div>
         </div>
       )}
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
 
       <style>{`
         .scrollbar-hide::-webkit-scrollbar {

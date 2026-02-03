@@ -14,6 +14,16 @@ export default function StylePreference() {
   const [selectedStyles, setSelectedStyles] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [styles, setStyles] = useState<{ id: number; name: string }[]>([]);
+  const [toastMessage, setToastMessage] = useState("");
+  
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   const toggleStyle = (styleId: number) => {
     setSelectedStyles((prev) =>
@@ -43,13 +53,13 @@ export default function StylePreference() {
 
   const handleComplete = async () => {
     if (selectedStyles.length === 0) {
-      alert("최소 1개 이상의 스타일을 선택해주세요.");
+      setToastMessage("최소 1개 이상의 스타일을 선택해주세요.");
       return;
     }
 
     if (!userId) {
-        alert("로그인 정보가 없습니다.");
-        navigate("/login");
+        setToastMessage("로그인 정보가 없습니다.");
+        setTimeout(() => navigate("/login"), 1000);
         return;
     }
 
@@ -71,7 +81,7 @@ export default function StylePreference() {
 
         navigate("/onboarding/create-avatar");
     } catch (error) {
-      alert("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
+      setToastMessage("저장 중 오류가 발생했습니다. 다시 시도해주세요.");
     } finally {
       setIsLoading(false);
     }
@@ -154,6 +164,14 @@ export default function StylePreference() {
           </button>
         </div>
       </div>
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

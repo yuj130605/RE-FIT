@@ -51,6 +51,16 @@ export default function EditClothes() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
 
   useEffect(() => {
@@ -116,11 +126,11 @@ export default function EditClothes() {
   const handleSubmit = async () => {
     if (!clothesId) return;
     if (!imagePreview) {
-      alert("사진을 등록해주세요");
+      setToastMessage("사진을 등록해주세요");
       return;
     }
     if (!majorCategory) {
-      alert("카테고리를 선택해주세요");
+      setToastMessage("카테고리를 선택해주세요");
       return;
     }
 
@@ -128,7 +138,7 @@ export default function EditClothes() {
     const majorNode = apiCategories.find((c) => c.name === majorCategory);
     const subNode = majorNode?.children?.find((ch) => ch.name === subCategory);
     if (!majorNode || !subNode) {
-      alert("선택한 카테고리 정보를 찾을 수 없습니다. 다시 시도해주세요.");
+      setToastMessage("선택한 카테고리 정보를 찾을 수 없습니다. 다시 시도해주세요.");
       return;
     }
 
@@ -172,11 +182,14 @@ export default function EditClothes() {
         await toggleClothesVisibilityApi(Number(clothesId));
       }
 
-      alert("상품이 수정되었습니다!");
-      navigate(`/product/${clothesId}`, { replace: true });
+      setToastMessage("상품이 수정되었습니다!");
+      setTimeout(() => {
+        navigate(`/product/${clothesId}`, { replace: true });
+      }, 1000);
     } catch (error) {
       console.error(error);
-      alert("상품 수정에 실패했습니다.");
+      const errorMessage = (error as any).response?.data?.message || "상품 수정에 실패했습니다.";
+      setToastMessage(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
@@ -192,12 +205,14 @@ export default function EditClothes() {
 
     try {
       await deleteClothesApi(Number(clothesId));
-      alert("상품이 삭제되었습니다!");
-      navigate("/closet", { replace: true });
-    } catch (error) {
-      // API 미연결 시에도 성공으로 처리
-      alert("상품이 삭제되었습니다!");
-      navigate("/closet", { replace: true });
+      setToastMessage("상품이 삭제되었습니다!");
+      setTimeout(() => {
+        navigate("/closet", { replace: true });
+      }, 1000);
+    } catch (error: any) {
+      console.error("Failed to delete", error);
+      const errorMessage = error.response?.data?.message || "삭제에 실패했습니다.";
+      setToastMessage(errorMessage);
     } finally {
       setIsDeleting(false);
     }
@@ -450,6 +465,15 @@ export default function EditClothes() {
       >
         <MessageCircle className="w-6 h-6 text-white" />
       </button>
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }
