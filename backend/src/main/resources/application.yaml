@@ -74,7 +74,7 @@ springdoc:
     path: /v3/api-docs
 
 jwt:
-  access-token-validity-ms: 180000000 # 30분 (30 * 60 * 1000)
+  access-token-validity-ms: 7200000 # 2시간 (2 * 60 * 60 * 1000)
   refresh-token-validity-ms: 604800000 # 7일 (7 * 24 * 60 * 60 * 1000)
 
 logging:
