@@ -63,18 +63,20 @@ export default function FloatingChatButton({
   }
 
   return (
-    <button
-      onClick={() => navigate("/chat")}
-      className="fixed bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full flex items-center justify-center shadow-lg hover:bg-[#435c70] transition-colors z-[9999] max-w-md"
-    >
-      <MessageCircle className="w-6 h-6 text-white" />
-      {displayCount > 0 && (
-        <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#F57F7A] rounded-full flex items-center justify-center">
-          <span className="text-xs text-white font-bold">
-            {displayCount > 99 ? "99+" : displayCount}
-          </span>
-        </div>
-      )}
-    </button>
+    <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 pointer-events-none z-[9999] h-0 overflow-visible">
+      <button
+        onClick={() => navigate("/chat")}
+        className="absolute bottom-24 right-6 w-14 h-14 bg-[#54738C] rounded-full flex items-center justify-center shadow-lg hover:bg-[#435c70] transition-colors pointer-events-auto"
+      >
+        <MessageCircle className="w-6 h-6 text-white" />
+        {displayCount > 0 && (
+          <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#F57F7A] rounded-full flex items-center justify-center">
+            <span className="text-xs text-white font-bold">
+              {displayCount > 99 ? "99+" : displayCount}
+            </span>
+          </div>
+        )}
+      </button>
+    </div>
   );
 }

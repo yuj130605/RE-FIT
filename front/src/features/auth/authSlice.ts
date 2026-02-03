@@ -40,8 +40,11 @@ const authSlice = createSlice({
     updateOnboarded: (state) => {
       state.isOnboarded = true;
     },
+    updateAccessToken: (state, action: PayloadAction<string>) => {
+      state.accessToken = action.payload;
+    },
   },
 });
 
-export const { loginSuccess, logout, updateOnboarded } = authSlice.actions;
+export const { loginSuccess, logout, updateOnboarded, updateAccessToken } = authSlice.actions;
 export default authSlice.reducer;

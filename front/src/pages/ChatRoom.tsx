@@ -439,7 +439,13 @@ export default function ChatRoom() {
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3 flex-1">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => {
+                if (window.history.state && window.history.state.idx > 0) {
+                  navigate(-1);
+                } else {
+                  navigate("/home", { replace: true });
+                }
+              }}
               className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
             >
               <ChevronLeft className="w-6 h-6 text-gray-900" />

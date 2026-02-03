@@ -10,7 +10,7 @@ import kakaoLogo from "@/assets/kakao_logo.png";
 // const dispatch = useDispatch();
 // dispatch(어떤액션());
 // 즉, Redux 상태를 바꾸라고 명령 내리는 도구
-import { useDispatch } from "react-redux"; 
+import { useDispatch } from "react-redux";
 
 //로그인 성공했을 때 auth 상태를 갱신하는 역할
 import { loginSuccess } from "@/features/auth/authSlice"; // Redux action
@@ -32,7 +32,7 @@ import type { AppDispatch } from "@/store"; // Redux 타입
 export default function Login() {
   const navigate = useNavigate(); // 페이지 이동 훅
   const dispatch = useDispatch<AppDispatch>(); // Redux 디스패치 훅
-  
+
   // 컴포넌트 상태 훅
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,7 +51,7 @@ export default function Login() {
 
     try {
       // 1. 백엔드에 로그인 요청
-      const response = await loginApi({email, password,}); // await : 응답 올 때까지 기다리겠다
+      const response = await loginApi({ email, password, }); // await : 응답 올 때까지 기다리겠다
       const isOnboarded = !response.needsOnboarding;
 
       // 2. Redux 상태 갱신
@@ -66,17 +66,23 @@ export default function Login() {
 
       // 토큰 저장
       localStorage.setItem("accessToken", response.accessToken);
-      
+
       navigate(isOnboarded ? "/home" : "/onboarding/body-info");
     } catch (err) {
       alert("이메일 또는 비밀번호가 올바르지 않습니다.");
     }
-  };  
+  };
 
-    // 소셜 로그인 핸들러
-    const handleSocialLogin = (provider: "kakao" | "google") => {
-    window.location.href =
-      `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}`;
+  // 소셜 로그인 핸들러
+  const handleSocialLogin = (provider: "kakao" | "google") => {
+    let baseUrl = import.meta.env.VITE_API_BASE_URL;
+
+    // 카카오 로그인 시 .nip.io 제거
+    if (provider === "kakao" && baseUrl.includes(".nip.io")) {
+      baseUrl = baseUrl.replace(".nip.io", "");
+    }
+
+    window.location.href = `${baseUrl}/oauth2/authorization/${provider}`;
   };
 
   return (
@@ -207,7 +213,7 @@ export default function Login() {
           </button>
         </div>
 
-        
+
       </div>
     </div>
   );

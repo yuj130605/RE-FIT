@@ -137,7 +137,6 @@ export default function Wishlist() {
 
       {/* Bottom Navigation */}
       <BottomNav currentPage="myPage" />
-      <FloatingChatButton />
     </div>
   );
 }

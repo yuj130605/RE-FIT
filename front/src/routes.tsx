@@ -22,6 +22,8 @@ import SalesHistory from "@/pages/SalesHistory";
 import Closet from "@/pages/Closet";
 import EditClothes from "@/pages/EditClothes";
 import AddClothes from "@/pages/AddClothes";
+import PrivacyPolicy from "@/pages/PrivacyPolicy";
+import TermsOfService from "@/pages/TermsOfService";
 import OAuthCallback from "@/pages/OAuthCallback";
 import MyPurchaseRequests from "@/pages/MyPurchaseRequests";
 
@@ -84,6 +86,10 @@ export const router = createBrowserRouter([
         element: <Closet />,
     },
     {
+        path: "/closet/:userId",
+        element: <Closet />,
+    },
+    {
         path: "/virtual-fitting",
         element: <VirtualFitting />,
     },
@@ -127,6 +133,14 @@ export const router = createBrowserRouter([
     {
         path: "/add-clothes",
         element: <AddClothes />,
+    },
+    {
+        path: "/privacy-policy",
+        element: <PrivacyPolicy />,
+    },
+    {
+        path: "/terms",
+        element: <TermsOfService />,
     },
     {
         path: "/oauth/callback",
