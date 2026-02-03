@@ -30,7 +30,7 @@ public class User {
     @Column(name = "password")
     private String password;
 
-    @Column(name = "nickname", nullable = false, unique = true, length = 50)
+    @Column(name = "nickname", unique = true, length = 10)
     private String nickname;
 
     @Enumerated(EnumType.STRING)
