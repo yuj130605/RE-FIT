@@ -5,6 +5,7 @@ import { Camera, ChevronLeft, Upload, Info } from "lucide-react";
 import { updateUserAvatarApi } from "@/api/user";
 import refitLogo from "@/assets/REFIT_logo.png";
 import type { RootState } from "@/store";
+import useImagePicker from "@/hooks/useImagePicker";
 
 export default function CreateAvatar() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ export default function CreateAvatar() {
   const isEditMode = location.state?.isEditMode || false;
 
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(0 as any); // Track file
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null); // Track file
   const [isGenerating, setIsGenerating] = useState(false);
   const [realismLevel, setRealismLevel] = useState(3); // Default to mid-level
   const [toastMessage, setToastMessage] = useState("");
@@ -27,28 +28,28 @@ export default function CreateAvatar() {
     }
   }, [toastMessage]);
 
+  const { renderInputs, selectCamera, selectGallery, isLoading: isImageLoading } = useImagePicker({
+    onImageSelected: (file, previewUrl) => {
+      setUploadedFile(file);
+      setUploadedImage(previewUrl);
+
+      // Simulate avatar generation UX
+      setIsGenerating(true);
+      setTimeout(() => {
+        setIsGenerating(false);
+      }, 1500);
+    },
+    onError: (error) => {
+      console.error("Image picker error:", error);
+      alert("이미지를 불러오는데 실패했습니다.");
+    }
+  });
+
   useEffect(() => {
     if (!userId) {
       navigate("/login");
     }
   }, [userId, navigate]);
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setUploadedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setUploadedImage(reader.result as string);
-        // Simulate avatar generation with selected level
-        setIsGenerating(true);
-        setTimeout(() => {
-          setIsGenerating(false);
-        }, 1500);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const handleComplete = async () => {
     if (!userId) {
@@ -91,6 +92,8 @@ export default function CreateAvatar() {
   const handleBack = () => {
     navigate("/my-page");
   };
+
+  const isLoading = isGenerating || isImageLoading;
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto flex flex-col">
@@ -168,11 +171,11 @@ export default function CreateAvatar() {
         {/* Avatar Display */}
         <div className="mb-8 relative w-full flex justify-center">
           <div className="w-64 h-80 bg-gradient-to-b from-gray-50 to-white rounded-3xl overflow-hidden shadow-lg flex items-center justify-center border border-gray-100">
-            {isGenerating ? (
+            {isLoading ? (
               <div className="flex flex-col items-center p-4 text-center">
                 <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#54738C] mb-4"></div>
                 <p className="text-xs text-gray-500 font-medium whitespace-pre-wrap">
-                  사진 업로드 중...
+                  {isImageLoading ? "이미지 처리 중..." : "사진 업로드 중..."}
                 </p>
               </div>
             ) : uploadedImage ? (
@@ -193,21 +196,21 @@ export default function CreateAvatar() {
 
         {/* Action Buttons */}
         <div className="w-full space-y-3">
-          <label className="block w-full">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="hidden"
-            />
-            <div className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${uploadedImage ? "bg-white border-2 border-gray-900 text-gray-900" : "bg-gray-900 text-white"
-              }`}>
-              <Upload className="w-5 h-5" />
-              {uploadedImage ? "사진 다시 고르기" : "사진 업로드"}
-            </div>
-          </label>
+          {/* Gallery Button */}
+          <button
+            onClick={selectGallery}
+            className={`w-full py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${uploadedImage ? "bg-white border-2 border-gray-900 text-gray-900" : "bg-gray-900 text-white"
+              }`}
+          >
+            <Upload className="w-5 h-5" />
+            {uploadedImage ? "사진 다시 고르기" : "사진 업로드"}
+          </button>
 
-          <button className="w-full bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+          {/* Camera Button */}
+          <button
+            onClick={selectCamera}
+            className="w-full bg-white border-2 border-gray-900 text-gray-900 py-4 rounded-2xl font-bold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+          >
             <Camera className="w-5 h-5" />
             직접 촬영
           </button>
@@ -219,16 +222,16 @@ export default function CreateAvatar() {
         {isEditMode ? (
           <button
             onClick={handleComplete}
-            disabled={isGenerating || !uploadedFile}
+            disabled={isLoading || !uploadedFile}
             className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#54738C]/90 transition-colors disabled:bg-gray-300"
           >
-            {isGenerating ? "저장 중..." : "저장"}
+            {isLoading ? "저장 중..." : "저장"}
           </button>
         ) : (
           <>
             <button
               onClick={handleComplete}
-              disabled={isGenerating || !uploadedImage}
+              disabled={isLoading || !uploadedImage}
               className="w-full bg-[#54738C] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#54738C]/90 transition-colors disabled:bg-gray-300 mb-4"
             >
               완료하고 시작하기
@@ -244,6 +247,9 @@ export default function CreateAvatar() {
           </>
         )}
       </div>
+      {/* Hidden Inputs */}
+      {renderInputs()}
+
       {/* Toast Notification */}
       {
         toastMessage && (

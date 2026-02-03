@@ -7,7 +7,7 @@ import googleLogo from "@/assets/google_logo.png";
 import kakaoLogo from "@/assets/kakao_logo.png";
 
 // Redux store에 “액션을 보내기(dispatch)” 위해 사용함
-// const dispatch = useDispatch();
+// const dispatch = useDispatch();;
 // dispatch(어떤액션());
 // 즉, Redux 상태를 바꾸라고 명령 내리는 도구
 import { useDispatch } from "react-redux";

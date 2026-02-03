@@ -17,12 +17,13 @@ variables:
   image: gradle:8.10-jdk21
   tags: [docker]
   variables:
-    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+    GRADLE_USER_HOME: "/home/gradle/.gradle"
   cache:
     key: "gradle-cache"
     paths:
       - .gradle/wrapper
       - .gradle/caches
+
 
 # 공통 MySQL/Redis 서비스
 .with-database:
@@ -101,6 +102,8 @@ backend-build:
   script:
     - cd backend
     - ./gradlew clean assemble -x test --no-daemon
+    # Docker(root)가 생성한 파일을 Runner가 지울 수 있도록 권한 변경
+    - chmod -R 777 .gradle || true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: [backend/**/*]
@@ -132,11 +135,13 @@ ai-build:
 
 deploy:
   stage: deploy
-  tags: [shell]
+  tags: [deploy]
   script:
     - cd infra
     - chmod +x deploy.sh
     - ./deploy.sh
+    - sudo chown -R gitlab-runner:gitlab-runner "$CI_PROJECT_DIR" || true
+    - sudo chmod -R u+rwX "$CI_PROJECT_DIR" || true
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
       changes:
