@@ -174,7 +174,10 @@ public class AuctionService {
         SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
 
-
+        // 경매 진행 중이 아니면 입찰 내역 조회 불가
+        if (!Boolean.TRUE.equals(salesInfo.getIsBidding())) {
+            throw new IllegalArgumentException("진행 중인 경매가 아닙니다.");
+        }
 
         // 페이징 조회 및 DTO 변환
         Page<BidDto> bidPage = bidsRepository.findAllBySalesInfo(salesInfo, pageable)
