@@ -1,15 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
-import { X, RotateCcw, Sparkles, ExternalLink, Pin, PinOff, Ban } from "lucide-react";
+import { X, RotateCcw, Sparkles, ExternalLink, History, ChevronDown, ChevronUp, Pin } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getClothesDetailApi, searchPublicClothesApi } from "@/api/clothes";
-import { simulateFittingApi } from "@/api/fitting";
+import { createFittingJobApi, getFittingJobStatusApi, getFittingHistoryApi, getActiveFittingJobApi } from "@/api/fitting";
 import { getCategoriesApi } from "@/api/metadata";
 import { getUserProfileApi } from "@/api/user";
 import type { RootState } from "@/store";
+import type { FittingJobStatus, FittingJobResponse } from "@/types/fitting";
 
 type FittingPart = 'outer' | 'top' | 'bottom' | 'onepiece' | 'shoes' | 'bag' | 'acc';
 
@@ -21,41 +22,166 @@ interface FittingProduct {
   categoryName?: string;
 }
 
-// Loading Overlay Component
-const LoadingOverlay = () => {
-  const messages = [
-    "AI가 옷을 입히고 있습니다",
-    "열심히 갈아입는 중",
-    "옷을 잘못 입는 경우도 있어요",
-    "그런 경우엔 한 번 더 가상피팅을 진행해주세요"
-  ];
-  const [msgIndex, setMsgIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setMsgIndex((prev) => (prev + 1) % messages.length);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
+// Avatar Loading Overlay (non-blocking, avatar area only)
+const AvatarLoadingOverlay = ({ status }: { status: FittingJobStatus }) => {
+  const messages = {
+    PENDING: "준비 중...",
+    PROCESSING: "피팅 중...",
+    COMPLETED: "완료!",
+    FAILED: "실패",
+  };
 
   return (
-    <div className="fixed inset-0 bg-white/95 z-50 flex flex-col items-center justify-center animate-fade-in text-center px-6">
-      <div className="w-16 h-16 border-4 border-[#54738C]/30 border-t-[#54738C] rounded-full animate-spin mb-8" />
-      <div className="h-12 flex items-center justify-center overflow-hidden">
-        <p key={msgIndex} className="text-xl font-bold text-gray-800 animate-fade-in-up">
-          {messages[msgIndex]}
-        </p>
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/90 backdrop-blur-sm rounded-[24px]">
+      <div className="relative mb-4">
+        <div className="w-16 h-16 rounded-full border-4 border-[#54738C] border-t-transparent animate-spin"></div>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Sparkles className="w-6 h-6 text-[#54738C] animate-pulse" />
+        </div>
       </div>
-      <style>{`
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .animate-fade-in-up { animation: fadeInUp 0.5s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
-      `}</style>
+      <p className="text-sm font-semibold text-gray-700">{messages[status]}</p>
+      <p className="text-xs text-gray-500 mt-1">약 1분 소요</p>
     </div>
   );
 };
 
+// History Modal Component
+const HistoryModal = ({
+  isOpen,
+  onClose,
+  historyItems,
+  onSelectItem,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  historyItems: FittingJobResponse[];
+  onSelectItem: (job: FittingJobResponse) => void;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  if (!isOpen) return null;
+
+  const completedItems = historyItems.filter(item => item.status === "COMPLETED" && item.resultImageUrl);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div
+        className={`relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ${isExpanded ? "h-[80vh]" : "h-[50vh]"
+          }`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Handle */}
+        <div className="flex justify-center pt-3 pb-2">
+          <div className="w-10 h-1 bg-gray-300 rounded-full" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pb-3 border-b border-gray-100">
+          <h2 className="text-lg font-bold text-gray-900">피팅 이력</h2>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              {isExpanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 overflow-y-auto" style={{ height: "calc(100% - 80px)" }}>
+          {completedItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-gray-400">
+              <History size={48} className="mb-3 opacity-50" />
+              <p className="text-sm">아직 피팅 이력이 없습니다</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-3">
+              {completedItems.map((item) => (
+                <button
+                  key={item.jobId}
+                  onClick={() => {
+                    onSelectItem(item);
+                    onClose();
+                  }}
+                  className="aspect-[2/3] bg-gray-100 rounded-xl overflow-hidden hover:ring-2 hover:ring-[#54738C] transition-all"
+                >
+                  <img
+                    src={item.resultImageUrl!}
+                    alt={`Fitting ${item.jobId}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Polling Configuration
+const POLLING_INTERVAL = 3000; // 3초마다 상태 확인
+const MAX_POLLING_ATTEMPTS = 60; // 최대 3분 (3초 * 60)
+
+// Helper function to map backend category to FittingPart
+const mapCategoryToPart = (category: string | null): FittingPart | null => {
+  if (!category) return null;
+  const c = category.toLowerCase();
+
+  // 아우터 (Major: 6)
+  if (c.includes('아우터') || c.includes('outer') || c.includes('자켓') || c.includes('코트') ||
+    c.includes('패딩') || c.includes('점퍼') || c.includes('재킷') || c.includes('무스탕') ||
+    c.includes('베스트') || c.includes('블루종') || c.includes('카디건') || c.includes('플리스') ||
+    c.includes('집업') || c.includes('뽀글이') || c.includes('라이더스')) return 'outer';
+
+  // 상의 (Major: 3)
+  if (c.includes('상의') || c.includes('top') || c.includes('티셔츠') || c.includes('셔츠') ||
+    c.includes('니트') || c.includes('스웨터') || c.includes('맨투맨') || c.includes('블라우스') ||
+    c.includes('후드') || c.includes('피케') || c.includes('카라') || c.includes('브라탑') ||
+    c.includes('유니폼') || c.includes('반소매') || c.includes('긴소매') || c.includes('민소매') ||
+    c.includes('나시')) return 'top';
+
+  // 바지 (Major: 2)
+  if (c.includes('하의') || c.includes('바지') || c.includes('bottom') || c.includes('팬츠') ||
+    c.includes('슬랙스') || c.includes('청바지') || c.includes('데님') || c.includes('레깅스') ||
+    c.includes('조거') || c.includes('트레이닝') || c.includes('오버롤') || c.includes('점프') ||
+    c.includes('숏 팬츠') || c.includes('숏팬츠') || c.includes('코튼')) return 'bottom';
+
+  // 원피스/스커트 (Major: 7)
+  if (c.includes('원피스') || c.includes('스커트') || c.includes('dress') || c.includes('onepiece') ||
+    c.includes('맥시') || c.includes('미니') || c.includes('미디')) return 'onepiece';
+
+  // 신발 (Major: 5)
+  if (c.includes('신발') || c.includes('shoes') || c.includes('스니커즈') || c.includes('부츠') ||
+    c.includes('워커') || c.includes('샌들') || c.includes('슬리퍼') || c.includes('구두') ||
+    c.includes('스포츠화') || c.includes('라이프스타일화') || c.includes('패딩 신발') ||
+    c.includes('신발용품')) return 'shoes';
+
+  // 가방 (Major: 1)
+  if (c.includes('가방') || c.includes('bag') || c.includes('백팩') || c.includes('백') ||
+    c.includes('토트') || c.includes('숄더') || c.includes('클러치') || c.includes('크로스') ||
+    c.includes('메신저') || c.includes('파우치') || c.includes('에코백') || c.includes('캐리어') ||
+    c.includes('지갑') || c.includes('더플') || c.includes('보스턴') || c.includes('브리프케이스') ||
+    c.includes('웨이스트')) return 'bag';
+
+  // 소품 (Major: 4)
+  if (c.includes('소품') || c.includes('acc') || c.includes('악세서리') || c.includes('액세') ||
+    c.includes('모자') || c.includes('양말') || c.includes('머플러') || c.includes('벨트') ||
+    c.includes('선글라스') || c.includes('안경') || c.includes('시계') || c.includes('주얼리') ||
+    c.includes('레그웨어')) return 'acc';
+
+  console.warn(`Unknown category: ${category}`);
+  return null;
+};
 
 export default function VirtualFitting() {
   const navigate = useNavigate();
@@ -73,15 +199,31 @@ export default function VirtualFitting() {
   const [excludedParts, setExcludedParts] = useState<Record<FittingPart, boolean>>({
     outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false
   });
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [jobStatus, setJobStatus] = useState<FittingJobStatus | null>(null);
   const [fittingResultUrl, setFittingResultUrl] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historyItems, setHistoryItems] = useState<FittingJobResponse[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
-  
+
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
     outer: 0, top: 0, bottom: 0, onepiece: 0, shoes: 0, bag: 0, acc: 0
   });
+
+  // Polling refs
+  const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollingAttemptsRef = useRef(0);
+
+  // Cleanup polling on unmount
+  useEffect(() => {
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (toastMessage) {
@@ -97,8 +239,8 @@ export default function VirtualFitting() {
     const fetchCategories = async () => {
       try {
         const cats = await getCategoriesApi();
-        const map: Record<FittingPart, number> = { 
-          outer: 0, top: 0, bottom: 0, onepiece: 0, shoes: 0, bag: 0, acc: 0 
+        const map: Record<FittingPart, number> = {
+          outer: 0, top: 0, bottom: 0, onepiece: 0, shoes: 0, bag: 0, acc: 0
         };
         cats.forEach(c => {
           if (c.name === '아우터') map.outer = c.id;
@@ -116,6 +258,25 @@ export default function VirtualFitting() {
     };
     fetchCategories();
   }, []);
+
+  const getCategoryName = (p: FittingPart) => {
+    if (p === 'outer') return '아우터';
+    if (p === 'top') return '상의';
+    if (p === 'bottom') return '바지';
+    if (p === 'onepiece') return '원피스/스커트';
+    if (p === 'shoes') return '신발';
+    if (p === 'bag') return '가방';
+    return '소품';
+  };
+
+  // Normalize various possible API field names for product items
+  const normalizeApiItem = (it: any) => {
+    const id = it.clothesId ?? it.id ?? it.usedItemId ?? null;
+    const name = it.productName ?? it.product_name ?? it.name ?? it.title ?? '';
+    const imageUrl = it.imageUrl ?? it.image_url ?? it.thumbnail ?? it.image ?? '';
+    const price = it.price ?? it.purchasePrice ?? it.purchase_price ?? it.purchasedPrice ?? 0;
+    return { id, name, imageUrl, price };
+  };
 
   // Load Initial State (Params > SessionStorage > Default)
   useEffect(() => {
@@ -136,7 +297,7 @@ export default function VirtualFitting() {
       if (hasParams) {
         // Load from Params
         const newSelected = { ...selectedClothes };
-        
+
         await Promise.all((Object.keys(paramIds) as FittingPart[]).map(async (key) => {
           const id = paramIds[key];
           if (id) {
@@ -165,8 +326,8 @@ export default function VirtualFitting() {
           try {
             const parsed = JSON.parse(saved);
             if (parsed.selectedClothes) setSelectedClothes(parsed.selectedClothes);
-            else setSelectedClothes({ outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null }); // Reset if invalid
-            
+            else setSelectedClothes({ outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null });
+
             if (parsed.pinnedItems) setPinnedItems(parsed.pinnedItems);
             else setPinnedItems({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
 
@@ -200,7 +361,7 @@ export default function VirtualFitting() {
       selectedClothes,
       pinnedItems,
       excludedParts,
-      fittingResultUrl 
+      fittingResultUrl
     };
     sessionStorage.setItem(storageKey, JSON.stringify(state));
   }, [selectedClothes, pinnedItems, excludedParts, fittingResultUrl, isInitialized, userId]);
@@ -216,24 +377,82 @@ export default function VirtualFitting() {
     }
   }, [userId]);
 
-  const getCategoryName = (p: FittingPart) => {
-    if (p === 'outer') return '아우터';
-    if (p === 'top') return '상의';
-    if (p === 'bottom') return '바지';
-    if (p === 'onepiece') return '원피스/스커트';
-    if (p === 'shoes') return '신발';
-    if (p === 'bag') return '가방';
-    return '소품';
-  };
+  // Polling function
+  const pollJobStatus = useCallback(async (jobId: number) => {
+    try {
+      const response = await getFittingJobStatusApi(jobId);
+      setJobStatus(response.status);
 
-  // Normalize various possible API field names for product items
-  const normalizeApiItem = (it: any) => {
-    const id = it.clothesId ?? it.id ?? it.usedItemId ?? null;
-    const name = it.productName ?? it.product_name ?? it.name ?? it.title ?? '';
-    const imageUrl = it.imageUrl ?? it.image_url ?? it.thumbnail ?? it.image ?? '';
-    const price = it.price ?? it.purchasePrice ?? it.purchase_price ?? it.purchasedPrice ?? 0;
-    return { id, name, imageUrl, price };
-  };
+      if (response.status === "COMPLETED") {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+          pollingIntervalRef.current = null;
+        }
+        setFittingResultUrl(response.resultImageUrl);
+        setIsProcessing(false);
+        setJobStatus(null);
+        pollingAttemptsRef.current = 0;
+      } else if (response.status === "FAILED") {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+          pollingIntervalRef.current = null;
+        }
+        setToastMessage(response.errorMessage || "피팅에 실패했습니다.");
+        setIsProcessing(false);
+        setJobStatus(null);
+        pollingAttemptsRef.current = 0;
+      } else {
+        pollingAttemptsRef.current += 1;
+        if (pollingAttemptsRef.current >= MAX_POLLING_ATTEMPTS) {
+          if (pollingIntervalRef.current) {
+            clearInterval(pollingIntervalRef.current);
+            pollingIntervalRef.current = null;
+          }
+          setToastMessage("작업 시간이 초과되었습니다. 다시 시도해주세요.");
+          setIsProcessing(false);
+          setJobStatus(null);
+          pollingAttemptsRef.current = 0;
+        }
+      }
+    } catch (e) {
+      console.error("Polling failed", e);
+      pollingAttemptsRef.current += 1;
+      if (pollingAttemptsRef.current >= MAX_POLLING_ATTEMPTS) {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+          pollingIntervalRef.current = null;
+        }
+        setToastMessage("상태 확인에 실패했습니다. 다시 시도해주세요.");
+        setIsProcessing(false);
+        setJobStatus(null);
+        pollingAttemptsRef.current = 0;
+      }
+    }
+  }, []);
+
+  // Restore active job on mount (페이지 재진입 시 진행 중인 작업 복원)
+  useEffect(() => {
+    const checkActiveJob = async () => {
+      try {
+        const activeJob = await getActiveFittingJobApi();
+        if (activeJob && (activeJob.status === "PENDING" || activeJob.status === "PROCESSING")) {
+          setIsProcessing(true);
+          setJobStatus(activeJob.status);
+          pollingAttemptsRef.current = 0;
+
+          // Start polling for the active job
+          pollJobStatus(activeJob.jobId);
+          pollingIntervalRef.current = setInterval(() => {
+            pollJobStatus(activeJob.jobId);
+          }, POLLING_INTERVAL);
+        }
+      } catch (e) {
+        // 로그인 안된 경우나 에러는 무시
+        console.debug("No active job found", e);
+      }
+    };
+    checkActiveJob();
+  }, [pollJobStatus]);
 
   const handleRemoveItem = (part: FittingPart) => {
     if (pinnedItems[part]) {
@@ -244,33 +463,21 @@ export default function VirtualFitting() {
   };
 
   const togglePin = (part: FittingPart) => {
-    if (!selectedClothes[part]) return; // Cannot pin empty
+    if (!selectedClothes[part]) return;
     setPinnedItems(prev => ({ ...prev, [part]: !prev[part] }));
   };
 
   const toggleExclude = (part: FittingPart) => {
-    // If item exists, remove it first? Or just toggle exclude?
-    // User said: "If category is empty, press once -> X".
-    // If item exists, we probably shouldn't be here (renderBox handles it) or we treat it as remove+exclude?
-    // Let's assume this is called on the empty slot.
     setExcludedParts(prev => ({ ...prev, [part]: !prev[part] }));
   };
 
   const handleReset = () => {
-    // Only reset unpinned items? Or everything? usually 'Reset' implies everything.
-    // However, if user uses pins, maybe they want to keep pinned items.
-    // Let's ask: "Everything reset" usually forces user to unpin if they want to clear.
-    // But safely, let's reset everything including pins for a true "Reset".
-    // Wait, better UX: Reset clears only UNPINNED items? 
-    // "Reset" button usually means "Start over". 
-    // Let's clear everything for now to be simple, matching "Initial state".
-    
-    // User might want to keep pinned items even on reset. 
-    // Let's clear ONLY unpinned items. This is a common pattern in "Random/Reset" with locks.
-    
-    // Actually, "Reset" usually means "Clear All". 
-    // If I click Reset, I expect all gone.
-    
+    // Stop polling
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+    // Reset only unpinned items
     setSelectedClothes(prev => {
       const next = { ...prev };
       (Object.keys(prev) as FittingPart[]).forEach(key => {
@@ -280,9 +487,11 @@ export default function VirtualFitting() {
       });
       return next;
     });
-    // If we only cleared unpinned, we keep fittingResultUrl? No, result invalid if items changed.
     setFittingResultUrl(null);
-    navigate('/virtual-fitting'); // Clear params
+    setIsProcessing(false);
+    setJobStatus(null);
+    pollingAttemptsRef.current = 0;
+    navigate('/virtual-fitting');
   };
 
   const handleRandom = async () => {
@@ -298,7 +507,7 @@ export default function VirtualFitting() {
       ] as { key: FittingPart; majorId: number }[]).filter(p => p.majorId !== 0);
 
       if (parts.length === 0) {
-         return; // Categories not loaded yet or failed
+        return;
       }
 
       const newSelected = { ...selectedClothes };
@@ -310,44 +519,41 @@ export default function VirtualFitting() {
         if (excludedParts[key]) return;
 
         try {
-          // 1) Get total pages
           const metaRes = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 1 });
           const totalPages = metaRes.totalPages ?? 0;
 
-          // If totalPages is not available or zero, try fetching the first page with multiple items
           if (totalPages <= 0) {
             const res = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 50 });
             if (res.items && res.items.length > 0) {
               const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
-                const norm = normalizeApiItem(randomItem);
-                let detailName = norm.name;
-                let detailPrice = norm.price;
-                let detailImage = norm.imageUrl;
+              const norm = normalizeApiItem(randomItem);
+              let detailName = norm.name;
+              let detailPrice = norm.price;
+              let detailImage = norm.imageUrl;
 
-                if (norm.id) {
-                   try {
-                     const detail = await getClothesDetailApi(Number(norm.id));
-                     detailName = detail.productName;
-                     detailPrice = detail.price ?? 0;
-                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
-                   } catch (e) {
-                      // ignore detail fetch fail
-                   }
+              if (norm.id) {
+                try {
+                  const detail = await getClothesDetailApi(Number(norm.id));
+                  detailName = detail.productName;
+                  detailPrice = detail.price ?? 0;
+                  detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                } catch (e) {
+                  // ignore detail fetch fail
                 }
+              }
 
-                newSelected[key] = {
-                  id: Number(norm.id) || randomItem.clothesId || 0,
-                  name: detailName || '상품명 없음',
-                  imageUrl: detailImage || '',
-                  price: detailPrice || 0,
-                  categoryName: getCategoryName(key)
-                };
+              newSelected[key] = {
+                id: Number(norm.id) || randomItem.clothesId || 0,
+                name: detailName || '상품명 없음',
+                imageUrl: detailImage || '',
+                price: detailPrice || 0,
+                categoryName: getCategoryName(key)
+              };
               hasUpdates = true;
             }
             return;
           }
 
-          // 2) Try random pages (if totalPages present)
           let picked = false;
           for (let attempt = 0; attempt < 3; attempt += 1) {
             const randomPage = Math.floor(Math.random() * totalPages);
@@ -361,14 +567,14 @@ export default function VirtualFitting() {
                 let detailImage = norm.imageUrl;
 
                 if (norm.id) {
-                   try {
-                     const detail = await getClothesDetailApi(Number(norm.id));
-                     detailName = detail.productName;
-                     detailPrice = detail.price ?? 0;
-                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
-                   } catch (e) {
-                      // ignore detail fetch fail
-                   }
+                  try {
+                    const detail = await getClothesDetailApi(Number(norm.id));
+                    detailName = detail.productName;
+                    detailPrice = detail.price ?? 0;
+                    detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                  } catch (e) {
+                    // ignore detail fetch fail
+                  }
                 }
 
                 newSelected[key] = {
@@ -388,33 +594,32 @@ export default function VirtualFitting() {
           }
 
           if (!picked) {
-            // fallback to first page
             const res = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 50 });
             if (res.items && res.items.length > 0) {
               const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
-                const norm = normalizeApiItem(randomItem);
-                let detailName = norm.name;
-                let detailPrice = norm.price;
-                let detailImage = norm.imageUrl;
+              const norm = normalizeApiItem(randomItem);
+              let detailName = norm.name;
+              let detailPrice = norm.price;
+              let detailImage = norm.imageUrl;
 
-                if (norm.id) {
-                   try {
-                     const detail = await getClothesDetailApi(Number(norm.id));
-                     detailName = detail.productName;
-                     detailPrice = detail.price ?? 0;
-                     detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
-                   } catch (e) {
-                      // ignore detail fetch fail
-                   }
+              if (norm.id) {
+                try {
+                  const detail = await getClothesDetailApi(Number(norm.id));
+                  detailName = detail.productName;
+                  detailPrice = detail.price ?? 0;
+                  detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                } catch (e) {
+                  // ignore detail fetch fail
                 }
+              }
 
-                newSelected[key] = {
-                  id: Number(norm.id) || randomItem.clothesId || 0,
-                  name: detailName || '상품명 없음',
-                  imageUrl: detailImage || '',
-                  price: detailPrice || 0,
-                  categoryName: getCategoryName(key)
-                };
+              newSelected[key] = {
+                id: Number(norm.id) || randomItem.clothesId || 0,
+                name: detailName || '상품명 없음',
+                imageUrl: detailImage || '',
+                price: detailPrice || 0,
+                categoryName: getCategoryName(key)
+              };
               hasUpdates = true;
             }
           }
@@ -451,19 +656,24 @@ export default function VirtualFitting() {
       return;
     }
 
-    setIsSimulating(true);
+    setIsProcessing(true);
+    setJobStatus("PENDING");
+    pollingAttemptsRef.current = 0;
+
     try {
-      const res = await simulateFittingApi({ clothesIds });
-      if (res.resultImageUrl) {
-        setFittingResultUrl(res.resultImageUrl);
-      } else {
-        setToastMessage("피팅 결과 이미지가 반환되지 않았습니다.");
-      }
+      const jobResponse = await createFittingJobApi({ clothesIds });
+      const jobId = jobResponse.jobId;
+
+      pollJobStatus(jobId);
+      pollingIntervalRef.current = setInterval(() => {
+        pollJobStatus(jobId);
+      }, POLLING_INTERVAL);
+
     } catch (e) {
-      console.error("Simulation failed", e);
-      setToastMessage("피팅 시뮬레이션에 실패했습니다.");
-    } finally {
-      setIsSimulating(false);
+      console.error("Job creation failed", e);
+      setToastMessage("피팅 작업 생성에 실패했습니다.");
+      setIsProcessing(false);
+      setJobStatus(null);
     }
   };
 
@@ -478,22 +688,20 @@ export default function VirtualFitting() {
     const isPinned = pinnedItems[part];
     const isExcluded = excludedParts[part];
 
-    // Interaction for empty box: Toggle Exclude
     const handleEmptyClick = () => {
       toggleExclude(part);
     };
 
     return (
-      <div 
-        className={`w-[84px] h-[84px] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border flex items-center justify-center relative flex-shrink-0 transition-all ${
-          !item ? 'cursor-pointer hover:bg-gray-50' : ''
-        } ${isExcluded ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-50'}`}
+      <div
+        className={`w-[84px] h-[84px] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border flex items-center justify-center relative flex-shrink-0 transition-all ${!item ? 'cursor-pointer hover:bg-gray-50' : ''
+          } ${isExcluded ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-50'}`}
         onClick={!item ? handleEmptyClick : undefined}
       >
         {item ? (
           <>
             <img src={item.imageUrl} alt={label} className="w-full h-full object-cover rounded-2xl" />
-            
+
             {/* Remove Button (Top Right) - Hidden if Pinned */}
             {!isPinned && (
               <button
@@ -504,12 +712,11 @@ export default function VirtualFitting() {
               </button>
             )}
 
-            {/* Pin Button (Bottom Left) - Constant Visibility, Distinct */}
+            {/* Pin Button (Bottom Left) */}
             <button
               onClick={(e) => { e.stopPropagation(); togglePin(part); }}
-              className={`absolute -bottom-2.5 -left-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow-md z-10 border border-white transition-colors ${
-                isPinned ? 'bg-[#54738C] text-white' : 'bg-white text-gray-400'
-              }`}
+              className={`absolute -bottom-2.5 -left-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow-md z-10 border border-white transition-colors ${isPinned ? 'bg-[#54738C] text-white' : 'bg-white text-gray-400'
+                }`}
             >
               <Pin size={14} fill={isPinned ? "currentColor" : "none"} strokeWidth={2} />
             </button>
@@ -517,7 +724,7 @@ export default function VirtualFitting() {
         ) : (
           isExcluded ? (
             <div className="absolute inset-0 flex items-center justify-center">
-               <X size={48} className="text-gray-300" strokeWidth={1.5} />
+              <X size={48} className="text-gray-300" strokeWidth={1.5} />
             </div>
           ) : (
             <span className="text-xs text-gray-300 font-medium">{label}</span>
@@ -551,6 +758,9 @@ export default function VirtualFitting() {
           {/* Avatar Center */}
           <div className="flex-1 flex justify-center mx-6 h-[380px] relative">
             <div className="h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm">
+              {/* Loading Overlay - Avatar Area Only */}
+              {isProcessing && jobStatus && <AvatarLoadingOverlay status={jobStatus} />}
+
               {fittingResultUrl ? (
                 <img
                   src={fittingResultUrl}
@@ -609,7 +819,7 @@ export default function VirtualFitting() {
                         <Pin size={14} fill="currentColor" />
                       </div>
                     )}
-                    
+
                     <div className="w-12 h-12 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 mr-3">
                       <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
                     </div>
@@ -618,7 +828,7 @@ export default function VirtualFitting() {
                       <p className="text-xs font-medium text-gray-900 break-words line-clamp-2 pr-5">{item.name || '상품명 없음'}</p>
                     </div>
                     <div className="flex items-center gap-3 ml-2">
-                       <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
+                      <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
                       <button
                         onClick={() => navigate(`/product/${item.id}`)}
                         className="text-gray-400 hover:text-gray-600"
@@ -637,34 +847,86 @@ export default function VirtualFitting() {
         <div className="flex gap-3 mb-3">
           <button
             onClick={handleRandom}
-            disabled={!canRandom}
-            className={`flex-1 py-3.5 rounded-xl border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
+            disabled={isProcessing || !canRandom}
+            className={`flex-1 py-3.5 rounded-xl border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${!isProcessing && canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
           >
             <Sparkles size={18} />
             랜덤조합
           </button>
           <button
-            onClick={handleReset}
+            onClick={async () => {
+              try {
+                const history = await getFittingHistoryApi();
+                setHistoryItems(history);
+                setShowHistoryModal(true);
+              } catch (e) {
+                console.error("Failed to load history", e);
+                setToastMessage("이력을 불러오는데 실패했습니다.");
+              }
+            }}
             className="flex-1 py-3.5 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors"
           >
+            <History size={18} />
+            이력보기
+          </button>
+          <button
+            onClick={handleReset}
+            className="py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center hover:bg-gray-50 transition-colors"
+          >
             <RotateCcw size={18} />
-            초기화
           </button>
         </div>
 
         <button
           onClick={handleSimulate}
-          disabled={isSimulating}
+          disabled={isProcessing}
           className="w-full bg-[#54738C] text-white py-4 rounded-xl text-lg font-bold shadow-lg hover:bg-[#435c70] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          {isSimulating ? "AI가 피팅 중입니다..." : "가상 피팅 시작하기"}
+          {isProcessing ? "AI가 피팅 중입니다..." : "가상 피팅 시작하기"}
         </button>
 
       </div>
       <BottomNav currentPage="virtualFitting" />
 
-      {/* Loading Overlay */}
-      {isSimulating && <LoadingOverlay />}
+      {/* History Modal */}
+      <HistoryModal
+        isOpen={showHistoryModal}
+        onClose={() => setShowHistoryModal(false)}
+        historyItems={historyItems}
+        onSelectItem={async (job) => {
+          // Set the result image
+          if (job.resultImageUrl) {
+            setFittingResultUrl(job.resultImageUrl);
+          }
+          // Populate selected clothes from history using getClothesDetailApi (same as URL params flow)
+          if (job.clothes && job.clothes.length > 0) {
+            const newSelected: Record<FittingPart, FittingProduct | null> = {
+              outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null
+            };
+            await Promise.all(job.clothes.map(async (c) => {
+              try {
+                const detail = await getClothesDetailApi(c.clothesId);
+                if (detail) {
+                  // Use majorCategory from detail response to determine part
+                  const part = mapCategoryToPart(detail.majorCategory);
+                  if (part) {
+                    newSelected[part] = {
+                      id: c.clothesId,
+                      name: detail.productName,
+                      imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                      price: detail.price ?? 0,
+                      categoryName: getCategoryName(part)
+                    };
+                  }
+                }
+              } catch (e) {
+                console.error(`Failed to load detail for clothesId: ${c.clothesId}`, e);
+              }
+            }));
+            setSelectedClothes(newSelected);
+          }
+        }}
+      />
 
       {/* Toast Notification */}
       {
