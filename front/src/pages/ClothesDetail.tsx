@@ -457,6 +457,45 @@ export default function ClothesDetail() {
     return () => clearInterval(interval);
   }, [product?.auctionEndAt, isAuction]);
 
+  // Polling for auction current price
+  useEffect(() => {
+    if (!isAuction || !product) return;
+
+    const intervalId = setInterval(async () => {
+      try {
+        const newData = await getClothesDetailApi(clothesId);
+
+        setProduct((prev) => {
+          if (!prev) return null;
+
+          // Check for changes in price-related fields
+          const isPriceChanged = prev.currentBid !== newData.currentBid;
+          const isBidCountChanged = prev.bidCount !== newData.bidCount;
+          const isStatusChanged = prev.isBidding !== newData.isBidding;
+          // Note: isHighestBidder might change if user was outbid
+          const isHighestBidderChanged = prev.isHighestBidder !== newData.isHighestBidder;
+
+          if (isPriceChanged || isBidCountChanged || isStatusChanged || isHighestBidderChanged) {
+            return {
+              ...prev,
+              currentBid: newData.currentBid,
+              bidCount: newData.bidCount,
+              isBidding: newData.isBidding,
+              is_bidding: newData.is_bidding,
+              isHighestBidder: newData.isHighestBidder,
+              // Only update price-related fields to minimize re-renders and keep UX smooth
+            };
+          }
+          return prev;
+        });
+      } catch (error) {
+        console.error("Price polling failed", error);
+      }
+    }, 4000); // Poll every 4 seconds
+
+    return () => clearInterval(intervalId);
+  }, [isAuction, clothesId]);
+
   // Helper to check if auction is closing within 1 hour
   const isClosingSoon = (endTime?: string) => {
     if (!endTime) return false;
