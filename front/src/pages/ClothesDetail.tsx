@@ -98,6 +98,10 @@ export default function ClothesDetail() {
 
   const [isOfferSubmitting, setIsOfferSubmitting] = useState(false);
 
+  // Direct Trade Confirmation States
+  const [showTradeConfirmModal, setShowTradeConfirmModal] = useState(false);
+  const [showTradeInfoModal, setShowTradeInfoModal] = useState(false);
+
   // Simple Toast State
   const [toastMessage, setToastMessage] = useState("");
   const [timeRemaining, setTimeRemaining] = useState<string>("");
@@ -284,16 +288,52 @@ export default function ClothesDetail() {
     setShowTradeTypeModal(true);
   };
 
+  // Store created chat room ID
+  const [createdRoomId, setCreatedRoomId] = useState<number | null>(null);
+
   const handleDirectTrade = async () => {
     if (!selectedOfferId) return;
+    
+    // Find the buyer (offerer) from the selected request
+    const request = receivedRequests.find(r => r.requestId === selectedOfferId);
+    if (!request?.offererId) {
+      setToastMessage("구매자 정보를 찾을 수 없습니다.");
+      return;
+    }
+
     try {
+      // 1. Accept the purchase request
       await acceptPurchaseRequestAsFixedApi(selectedOfferId);
-      setToastMessage("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
-      navigate("/chat"); // TODO: Chat room creation might be handled by backend
+      
+      // 2. Create chat room with the buyer immediately
+      const chatRes = await createChatRoomApi({ otherUserId: request.offererId });
+      setCreatedRoomId(chatRes.roomId);
+      
+      setShowTradeTypeModal(false);
+      setShowTradeConfirmModal(true);
     } catch (error) {
-      console.error("Failed to accept as fixed", error);
+      console.error("Failed to accept trade", error);
       setToastMessage("거래 성사 실패");
     }
+  };
+
+  const handleGoToChat = () => {
+    setShowTradeConfirmModal(false);
+    if (createdRoomId) {
+      navigate(`/chat/${createdRoomId}`);
+    } else {
+      navigate("/chat");
+    }
+  };
+
+  const handleSkipChat = () => {
+    setShowTradeConfirmModal(false);
+    setShowTradeInfoModal(true);
+  };
+
+  const handleCloseTradeInfo = () => {
+    setShowTradeInfoModal(false);
+    loadProduct(); // Refresh product data
   };
 
   const handleSelectAuction = () => {
@@ -799,6 +839,64 @@ export default function ClothesDetail() {
         minimumBid={product.minimumBid || 0}
         bidCount={product.bidCount || 0}
       />
+
+      {/* 즉시거래 확인 모달 - 채팅방 이동 여부 */}
+      {showTradeConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">거래가 진행됩니다</h3>
+              <p className="text-sm text-gray-600 mb-6">
+                채팅방으로 이동하시겠습니까?
+              </p>
+              <div className="flex gap-3 w-full">
+                <button
+                  onClick={handleSkipChat}
+                  className="flex-1 py-3 border border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  아니오
+                </button>
+                <button
+                  onClick={handleGoToChat}
+                  className="flex-1 py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#435c70]"
+                >
+                  예
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 거래 안내 모달 */}
+      {showTradeInfoModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">안내</h3>
+              <p className="text-sm text-gray-600 mb-6">
+                거래 내역은 판매내역에서<br />확인하실 수 있습니다.
+              </p>
+              <button
+                onClick={handleCloseTradeInfo}
+                className="w-full py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#435c70]"
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast Notification */}
       {
