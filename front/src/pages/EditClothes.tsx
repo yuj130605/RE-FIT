@@ -255,7 +255,7 @@ export default function EditClothes() {
           <label className="block cursor-pointer">
             <input
               type="file"
-              accept="image/*"
+              accept=".png, .jpg, .jpeg, .heic"
               className="hidden"
               onChange={handleImageChange}
             />
@@ -366,7 +366,13 @@ export default function EditClothes() {
               value={purchasePrice}
               onChange={(e) => {
                 const num = e.target.value.replace(/[^0-9]/g, '');
-                setPurchasePrice(num === '' ? '' : parseInt(num).toLocaleString());
+                if (num === '') {
+                  setPurchasePrice('');
+                } else {
+                  let parsedValue = parseInt(num);
+                  if (parsedValue > 2100000000) parsedValue = 2100000000;
+                  setPurchasePrice(parsedValue.toLocaleString());
+                }
               }}
               placeholder="89,000"
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
@@ -433,7 +439,16 @@ export default function EditClothes() {
             <span className="text-sm text-gray-400">선택</span>
           </div>
           <div className="relative">
-            <input type="text" value={salePrice} onChange={(e) => { const num = e.target.value.replace(/[^0-9]/g, ''); setSalePrice(num === '' ? '' : parseInt(num).toLocaleString()); }} placeholder="65,000" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
+            <input type="text" value={salePrice} onChange={(e) => {
+              const num = e.target.value.replace(/[^0-9]/g, '');
+              if (num === '') {
+                setSalePrice('');
+              } else {
+                let parsedValue = parseInt(num);
+                if (parsedValue > 2100000000) parsedValue = 2100000000;
+                setSalePrice(parsedValue.toLocaleString());
+              }
+            }} placeholder="65,000" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
             <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
           </div>
         </div>
@@ -444,7 +459,7 @@ export default function EditClothes() {
             <label className="text-base font-medium text-gray-900">판매 설명</label>
             <span className="text-sm text-gray-400">선택</span>
           </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={300} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
         </div>
 
         {/* Delete Button removed per request */}

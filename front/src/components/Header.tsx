@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { ChevronLeft, Heart, Menu, Settings, LogOut, LogIn } from "lucide-react";
+import { ChevronLeft, Heart, Menu, Settings, LogOut, LogIn, TrendingUp, Inbox, ShoppingCart } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/features/auth/authSlice";
@@ -102,6 +102,39 @@ export default function Header({
 
     return (
       <>
+        <button
+          onClick={() => {
+            navigate("/purchase-requests");
+            setIsMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <Inbox className="w-4 h-4" />
+          구매요청 목록
+        </button>
+
+        <button
+          onClick={() => {
+            navigate("/purchase-bids");
+            setIsMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <ShoppingCart className="w-4 h-4" />
+          구매 내역
+        </button>
+
+        <button
+          onClick={() => {
+            navigate("/sales-history");
+            setIsMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <TrendingUp className="w-4 h-4" />
+          판매 내역
+        </button>
+
         <button
           onClick={() => {
             navigate("/settings");

@@ -38,6 +38,7 @@ import {
 
 import type { ClothesDetailResponse } from "@/types/clothes";
 import type { PurchaseRequestDto } from "@/types/purchase";
+import OfferModal from "@/components/OfferModal";
 import OffersListModal from "@/components/OffersListModal";
 import TradeTypeModal from "@/components/TradeTypeModal";
 import BidModal from "@/components/BidModal";
@@ -71,7 +72,7 @@ export default function ClothesDetail() {
 
   // Offer States
   const [showOfferModal, setShowOfferModal] = useState(false);
-  const [offerPrice, setOfferPrice] = useState("");
+
   const [showOffersListModal, setShowOffersListModal] = useState(false);
   const [receivedRequests, setReceivedRequests] = useState<PurchaseRequestDto[]>([]);
   // const [isLoadingRequests, setIsLoadingRequests] = useState(false);
@@ -211,15 +212,7 @@ export default function ClothesDetail() {
     }
   };
 
-  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^0-9]/g, '');
-    if (value === '') {
-      setOfferPrice('');
-      return;
-    }
-    const numValue = parseInt(value);
-    setOfferPrice(numValue.toLocaleString());
-  };
+
 
   const handleWishlistToggle = async () => {
     if (!userId) {
@@ -259,13 +252,7 @@ export default function ClothesDetail() {
     }
   };
 
-  const handleSubmitOffer = async () => {
-    const priceValue = parseInt(offerPrice.replace(/,/g, ''));
-    if (isNaN(priceValue) || priceValue <= 0) {
-      setToastMessage("올바른 가격을 입력해주세요");
-      return;
-    }
-
+  const handleSubmitOffer = async (priceValue: number) => {
     if (isOfferSubmitting) return;
     setIsOfferSubmitting(true);
 
@@ -273,14 +260,14 @@ export default function ClothesDetail() {
       await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
       setToastMessage(`${priceValue.toLocaleString()}원에 구매 제안을 보냈습니다`);
       setShowOfferModal(false);
-      setOfferPrice("");
+      // setOfferPrice(""); // No longer used state
     } catch (error: any) {
       console.error("Failed to submit offer", error);
       const errorMessage = error.response?.data?.message;
       if (error.response?.status === 409 || (error.response?.status === 400 && errorMessage === "이미 구매 요청을 보냈습니다.")) {
         setToastMessage("이미 구매 제안을 보낸 상품입니다.");
         setShowOfferModal(false);
-        setOfferPrice("");
+        // setOfferPrice(""); // No longer used state
       } else {
         setToastMessage("구매 제안 실패: " + (errorMessage || "알 수 없는 오류"));
       }
@@ -720,7 +707,7 @@ export default function ClothesDetail() {
       </div>
 
       {/* Bottom Actions */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4 max-w-md mx-auto z-50">
         <div className="flex items-center gap-3">
           {!isOwner ? (
             <>
@@ -753,54 +740,11 @@ export default function ClothesDetail() {
       </div>
 
       {/* Purchase Request Modal */}
-      {showOfferModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => { setShowOfferModal(false); setOfferPrice(""); }} />
-          <div className="bg-white w-full max-w-md rounded-t-3xl p-6 animate-slide-up relative z-10" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900">구매 요청 보내기</h2>
-              <button
-                onClick={() => {
-                  setShowOfferModal(false);
-                  setOfferPrice("");
-                }}
-                className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X className="w-6 h-6 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  제안 가격
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={offerPrice}
-                    onChange={handlePriceChange}
-                    placeholder="희망 가격을 입력하세요"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
-                  />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">
-                    원
-                  </span>
-                </div>
-              </div>
-
-              <button
-                onClick={handleSubmitOffer}
-                disabled={isOfferSubmitting}
-                className={`w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold transition-colors ${isOfferSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#435c70]'
-                  }`}
-              >
-                {isOfferSubmitting ? "전송 중..." : "제안 보내기"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <OfferModal
+        isOpen={showOfferModal}
+        onClose={() => setShowOfferModal(false)}
+        onSubmit={handleSubmitOffer}
+      />
 
       {/* 구매 요청 내역 모달 (분리 컴포넌트) */}
       <OffersListModal

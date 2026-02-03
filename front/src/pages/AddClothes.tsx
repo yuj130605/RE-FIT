@@ -88,7 +88,11 @@ export default function AddClothes() {
       setPurchasePrice('');
       return;
     }
-    setPurchasePrice(parseInt(numValue).toLocaleString());
+    let parsedValue = parseInt(numValue);
+    if (parsedValue > 2100000000) {
+      parsedValue = 2100000000;
+    }
+    setPurchasePrice(parsedValue.toLocaleString());
   };
 
   const handleMajorCategorySelect = (category: string) => {
@@ -110,7 +114,11 @@ export default function AddClothes() {
       setSalePrice('');
       return;
     }
-    setSalePrice(parseInt(numValue).toLocaleString());
+    let parsedValue = parseInt(numValue);
+    if (parsedValue > 2100000000) {
+      parsedValue = 2100000000;
+    }
+    setSalePrice(parsedValue.toLocaleString());
   };
 
   const handleComplete = async () => {
@@ -437,7 +445,7 @@ export default function AddClothes() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              maxLength={300}
+              maxLength={1000}
               placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요."
               rows={4}
               className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none"
