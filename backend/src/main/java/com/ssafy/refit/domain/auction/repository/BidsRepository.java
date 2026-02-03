@@ -6,9 +6,11 @@ import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -68,15 +70,22 @@ public interface BidsRepository extends JpaRepository<Bid, Long> {
         """)
     List<Bid> findHighestBidsBySalesInfoIds(@Param("salesInfoIds") List<Integer> salesInfoIds);
 
-        /**
-         * 입찰 인원 수 조회 (중복 제거)
-         *
-         * @param salesInfoId 판매 정보 ID
-         * @return 입찰 인원 수
-         */
-        @Query("SELECT COUNT(DISTINCT b.bidder.userId) FROM Bid b WHERE b.salesInfo.salesInfoId = :salesInfoId")
-        Integer countDistinctBidders(@Param("salesInfoId") Integer salesInfoId);
+    /**
+     * 입찰 인원 수 조회 (중복 제거)
+     *
+     * @param salesInfoId 판매 정보 ID
+     * @return 입찰 인원 수
+     */
+    @Query("SELECT COUNT(DISTINCT b.bidder.userId) FROM Bid b WHERE b.salesInfo.salesInfoId = :salesInfoId")
+    Integer countDistinctBidders(@Param("salesInfoId") Integer salesInfoId);
 
-        // 판매 정보 ID로 모든 입찰 삭제
-        void deleteAllBySalesInfo_SalesInfoId(Integer salesInfoId);
+    /**
+     * 특정 판매 정보의 모든 입찰 내역을 삭제합니다.
+     * 경매 종료 시 사용됩니다.
+     *
+     * @param salesInfo 판매 정보
+     */
+    @Modifying
+    @Transactional
+    void deleteAllBySalesInfo(SalesInfo salesInfo);
 }

@@ -573,13 +573,7 @@ public class ClothesService {
                 // 3. 스타일 태그 삭제
                 clothesStyleRepository.deleteAllByClothes_ClothesId(clothesId);
 
-                // 4. 판매 정보 및 입찰 내역 삭제
-                salesInfoRepository.findByClothes_ClothesId(clothesId).ifPresent(salesInfo -> {
-                        bidsRepository.deleteAllBySalesInfo_SalesInfoId(salesInfo.getSalesInfoId());
-                        salesInfoRepository.delete(salesInfo);
-                });
-
-                // 5. 옷 삭제
+                // 4. 옷 삭제
                 clothesRepository.deleteById(clothesId);
         }
 
