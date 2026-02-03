@@ -50,7 +50,7 @@ INSERT INTO categories (category_id, category, parent_id) VALUES
 
 -- 상의 (Parent: 3)
 (39, '기타 상의', 3),
-(40, '기타상의', 3),
+-- (40, '기타상의', 3), -- 중복 제거
 (41, '긴소매 티셔츠', 3),
 (42, '나시/민소매 티셔츠', 3),
 (43, '니트/스웨터', 3),
