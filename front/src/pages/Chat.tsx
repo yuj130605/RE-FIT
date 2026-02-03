@@ -65,7 +65,7 @@ export default function Chat() {
                 // new room summary pushed; create minimal entry
                 updated.unshift({
                   roomId: body.roomId,
-                  otherUser: { userId: 0, nickname: "알 수 없음" },
+                  otherUser: body.otherUser,
                   lastMessage: { messageId: 0, message: body.lastMessage, sentAt: body.sentAt },
                   unreadCount: body.unreadCount,
                 });
@@ -85,7 +85,7 @@ export default function Chat() {
     return () => {
       try {
         stompRef.current?.deactivate();
-      } catch (e) {}
+      } catch (e) { }
     };
   }, []);
 
