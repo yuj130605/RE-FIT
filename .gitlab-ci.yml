@@ -93,7 +93,7 @@ variables:
 # Stage 0: Build Verification (컴파일 및 빌드 가능 여부 확인)
 # ============================================================
 
-# 1. Backend Build Check
+# 1. Backend Build Check.
 backend-build:
   stage: build-check
   extends: .default-gradle
