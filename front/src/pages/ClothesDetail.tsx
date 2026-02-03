@@ -299,7 +299,7 @@ export default function ClothesDetail() {
       alert("즉시거래가 성사되었습니다! 채팅방으로 이동합니다.");
       navigate("/chat"); // TODO: Chat room creation might be handled by backend
     } catch (error) {
-      console.error("Failed to accept as fixed", error);
+      console.error("Failed to accept as fixed.", error);
       alert("거래 성사 실패");
     }
   };
