@@ -21,12 +21,12 @@ public class UpdateProfileRequest {
 
     private Gender gender;
 
-    @DecimalMin(value = "0.0", message = "키는 0 이상이어야 합니다.")
-    @DecimalMax(value = "300.0", message = "키는 300 이하여야 합니다.")
+    @DecimalMin(value = "100.0", message = "키는 100cm 이상이어야 합니다.")
+    @DecimalMax(value = "300.0", message = "키는 300cm 이하여야 합니다.")
     private Float height;
 
-    @DecimalMin(value = "0.0", message = "몸무게는 0 이상이어야 합니다.")
-    @DecimalMax(value = "500.0", message = "몸무게는 500 이하여야 합니다.")
+    @DecimalMin(value = "30.0", message = "몸무게는 30kg 이상이어야 합니다.")
+    @DecimalMax(value = "300.0", message = "몸무게는 300kg 이하여야 합니다.")
     private Float weight;
 
     private Short bodyTypeId;
