@@ -123,11 +123,11 @@ export default function BodyInfo() {
       return false;
     }
 
-    if (heightNum <= 0 || heightNum >= 300) {
+    if (heightNum < 100 || heightNum >= 300) {
       return false;
     }
 
-    if (weightNum <= 0 || weightNum >= 300) {
+    if (weightNum < 30 || weightNum >= 300) {
       return false;
     }
 
@@ -254,10 +254,10 @@ export default function BodyInfo() {
                   // 검증
                   if (value) {
                     const numValue = parseFloat(value);
-                    if (isNaN(numValue) || numValue <= 0) {
-                      setHeightError("올바른 키를 입력해주세요");
-                    } else if (numValue >= 300) {
-                      setHeightError("300cm 미만의 키를 입력해주세요");
+                    if (isNaN(numValue)) {
+                      setHeightError("숫자만 입력해주세요");
+                    } else if (numValue < 100 || numValue > 300) {
+                      setHeightError("100~300cm 사이의 값을 입력해주세요");
                     } else {
                       setHeightError("");
                     }
@@ -307,10 +307,10 @@ export default function BodyInfo() {
                   // 검증
                   if (value) {
                     const numValue = parseFloat(value);
-                    if (isNaN(numValue) || numValue <= 0) {
-                      setWeightError("올바른 몸무게를 입력해주세요");
-                    } else if (numValue >= 300) {
-                      setWeightError("300kg 미만의 몸무게를 입력해주세요");
+                    if (isNaN(numValue)) {
+                      setWeightError("숫자만 입력해주세요");
+                    } else if (numValue < 30 || numValue > 300) {
+                      setWeightError("30~300kg 사이의 값을 입력해주세요");
                     } else {
                       setWeightError("");
                     }

@@ -29,8 +29,6 @@ export default function OAuthCallback() {
       const userIdParam = params.get("userId");
       const needsOnboardingParam = params.get("needsOnboarding");
 
-      console.log("OAuth Param Check:", { accessToken, userIdParam, needsOnboardingParam });
-
       if (accessToken && userIdParam) {
         try {
           const userId = Number(userIdParam);
@@ -38,12 +36,8 @@ export default function OAuthCallback() {
 
           // 1. 토큰 저장
           localStorage.setItem("accessToken", accessToken);
-          console.log("Token saved to localStorage");
 
-          // Debugging UI
-          setToastMessage(`토큰 수신 성공! 3초 뒤 이동합니다. (User: ${userId})`);
-
-          // 2. 유저 프로필 조회 (닉네임 가져오기,)
+          // 2. 유저 프로필 조회 (닉네임 가져오기)
           const profileRes = await getUserProfileApi(userId);
 
           // 3. Redux 상태 업데이트
@@ -56,29 +50,22 @@ export default function OAuthCallback() {
             })
           );
 
-          // 4. 페이지 이동 (지연)
-          setTimeout(() => {
-            if (needsOnboarding) {
-              navigate("/onboarding/body-info");
-            } else {
-              navigate("/home");
-            }
-          }, 3000);
+          // 4. 페이지 이동
+          if (needsOnboarding) {
+            navigate("/onboarding/body-info");
+          } else {
+            // 토큰 반영을 위해 홈 화면은 새로고침 이동
+            window.location.href = "/home";
+          }
 
         } catch (error) {
-          console.error("=== ERROR: 로그인 처리 실패 ===");
-          console.error("Error details:", error);
-          setToastMessage("❌ 에러: 로그인 정보 확인 중 오류가 발생했습니다.");
-          await new Promise(resolve => setTimeout(resolve, 3000)); // 3초 대기
-          navigate("/login");
+          console.error("Login failed:", error);
+          setToastMessage("로그인 처리 중 오류가 발생했습니다.");
+          setTimeout(() => navigate("/login"), 1000);
         }
       } else {
-        console.error("=== ERROR: 토큰 없음 ===");
-        console.error("Hash:", location.hash);
-        console.error("Parsed params:", { accessToken, userIdParam, needsOnboardingParam });
-        setToastMessage("❌ 에러: 토큰이 없습니다. URL을 확인해주세요.");
-        await new Promise(resolve => setTimeout(resolve, 3000)); // 3초 대기
-        navigate("/login");
+        setToastMessage("잘못된 접근입니다.");
+        setTimeout(() => navigate("/login"), 1000);
       }
     };
 
