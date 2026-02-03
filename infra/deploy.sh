@@ -118,8 +118,8 @@ echo "target environment: $TARGET_COLOR (Port: $TARGET_PORT)"
 echo "building and starting containers..."
 # 빌드 시 환경변수 주입을 위해 --build-arg 대신 env_file이 동작하도록 함
 # -p 옵션으로 프로젝트 이름을 명시하여 Blue/Green 간의 간섭 방지
-docker compose -p "infra-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE build && \
-docker compose -p "infra-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE up -d
+docker compose -p "refit-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE build && \
+docker compose -p "refit-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE up -d
 
 if [ $? -ne 0 ]; then
     echo "deployment failed: error during container startup"
@@ -170,7 +170,7 @@ echo "traffic switching complete ($TARGET_COLOR)"
 
 # 5. 기존 버전 종료 (Graceful Shutdown)
 echo "stopping old environment ($STOP_COLOR)..."
-docker compose -p "infra-$STOP_COLOR" --env-file "$LOCAL_ENV_PATH" -f $STOP_COMPOSE down
+docker compose -p "refit-$STOP_COLOR" --env-file "$LOCAL_ENV_PATH" -f $STOP_COMPOSE down
 
 # 6. 불필요한 이미지 정리
 docker image prune -f
