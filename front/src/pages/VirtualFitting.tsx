@@ -187,17 +187,55 @@ export default function VirtualFitting() {
 
       await Promise.all(parts.map(async ({ key, majorId }) => {
         try {
-          // Fetch 50 items to pick from
-          const res = await searchPublicClothesApi({ majorCategory: majorId, page: 1, limit: 50 });
-          if (res.items && res.items.length > 0) {
-            const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
-            newSelected[key] = {
-              id: randomItem.clothesId,
-              name: randomItem.productName || '상품명 없음',
-              imageUrl: randomItem.imageUrl,
-              price: randomItem.price,
-              categoryName: getLabel(key)
-            };
+          // 1) Get total pages with minimal payload
+          const metaRes = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 1 });
+          const totalPages = metaRes.totalPages ?? 0;
+          if (totalPages <= 0) return;
+
+          // 2) Try a few random pages to avoid empty results
+          let picked = false;
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            const randomPage = Math.floor(Math.random() * totalPages);
+            const res = await searchPublicClothesApi({ majorCategory: majorId, page: randomPage, limit: 50 });
+            if (res.items && res.items.length > 0) {
+              const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
+              newSelected[key] = {
+                id: randomItem.clothesId,
+                name: randomItem.productName || '상품명 없음',
+                imageUrl: randomItem.imageUrl,
+                price: randomItem.price,
+                categoryName: getLabel(key)
+              };
+              picked = true;
+              break;
+            }
+          }
+
+          if (!picked) {
+            // fallback to first page if random pages were empty
+            const res = await searchPublicClothesApi({ majorCategory: majorId, page: 0, limit: 50 });
+            if (res.items && res.items.length > 0) {
+              const randomItem = res.items[Math.floor(Math.random() * res.items.length)];
+              try {
+                const detail = await getClothesDetailApi(randomItem.clothesId);
+                newSelected[key] = {
+                  id: randomItem.clothesId,
+                  name: detail.productName || randomItem.productName || '상품명 없음',
+                  imageUrl: detail.thumbnail || randomItem.imageUrl,
+                  price: detail.price ?? randomItem.price,
+                  categoryName: getLabel(key)
+                };
+              } catch (e) {
+                console.error(`Detail fetch failed for ${randomItem.clothesId}`, e);
+                newSelected[key] = {
+                  id: randomItem.clothesId,
+                  name: randomItem.productName || '상품명 없음',
+                  imageUrl: randomItem.imageUrl,
+                  price: randomItem.price,
+                  categoryName: getLabel(key)
+                };
+              }
+            }
           }
         } catch (e) {
           console.error(`Random fetch failed for ${key}`, e);
