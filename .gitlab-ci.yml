@@ -1,26 +1,5 @@
-# ============================================================
-# CI/CD 3단계 게이트 파이프라인
-# ============================================================
-# 1. DB Migration Gate (Flyway 검증)
-# 2. Infrastructure Smoke Test (DB + Redis 연결 확인)
-# 3. Application Integration Test (JPA/Service/API)
-# ============================================================
-#
-# ⚠️ 중요: S3 연결은 기본 파이프라인에서 확인하지 않습니다!
-#
-# 이유:
-# - S3는 DB 마이그레이션/스키마 검증과 무관
-# - CI 환경에서 AWS 자격증명 관리의 복잡성
-# - 실제 S3 업로드는 프로덕션 배포 후 수동 검증
-#
-# S3 연동 테스트:
-# - 별도 Manual Job으로 분리 (s3-integration-test)
-# - GitLab UI에서 수동 트리거 필요
-# - AWS 자격증명은 GitLab CI/CD Variables에 설정
-# ============================================================
-
 stages:
-  #- build-check   # 빌드 검증 (Backend, Frontend, AI)
+  - build-check   # 빌드 검증 (Backend, Frontend, AI)
   #- migration     # DB 마이그레이션 게이트
   #- smoke         # 인프라 스모크 테스트
   #- integration   # 애플리케이션 통합 테스트
@@ -36,8 +15,7 @@ variables:
 
 .default-gradle:
   image: gradle:8.10-jdk21
-  tags:
-    - ci
+  tags: [docker]
   variables:
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   cache:
@@ -115,48 +93,59 @@ variables:
 # Stage 0: Build Verification (컴파일 및 빌드 가능 여부 확인)
 # ============================================================
 
-# 1. Backend Build Check
-#backend-build:
-#  stage: build-check
-#  extends: .default-gradle
-#  script:
-#    - echo "🏗️ Backend Build Check..."
-#    - cd backend
-#    - ./gradlew clean assemble -x test --no-daemon
-#  rules:
-#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-#      changes:
-#        - backend/**/*
-#
-## 2. Frontend Build Check
-#frontend-build:
-#  stage: build-check
-#  image: node:20-alpine
-#  script:
-#    - echo "🏗️ Frontend Build Check..."
-#    - cd front
-#    - npm ci
-#    # 메모리 부족 방지
-#    - export NODE_OPTIONS="--max-old-space-size=4096"
-#    - npm run build
-#  rules:
-#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-#      changes:
-#        - front/**/*
-#
-## 3. AI Build Check (Dependency & Syntax)
-#ai-build:
-#  stage: build-check
-#  image: python:3.11-slim
-#  script:
-#    - echo "🏗️ AI Build Check..."
-#    - cd ai
-#    - pip install --no-cache-dir -r requirements.txt
-#    - python -m compileall .
-#  rules:
-#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-#      changes:
-#        - ai/**/*
+# 1. Backend Build Check.
+backend-build:
+  stage: build-check
+  extends: .default-gradle
+  tags: [docker]
+  script:
+    - cd backend
+    - ./gradlew clean assemble -x test --no-daemon
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [backend/**/*]
+
+frontend-build:
+  stage: build-check
+  image: node:20-alpine
+  tags: [docker]
+  script:
+    - cd front
+    - npm ci
+    - export NODE_OPTIONS="--max-old-space-size=4096"
+    - npm run build
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [front/**/*]
+
+ai-build:
+  stage: build-check
+  image: python:3.11-slim
+  tags: [docker]
+  script:
+    - cd ai
+    - pip install --no-cache-dir -r requirements.txt
+    - python -m compileall .
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: [ai/**/*]
+
+deploy:
+  stage: deploy
+  tags: [shell]
+  script:
+    - cd infra
+    - chmod +x deploy.sh
+    - ./deploy.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
+      changes:
+        - backend/**/*
+        - front/**/*
+        - ai/**/*
+        - infra/**/*
+
+
 
 # ============================================================
 # DB Migration Gate (주석 처리 - 마이그레이션 테스트 비활성화)
@@ -335,22 +324,4 @@ variables:
 
 # ============================================================
 # Production Deployment
-# ============================================================
-deploy:
-  stage: deploy
-  tags:
-    - ci
-  script:
-    - echo "Deploying to Production Server (Blue/Green)..."
-    - cd infra
-    # 무중단 배포 스크립트 실행
-    - chmod +x deploy.sh
-    - ./deploy.sh
-  rules:
-    # Master/Main 브랜치에 푸시되었을 때, 실제 코드나 인프라 변경이 있을 때만 배포 실행
-    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "main"'
-      changes:
-        - backend/**/*
-        - front/**/*
-        - ai/**/*
-        - infra/**/*
+
