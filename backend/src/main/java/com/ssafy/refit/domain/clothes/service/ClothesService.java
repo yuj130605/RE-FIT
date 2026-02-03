@@ -327,23 +327,23 @@ public class ClothesService {
          */
         private ClothesFindAllResponse.ClothesItemResponse toClothesItem(Clothes clothes) {
                 SalesInfo salesInfo = clothes.getSalesInfos().stream()
-                        .reduce((first, second) -> second)
-                        .orElse(null);
+                                .reduce((first, second) -> second)
+                                .orElse(null);
 
                 Integer currentBid = (salesInfo != null) ? salesInfo.getCurrentBid() : null;
                 Integer bidCount = (salesInfo != null) ? salesInfo.getBidCount() : null;
-                
+
                 if (salesInfo != null && Boolean.TRUE.equals(salesInfo.getIsBidding())) {
-                     AuctionCacheDto cached = auctionCacheService.getCachedAuctionInfo(clothes.getClothesId());
-                     if (cached != null) {
-                         currentBid = cached.getCurrentBid();
-                         bidCount = cached.getBidCount();
-                     }
+                        AuctionCacheDto cached = auctionCacheService.getCachedAuctionInfo(clothes.getClothesId());
+                        if (cached != null) {
+                                currentBid = cached.getCurrentBid();
+                                bidCount = cached.getBidCount();
+                        }
                 }
 
                 LocalDateTime auctionEndAt = (salesInfo != null) ? salesInfo.getAuctionEndAt() : null;
                 if (auctionEndAt != null) {
-                    auctionEndAt = auctionEndAt.minusHours(9);
+                        auctionEndAt = auctionEndAt.minusHours(9);
                 }
 
                 return ClothesFindAllResponse.ClothesItemResponse.builder()
@@ -409,6 +409,9 @@ public class ClothesService {
         public ClothesAndSalesInfoDetailResponse findClothesDetail(Integer clothesId, Integer userId) {
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
+
+                // 현재 거래 중인지 확인 (For UI Badge & Button Disable)
+                boolean isTrading = validateNoActiveTrade(clothesId);
 
                 Category category = clothes.getCategory();
                 String majorCategory = null;
@@ -509,6 +512,8 @@ public class ClothesService {
                                 .isHighestBidder(isHighestBidder)
                                 .isOwner(isOwner)
                                 .ownerId(clothes.getOwner() != null ? clothes.getOwner().getUserId() : null)
+                                .isTrading(isTrading)
+                                .isDeletable(Boolean.TRUE.equals(isOwner) && !validateNoActiveTrade(clothesId))
                                 .build();
         }
 
@@ -555,10 +560,26 @@ public class ClothesService {
                         throw new ForbiddenException("해당 옷을 삭제할 권한이 없습니다.");
                 }
 
-                if(validateNoActiveTrade(clothesId)) {
-                        throw new IllegalArgumentException("거래 중인 옷은 삭제할 수 없습니다.");
+                if (validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 또는 경매 진행 중인 상품은 삭제할 수 없습니다.");
                 }
 
+                // 1. 거래 내역 삭제 (FK 제약조건 해결)
+                tradeRepository.deleteAllByClothesId(clothesId);
+
+                // 2. 추가 이미지 삭제
+                addedClothesImageRepository.deleteAllByClothes_ClothesId(clothesId);
+
+                // 3. 스타일 태그 삭제
+                clothesStyleRepository.deleteAllByClothes_ClothesId(clothesId);
+
+                // 4. 판매 정보 및 입찰 내역 삭제
+                salesInfoRepository.findByClothes_ClothesId(clothesId).ifPresent(salesInfo -> {
+                        bidsRepository.deleteAllBySalesInfo_SalesInfoId(salesInfo.getSalesInfoId());
+                        salesInfoRepository.delete(salesInfo);
+                });
+
+                // 5. 옷 삭제
                 clothesRepository.deleteById(clothesId);
         }
 
@@ -590,8 +611,8 @@ public class ClothesService {
                         throw new ForbiddenException("권한이 없습니다.");
                 }
 
-                if(validateNoActiveTrade(clothesId)) {
-                        throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 수정할 수 없습니다.");
+                if (validateNoActiveTrade(clothesId)) {
+                        throw new IllegalArgumentException("거래 또는 경매 진행 중인 상품은 판매 정보를 수정할 수 없습니다.");
                 }
 
                 // Upsert 로직: 있으면 수정, 없으면 생성
@@ -624,7 +645,14 @@ public class ClothesService {
         }
 
         private boolean validateNoActiveTrade(Integer clothesId) {
-                return tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING);
+                // 거래 진행 중(TradeStatus.TRADING)이거나 경매 진행 중이면 true 반환
+                boolean isTrading = tradeRepository.existsByClothesIdAndStatus(clothesId, TradeStatus.TRADING);
+                if (isTrading)
+                        return true;
+
+                // 경매 진행 중 여부 확인 (시간 체크 제거: 경매 종료 후 거래 생성 전 gap 커버)
+                SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId).orElse(null);
+                return salesInfo != null && Boolean.TRUE.equals(salesInfo.getIsBidding());
         }
 
         @Transactional
@@ -695,7 +723,7 @@ public class ClothesService {
                         throw new ForbiddenException("판매 정보를 생성할 권한이 없습니다.");
                 }
 
-                if(validateNoActiveTrade(clothesId)) {
+                if (validateNoActiveTrade(clothesId)) {
                         throw new IllegalArgumentException("거래 중인 옷은 판매 정보를 생성할 수 없습니다.");
                 }
 
