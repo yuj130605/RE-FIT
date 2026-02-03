@@ -104,7 +104,7 @@ DROP TABLE IF EXISTS `categories`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `categories` (
-  `category_id` tinyint unsigned NOT NULL AUTO_INCREMENT,
+  `category_id` tinyint unsigned NOT NULL,
   `category` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `parent_id` tinyint unsigned DEFAULT NULL,
   PRIMARY KEY (`category_id`),
