@@ -5,6 +5,8 @@ import com.ssafy.refit.domain.auction.repository.BidsRepository;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.trade.entity.Trade;
 import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.trade.repository.TradeRepository;
@@ -34,6 +36,7 @@ public class AuctionSchedulerService {
     private final BidsRepository bidsRepository;
     private final TradeRepository tradeRepository;
     private final RedissonClient redissonClient;
+    private final NotificationService notificationService;
 
     /**
      * 경매 종료 및 거래 생성 스케줄러
@@ -122,6 +125,15 @@ public class AuctionSchedulerService {
 
                     tradeRepository.save(trade);
                     tradeCreatedCount++;
+
+                    // 낙찰자에게 알림 전송
+                    notificationService.createNotification(
+                            highestBid.getBidder().getUserId(),
+                            NotificationType.AUCTION_WON,
+                            "경매 낙찰",
+                            "낙찰된 경매가 있습니다!",
+                            clothes.getClothesId()
+                    );
 
                     log.info("경매 낙찰 거래 생성 - clothesId: {}, 낙찰가: {}, 판매자: {}, 구매자: {}",
                             clothes.getClothesId(),

@@ -13,6 +13,8 @@ import com.ssafy.refit.domain.fitting.entity.FittingJob;
 import com.ssafy.refit.domain.fitting.entity.FittingJobClothes;
 import com.ssafy.refit.domain.fitting.entity.FittingJobStatus;
 import com.ssafy.refit.domain.fitting.repository.FittingJobRepository;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class FittingService {
         private final ClothesRepository clothesRepository;
         private final FittingJobRepository fittingJobRepository;
         private final AiClient aiClient;
+        private final NotificationService notificationService;
         private final org.springframework.beans.factory.ObjectProvider<FittingService> fittingServiceProvider;
 
         // ============================================================
@@ -155,9 +158,20 @@ public class FittingService {
                         AiFittingResponseDto aiResponse = aiClient.simulateFitting(aiRequest);
                         log.info("AI 서버 호출 완료 - jobId: {}", jobId);
 
+
                         // 4. 결과 저장
                         job.complete(aiResponse.getResultImageUrl());
                         fittingJobRepository.save(job);
+
+                        // 5. 사용자에게 피팅 완료 알림 전송
+                        notificationService.createNotification(
+                                job.getUser().getUserId(),
+                                NotificationType.FITTING_COMPLETE,
+                                "가상 피팅 완료",
+                                "가상 피팅이 완료되었습니다.",
+                                null
+                        );
+
 
                         log.info("피팅 작업 완료 - jobId: {}, resultUrl: {}", jobId, aiResponse.getResultImageUrl());
 
