@@ -44,7 +44,7 @@ public class AuctionController {
 
     /**
      * 입찰 상세 정보 조회 (히스토리)
-     * 의류 소유자만 조회 가능
+     * 누구나 조회 가능
      *
      * @param clothesId 의류 ID
      * @param userId    인증된 사용자 ID

@@ -317,14 +317,14 @@ export default function Home() {
                                         className="w-full h-full object-cover"
                                     />
                                     <div className="absolute top-2 left-2 bg-gradient-to-br from-[#F57F7A] to-[#F57F7A]/80 text-white px-2 py-1 rounded-md text-[10px] font-bold shadow-lg backdrop-blur-sm">
-                                        {getRemainingTime(product.auctionEndAt)}
+                                        남은 시간: {getRemainingTime(product.auctionEndAt)}
                                     </div>
                                 </div>
                                 {/* Product Info */}
                                 <div className="p-3 bg-gradient-to-b from-white to-gray-50">
                                     <p className="text-xs text-gray-500 mb-1 truncate">{product.productName || ""}</p>
-                                    <p className="text-sm font-bold text-[#54738C]">
-                                        ₩{(product.currentBid || product.minimumBid || product.price || 0).toLocaleString()}
+                                    <p className="text-xs font-bold text-[#54738C]">
+                                        입찰가: {(product.currentBid || product.minimumBid || product.price || 0).toLocaleString()}원
                                     </p>
                                     <div className="flex items-center gap-1 mt-1">
                                         <div className="w-1 h-1 bg-[#F57F7A] rounded-full"></div>
