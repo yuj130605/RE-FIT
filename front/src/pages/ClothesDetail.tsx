@@ -502,8 +502,9 @@ export default function ClothesDetail() {
           const isStatusChanged = prev.isBidding !== newData.isBidding;
           // Note: isHighestBidder might change if user was outbid
           const isHighestBidderChanged = prev.isHighestBidder !== newData.isHighestBidder;
+          const isTradingChanged = prev.isTrading !== newData.isTrading;
 
-          if (isPriceChanged || isBidCountChanged || isBidderCountChanged || isStatusChanged || isHighestBidderChanged) {
+          if (isPriceChanged || isBidCountChanged || isBidderCountChanged || isStatusChanged || isHighestBidderChanged || isTradingChanged) {
             return {
               ...prev,
               currentBid: newData.currentBid,
@@ -512,6 +513,7 @@ export default function ClothesDetail() {
               isBidding: newData.isBidding,
               is_bidding: newData.is_bidding,
               isHighestBidder: newData.isHighestBidder,
+              isTrading: newData.isTrading,
               // Only update price-related fields to minimize re-renders and keep UX smooth
             };
           }
@@ -705,7 +707,23 @@ export default function ClothesDetail() {
             (() => {
               const displayPrice = product.price ?? product.purchasePrice;
               if (displayPrice && displayPrice > 0) {
-                return <div className="text-3xl font-extrabold text-gray-900">{displayPrice.toLocaleString()}원</div>;
+                return (
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      {product.isTrading && (
+                        <span className="px-2 py-1 bg-gray-600 text-white text-xs font-semibold rounded shrink-0">
+                          거래중
+                        </span>
+                      )}
+                      <div className={`text-3xl font-extrabold ${product.isTrading ? 'text-gray-400' : 'text-gray-900'}`}>
+                        {displayPrice.toLocaleString()}원
+                      </div>
+                    </div>
+                    {product.isTrading && (
+                      <p className="text-sm text-gray-500 mt-1">현재 거래가 진행 중인 상품입니다</p>
+                    )}
+                  </div>
+                );
               }
               return <div className="text-lg font-medium text-gray-500">가격 정보 없음</div>;
             })()
@@ -788,7 +806,16 @@ export default function ClothesDetail() {
                   );
                 })()
               ) : (
-                <button onClick={() => setShowOfferModal(true)} className="flex-1 bg-[#54738C] text-white py-3 rounded-full font-bold">구매요청</button>
+                <button
+                  onClick={() => !product.isTrading && setShowOfferModal(true)}
+                  disabled={!!product.isTrading}
+                  className={`flex-1 py-3 rounded-full font-bold transition-colors ${product.isTrading
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-[#54738C] text-white hover:bg-[#435c70]'
+                    }`}
+                >
+                  {product.isTrading ? '거래 진행 중' : '구매요청'}
+                </button>
               )}
             </>
           ) : (
