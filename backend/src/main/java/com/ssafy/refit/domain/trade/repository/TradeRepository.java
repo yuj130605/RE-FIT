@@ -16,4 +16,7 @@ public interface TradeRepository extends JpaRepository<Trade, Long> {
     // 판매 내역 조회 (전체 / 상태 필터링)
     Page<Trade> findBySeller_UserIdOrderByCreatedAtDesc(Integer sellerId, Pageable pageable);
     Page<Trade> findBySeller_UserIdAndStatusOrderByCreatedAtDesc(Integer sellerId, TradeStatus status, Pageable pageable);
+
+    // 특정 옷이 특정 상태의 거래로 존재하는지 확인
+    boolean existsByClothesIdAndStatus(Integer clothesId, TradeStatus status);
 }

@@ -77,6 +77,16 @@ export default function VirtualFitting() {
   });
   const [isSimulating, setIsSimulating] = useState(false);
   const [fittingResultUrl, setFittingResultUrl] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // Load Pinned Items from URL Params
   useEffect(() => {
@@ -197,7 +207,7 @@ export default function VirtualFitting() {
       setSelectedClothes(newSelected);
     } catch (e) {
       console.error("Random generation failed", e);
-      alert("랜덤 추천에 실패했습니다.");
+      setToastMessage("랜덤 추천에 실패했습니다.");
     }
   };
 
@@ -209,13 +219,13 @@ export default function VirtualFitting() {
 
     const token = localStorage.getItem("accessToken");
     if (!token) {
-      alert("로그인이 필요합니다.");
+      setToastMessage("로그인이 필요합니다.");
       navigate("/login");
       return;
     }
 
     if (clothesIds.length === 0) {
-      alert("최소 한 개의 아이템을 선택해주세요.");
+      setToastMessage("최소 한 개의 아이템을 선택해주세요.");
       return;
     }
 
@@ -225,11 +235,11 @@ export default function VirtualFitting() {
       if (res.resultImageUrl) {
         setFittingResultUrl(res.resultImageUrl);
       } else {
-        alert("피팅 결과 이미지가 반환되지 않았습니다.");
+        setToastMessage("피팅 결과 이미지가 반환되지 않았습니다.");
       }
     } catch (e) {
       console.error("Simulation failed", e);
-      alert("피팅 시뮬레이션에 실패했습니다.");
+      setToastMessage("피팅 시뮬레이션에 실패했습니다.");
     } finally {
       setIsSimulating(false);
     }
@@ -391,6 +401,15 @@ export default function VirtualFitting() {
 
       {/* Loading Overlay */}
       {isSimulating && <LoadingOverlay />}
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 class VectorStore:
-    """ChromaDB 클라이언트 관리"""
+    """ChromaDB 클라이언트 관리."""
     
     def __init__(self):
         self.settings = get_settings()

@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router";
-import { ChevronLeft, Send, Image as ImageIcon, MoreVertical } from "lucide-react";
-import { enterChatRoomApi, getChatMessagesApi } from "@/api/chat";
+import { ChevronLeft, Send, MoreVertical } from "lucide-react";
+import { enterChatRoomApi, getChatMessagesApi, leaveChatRoomApi } from "@/api/chat";
+import { getMyClothesApi } from "@/api/clothes";
 import type { ChatRoomResponse, ChatMessageResponse } from "@/types/chat";
+import type { MyClothes } from "@/types/clothes";
 import { useSelector } from "react-redux";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
@@ -23,7 +25,18 @@ export default function ChatRoom() {
   const stompRef = useRef<Client | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
+
   const [otherUserName, setOtherUserName] = useState("채팅 상대");
+  const [otherUserId, setOtherUserId] = useState<number | null>(null);
+  const [showMenu, setShowMenu] = useState(false);
+
+  // Item Mention State
+  const [mentionItems, setMentionItems] = useState<MyClothes.Item[]>([]);
+  const [filteredItems, setFilteredItems] = useState<MyClothes.Item[]>([]);
+  const [showItemSelector, setShowItemSelector] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+
+  const menuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -50,11 +63,15 @@ export default function ChatRoom() {
         setMessages(mapped);
         setHasMore(response.messages.length >= 50);
         isInitialLoad.current = true;
-        
+
         let otherName = response.otherUser?.nickname ?? "채팅 상대";
         if (response.otherUser?.userId === currentUserId) {
           const otherFromMessages = response.messages.find(m => m.senderId !== currentUserId);
           if (otherFromMessages && otherFromMessages.senderNickname) otherName = otherFromMessages.senderNickname;
+          // Note: In this case getting otherUserId is tricky if not explicitly separate.
+          // Assuming enterChatRoomApi correctly returns the *other* user in otherUser field usually.
+        } else {
+          setOtherUserId(response.otherUser.userId);
         }
         setOtherUserName(otherName);
       } catch (error) {
@@ -67,7 +84,7 @@ export default function ChatRoom() {
     fetchMessages();
 
     const sockEndpoint = "/ws";
-    
+
     const client = new Client({
       webSocketFactory: () => new SockJS(sockEndpoint),
       connectHeaders: {
@@ -86,13 +103,13 @@ export default function ChatRoom() {
         client.subscribe(`/topic/chat/room/${roomId}`, (msg) => {
           try {
             const body = JSON.parse(msg.body);
-            
+
             // 1. 읽음 이벤트 처리 (READ)
             if (body.type === "READ") {
-                if (currentUserId !== null && body.readerId !== currentUserId) {
-                    setMessages(prev => prev.map(m => m.isMine ? { ...m, isRead: true } : m));
-                }
-                return;
+              if (currentUserId !== null && body.readerId !== currentUserId) {
+                setMessages(prev => prev.map(m => m.isMine ? { ...m, isRead: true } : m));
+              }
+              return;
             }
 
             // 2. 일반 메시지 처리
@@ -107,10 +124,10 @@ export default function ChatRoom() {
 
             // 만약 상대방 메시지라면 즉시 읽음 처리 패킷 전송
             if (currentUserId !== null && chatMsg.senderId !== currentUserId) {
-                client.publish({
-                    destination: "/app/chats/read",
-                    body: JSON.stringify({ roomId: Number(roomId) }),
-                });
+              client.publish({
+                destination: "/app/chats/read",
+                body: JSON.stringify({ roomId: Number(roomId) }),
+              });
             }
 
             setMessages((prev) => {
@@ -148,6 +165,28 @@ export default function ChatRoom() {
   }, [roomId, currentUserId]);
 
   useEffect(() => {
+    if (otherUserId) {
+      // Fetch other user's clothes for mention capability
+      getMyClothesApi(otherUserId, { page: 0, size: 50 })
+        .then(res => {
+          setMentionItems(res.items);
+          setFilteredItems(res.items);
+        })
+        .catch(err => console.error("Failed to fetch other user's clothes", err));
+    }
+  }, [otherUserId]);
+
+  useEffect(() => {
+    if (mentionQuery) {
+      const lower = mentionQuery.toLowerCase();
+      setFilteredItems(mentionItems.filter(item => item?.productName?.toLowerCase().includes(lower)));
+    } else {
+      setFilteredItems(mentionItems);
+    }
+  }, [mentionQuery, mentionItems]);
+
+  useEffect(() => {
+    // ... start of existing useEffect for scroll logic
     if (messages.length === 0) return;
 
     if (isInitialLoad.current) {
@@ -175,9 +214,43 @@ export default function ChatRoom() {
     }
   }, [messages, isFetchingOlder]);
 
+  // Visual Viewport & Focus Logic
+  useEffect(() => {
+    const handleVisualViewportResize = () => {
+      const currentVisualViewport = window.visualViewport;
+      if (!currentVisualViewport) return;
+
+      // 키보드가 올라오거나 내려갈 때 스크롤 조정
+      // 특히 키보드가 올라올 때 마지막 메시지가 보이도록 함
+      // 약간의 지연을 주어 레이아웃 변경이 완료된 후 스크롤
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleVisualViewportResize);
+      window.visualViewport.addEventListener("scroll", handleVisualViewportResize);
+    }
+
+    return () => {
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", handleVisualViewportResize);
+        window.visualViewport.removeEventListener("scroll", handleVisualViewportResize);
+      }
+    };
+  }, []);
+
+  const handleInputFocus = () => {
+    // 키보드 애니메이션 시간을 고려하여 지연 실행
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 300);
+  };
+
   const loadMoreMessages = async () => {
     if (!roomId || !hasMore || isFetchingOlder) return;
-    
+
     const oldestMessage = messages[0];
     if (!oldestMessage || typeof oldestMessage.messageId === 'string') return;
 
@@ -187,7 +260,7 @@ export default function ChatRoom() {
 
     try {
       const olderMessages = await getChatMessagesApi(Number(roomId), oldestMessage.messageId, 50);
-      
+
       if (olderMessages.length === 0) {
         setHasMore(false);
         return;
@@ -254,6 +327,100 @@ export default function ChatRoom() {
     }
   };
 
+  // 메뉴 외부 클릭 시 닫기
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleLeaveChatRoom = async () => {
+    if (!roomId) return;
+    if (confirm("채팅방을 나가시겠습니까?")) {
+      try {
+        await leaveChatRoomApi(Number(roomId));
+        navigate("/chat");
+      } catch (error) {
+        console.error("Failed to leave chat room", error);
+        alert("채팅방 나가기에 실패했습니다.");
+      }
+    }
+  };
+
+  const handleViewCloset = () => {
+    // TODO: 옷장 보기 기능 구현 예정
+    alert("옷장 보기 기능은 준비 중입니다.");
+    setShowMenu(false);
+  };
+
+  const renderMessageContent = (content: string) => {
+    // Regex matches [@Name](item:ID) or [@Name](item:ID__IMG__URL)
+    const regex = /\[@(.*?)\]\(item:(\d+)(?:__IMG__(.*?))?\)/g;
+    const parts: React.ReactNode[] = [];
+    const images: { id: string; url: string; name: string }[] = [];
+
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(content)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(content.substring(lastIndex, match.index));
+      }
+      const name = match[1];
+      const itemId = match[2];
+      const imageUrl = match[3]; // Capture group 3 is the URL if present
+
+      parts.push(
+        <span
+          key={`link-${match.index}`}
+          onClick={() => navigate(`/product/${itemId}`)}
+          className="text-blue-500 hover:underline cursor-pointer font-medium"
+        >
+          @{name}
+        </span>
+      );
+
+      if (imageUrl) {
+        images.push({ id: itemId, url: imageUrl, name });
+      }
+
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < content.length) {
+      parts.push(content.substring(lastIndex));
+    }
+
+    // Append images at the bottom if any
+    if (images.length > 0) {
+      parts.push(
+        <div key="images-container" className="mt-2 flex flex-col gap-2">
+          {images.map((img, idx) => (
+            <div
+              key={`img-${idx}`}
+              className="flex items-center gap-3 p-2 bg-gray-50/50 rounded-lg border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors"
+              onClick={() => navigate(`/product/${img.id}`)}
+            >
+              <div className="w-12 h-12 rounded-md overflow-hidden bg-gray-200 flex-shrink-0">
+                <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-gray-500 mb-0.5">상품 바로가기</p>
+                <p className="text-sm font-medium text-gray-900 truncate">{img.name}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    return parts.length > 0 ? parts : content;
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 max-w-md mx-auto flex items-center justify-center">
@@ -297,14 +464,35 @@ export default function ChatRoom() {
             </div>
           </div>
 
-          <button className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors">
-            <MoreVertical className="w-5 h-5 text-gray-900" />
-          </button>
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setShowMenu(!showMenu)}
+              className="w-10 h-10 flex items-center justify-center hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <MoreVertical className="w-5 h-5 text-gray-900" />
+            </button>
+            {showMenu && (
+              <div className="absolute right-0 top-12 bg-white rounded-xl shadow-lg border border-gray-200 py-2 min-w-[160px] z-50">
+                <button
+                  onClick={handleViewCloset}
+                  className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                >
+                  상대 옷장 보기
+                </button>
+                <button
+                  onClick={handleLeaveChatRoom}
+                  className="w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-gray-100 transition-colors"
+                >
+                  채팅방 나가기
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       {/* Messages */}
-      <div 
+      <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
         className="flex-1 overflow-y-auto pt-[72px] pb-[80px] px-4"
@@ -323,14 +511,14 @@ export default function ChatRoom() {
                 className={`flex ${isMyMessage ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[75%] ${isMyMessage
-                      ? "bg-[#54738C] text-white"
-                      : "bg-white text-gray-900"
+                  className={`max-w-[85%] ${isMyMessage
+                    ? "bg-[#54738C] text-white"
+                    : "bg-white text-gray-900"
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
-                  <p className="text-sm whitespace-pre-wrap break-words">
-                    {msg.content}
-                  </p>
+                  <div className="text-sm whitespace-pre-wrap break-words">
+                    {renderMessageContent(msg.content)}
+                  </div>
                   <div className="flex items-center justify-end gap-1 mt-1">
                     <span
                       className={`text-xs ${isMyMessage ? "text-white/70" : "text-gray-500"
@@ -339,7 +527,7 @@ export default function ChatRoom() {
                       {formatMessageTime(msg.sentAt)}
                     </span>
                     {isMyMessage && !msg.isRead && (
-                        <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
+                      <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
                     )}
                   </div>
                 </div>
@@ -353,14 +541,55 @@ export default function ChatRoom() {
       {/* Input Area */}
       <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 p-4">
         <div className="flex items-end gap-2">
-          <button className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-[#54738C] transition-colors flex-shrink-0">
-            <ImageIcon className="w-6 h-6" />
-          </button>
 
           <div className="flex-1 relative">
+            {showItemSelector && filteredItems.length > 0 && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200 max-h-48 overflow-y-auto z-50">
+                <div className="p-2 text-xs text-gray-500 border-b border-gray-100">
+                  {otherUserName}님의 아이템 선택
+                </div>
+                {filteredItems.map(item => (
+                  <button
+                    key={item.clothesId}
+                    onClick={() => {
+                      const lastAt = newMessage.lastIndexOf('@');
+                      const prefix = newMessage.slice(0, lastAt);
+                      // Add image URL to the payload
+                      setNewMessage(`${prefix}[@${item.productName}](item:${item.clothesId}__IMG__${item.imageUrl}) `);
+                      setShowItemSelector(false);
+                      setMentionQuery("");
+                    }}
+                    className="w-full flex items-center gap-3 p-2 hover:bg-gray-50 transition-colors text-left"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
+                      <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
+                    </div>
+                    <span className="text-sm text-gray-900 truncate">{item.productName}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <textarea
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setNewMessage(val);
+
+                const lastAt = val.lastIndexOf('@');
+                if (lastAt !== -1) {
+                  const query = val.slice(lastAt + 1);
+                  if (/\s/.test(query)) {
+                    setShowItemSelector(false);
+                    setMentionQuery("");
+                  } else {
+                    setShowItemSelector(true);
+                    setMentionQuery(query);
+                  }
+                } else {
+                  setShowItemSelector(false);
+                  setMentionQuery("");
+                }
+              }}
               onKeyPress={handleKeyPress}
               placeholder="메시지를 입력하세요..."
               className="w-full px-4 py-3 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-[#54738C] max-h-24"
@@ -374,6 +603,8 @@ export default function ChatRoom() {
                 target.style.height = "44px";
                 target.style.height = `${Math.min(target.scrollHeight, 96)}px`;
               }}
+              onFocus={handleInputFocus}
+              onClick={handleInputFocus}
             />
           </div>
 
@@ -381,8 +612,8 @@ export default function ChatRoom() {
             onClick={handleSendMessage}
             disabled={!newMessage.trim()}
             className={`w-10 h-10 flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${newMessage.trim()
-                ? "bg-[#54738C] text-white hover:bg-[#435c70]"
-                : "bg-gray-200 text-gray-400"
+              ? "bg-[#54738C] text-white hover:bg-[#435c70]"
+              : "bg-gray-200 text-gray-400"
               }`}
           >
             <Send className="w-5 h-5" />

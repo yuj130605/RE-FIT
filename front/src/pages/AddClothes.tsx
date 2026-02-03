@@ -44,6 +44,16 @@ export default function AddClothes() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   const { renderInputs, selectCamera, selectGallery, isLoading: isImageLoading } = useImagePicker({
     onImageSelected: (file, previewUrl) => {
@@ -51,7 +61,7 @@ export default function AddClothes() {
       setImagePreview(previewUrl);
     },
     onError: (error) => {
-      alert("이미지를 불러오는데 실패했습니다.");
+      setToastMessage("이미지를 불러오는데 실패했습니다.");
       console.error(error);
     }
   });
@@ -108,15 +118,15 @@ export default function AddClothes() {
 
     // Validation
     if (!image) {
-      alert("사진을 등록해주세요.");
+      setToastMessage("사진을 등록해주세요.");
       return;
     }
     if (!majorCategory) {
-      alert("카테고리를 선택해주세요.");
+      setToastMessage("카테고리를 선택해주세요.");
       return;
     }
     if (!subCategory) {
-      alert("세부 카테고리를 선택해주세요.");
+      setToastMessage("세부 카테고리를 선택해주세요.");
       return;
     }
 
@@ -124,7 +134,7 @@ export default function AddClothes() {
     const majorNode = apiCategories.find(c => c.name === majorCategory);
     if (!majorNode) {
       console.error("Major category not found in API response", majorCategory);
-      alert("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
+      setToastMessage("카테고리 정보를 불러오는데 문제가 있습니다. 잠시 후 다시 시도해주세요.");
       return;
     }
 
@@ -132,7 +142,7 @@ export default function AddClothes() {
     const subNode = majorNode.children?.find(c => c.name === subCategory);
 
     if (!subNode) {
-      alert("선택한 세부 카테고리에 해당하는 ID를 찾을 수 없습니다. 다시 시도해주세요.");
+      setToastMessage("선택한 세부 카테고리에 해당하는 ID를 찾을 수 없습니다. 다시 시도해주세요.");
       return;
     }
     const targetCategoryId = subNode.id;
@@ -155,11 +165,11 @@ export default function AddClothes() {
         }]
       });
 
-      alert("옷장에 등록되었습니다.");
+      setToastMessage("옷장에 등록되었습니다.");
       navigate("/closet");
     } catch (error) {
       console.error("Failed to register clothes", error);
-      alert("등록에 실패했습니다.");
+      setToastMessage("등록에 실패했습니다.");
     } finally {
       setIsSubmitting(false);
     }
@@ -447,7 +457,6 @@ export default function AddClothes() {
           {isSubmitting ? "등록 중..." : "완료"}
         </button>
       </div>
-
       <ImageActionSheet
         open={isActionSheetOpen}
         onClose={() => setIsActionSheetOpen(false)}
@@ -458,6 +467,14 @@ export default function AddClothes() {
       {/* Hidden Inputs */}
       {renderInputs()}
 
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }

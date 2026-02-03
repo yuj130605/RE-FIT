@@ -15,7 +15,18 @@ export default function PurchaseBids() {
   const userId = useSelector((state: RootState) => state.auth.userId);
   const [activeTab, setActiveTab] = useState<"TRADING" | "CONFIRMED">("TRADING");
   const [purchases, setPurchases] = useState<TradeHistoryResponse[]>([]);
+
   const [isLoading, setIsLoading] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   // 모달 상태
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -58,7 +69,7 @@ export default function PurchaseBids() {
     if (!selectedPurchase) return;
 
     if (selectedPurchase.sellerConfirmed) {
-      alert("판매자가 이미 확정하여 취소할 수 없습니다.");
+      setToastMessage("판매자가 이미 확정하여 취소할 수 없습니다.");
       return;
     }
 
@@ -69,7 +80,7 @@ export default function PurchaseBids() {
       setSelectedPurchase(null);
     } catch (error) {
       console.error("Failed to cancel trade:", error);
-      alert("거래 취소에 실패했습니다.");
+      setToastMessage("거래 취소에 실패했습니다.");
     }
   };
 
@@ -87,7 +98,7 @@ export default function PurchaseBids() {
       setSelectedPurchase(null);
     } catch (error) {
       console.error("Failed to confirm trade:", error);
-      alert("구매 확정에 실패했습니다.");
+      setToastMessage("구매 확정에 실패했습니다.");
     }
   };
 
@@ -292,6 +303,15 @@ export default function PurchaseBids() {
           </div>
         </div>
       )}
+
+      {/* Toast Notification */}
+      {
+        toastMessage && (
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+            {toastMessage}
+          </div>
+        )
+      }
     </div>
   );
 }
