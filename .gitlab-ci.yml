@@ -124,6 +124,9 @@ backend-build:
     - echo "🏗️ Backend Build Check..."
     - |
       docker run --rm -v "$(pwd)/backend":/app -w /app gradle:8.10-jdk21 ./gradlew clean assemble -x test --no-daemon
+  after_script:
+    - echo "🧹 Cleaning up backend artifacts..."
+    - docker run --rm -v "$(pwd)/backend":/app -w /app alpine rm -rf .gradle build
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
@@ -138,6 +141,9 @@ frontend-build:
     - echo "🏗️ Frontend Build Check..."
     - |
       docker run --rm -v "$(pwd)/front":/app -w /app node:20-alpine /bin/sh -c "npm ci && npm run build"
+  after_script:
+    - echo "🧹 Cleaning up frontend artifacts..."
+    - docker run --rm -v "$(pwd)/front":/app -w /app alpine rm -rf node_modules dist
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:
@@ -152,6 +158,9 @@ ai-build:
     - echo "🏗️ AI Build Check..."
     - |
       docker run --rm -v "$(pwd)/ai":/app -w /app python:3.11-slim /bin/sh -c "pip install --no-cache-dir -r requirements.txt && python -m compileall ."
+  after_script:
+    - echo "🧹 Cleaning up AI artifacts..."
+    - docker run --rm -v "$(pwd)/ai":/app -w /app alpine rm -rf __pycache__ .pytest_cache
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
       changes:

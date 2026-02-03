@@ -29,7 +29,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
-    
+
     @Value("${nginx.server.url}")
     private String nginxServerUrl;
 
@@ -66,12 +66,14 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
             log.error("소셜 로그인 에러: DB에서 유저를 찾을 수 없습니다. ProviderId: {}", providerId);
             throw new IllegalStateException("USER_NOT_FOUND");
         }
-        
+
         User dbUser = optionalUser.get();
 
         // JWT 토큰 생성 (Access Token, Refresh Token)
-        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
-        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()), dbUser.getRole().name());
+        String accessToken = jwtTokenProvider.createAccessToken(String.valueOf(dbUser.getUserId()),
+                dbUser.getRole().name());
+        String refreshToken = jwtTokenProvider.createRefreshToken(String.valueOf(dbUser.getUserId()),
+                dbUser.getRole().name());
 
         // Redis에 Refresh Token 저장
         refreshTokenService.saveRefreshToken(String.valueOf(dbUser.getUserId()), refreshToken);
