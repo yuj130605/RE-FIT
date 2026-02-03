@@ -92,6 +92,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # 데이터 및 소스코드 복사
 COPY ./app /app/app
 COPY ./data /app/data
+COPY ./chromadb_bgrm /app/chromadb_bgrm
 COPY ./docs /app/docs
 COPY ./prototype /app/prototype
 

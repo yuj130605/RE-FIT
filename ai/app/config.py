@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    """애플리케이션 설정"""
+    """애플리케이션 설정."""
     
     # 서버 설정
     APP_NAME: str = "Re-Fit AI Server"
