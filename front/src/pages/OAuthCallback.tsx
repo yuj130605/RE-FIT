@@ -66,14 +66,19 @@ export default function OAuthCallback() {
           }, 3000);
 
         } catch (error) {
-          console.error("Profile fetch failed:", error);
-          setToastMessage("로그인 정보 확인 중 오류가 발생했습니다.");
-          setTimeout(() => navigate("/login"), 3000);
+          console.error("=== ERROR: 로그인 처리 실패 ===");
+          console.error("Error details:", error);
+          setToastMessage("❌ 에러: 로그인 정보 확인 중 오류가 발생했습니다.");
+          await new Promise(resolve => setTimeout(resolve, 3000)); // 3초 대기
+          navigate("/login");
         }
       } else {
-        setToastMessage("토큰이 없습니다. URL을 확인해주세요.");
-        console.error("No token in hash:", location.hash);
-        setTimeout(() => navigate("/login"), 3000);
+        console.error("=== ERROR: 토큰 없음 ===");
+        console.error("Hash:", location.hash);
+        console.error("Parsed params:", { accessToken, userIdParam, needsOnboardingParam });
+        setToastMessage("❌ 에러: 토큰이 없습니다. URL을 확인해주세요.");
+        await new Promise(resolve => setTimeout(resolve, 3000)); // 3초 대기
+        navigate("/login");
       }
     };
 
