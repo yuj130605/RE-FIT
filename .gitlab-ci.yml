@@ -17,12 +17,13 @@ variables:
   image: gradle:8.10-jdk21
   tags: [docker]
   variables:
-    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+    GRADLE_USER_HOME: "/home/gradle/.gradle"
   cache:
     key: "gradle-cache"
     paths:
       - .gradle/wrapper
       - .gradle/caches
+
 
 # 공통 MySQL/Redis 서비스
 .with-database:
