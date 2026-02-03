@@ -39,7 +39,7 @@ export default function BidModal({
       return "올바른 입찰 금액을 입력해주세요";
     }
     if (value <= currentPrice) {
-      return `현재가(₩${currentPrice.toLocaleString()})보다 높은 금액을 입력해주세요`;
+      return `현재가(${currentPrice.toLocaleString()}원)보다 높은 금액을 입력해주세요`;
     }
     if (value % 100 !== 0) {
       return "입찰 금액은 100원 단위로 입력해주세요";
@@ -98,7 +98,7 @@ export default function BidModal({
             </p>
             <div className="pt-4">
               <p className="text-sm text-gray-400">현재 입찰가</p>
-              <p className="text-2xl font-bold text-[#54738C]">₩{currentPrice.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-[#54738C]">{currentPrice.toLocaleString()}원</p>
             </div>
           </div>
         ) : (
@@ -122,7 +122,7 @@ export default function BidModal({
               </div>
               {bidError && <p className="text-red-500 text-sm mt-2">{bidError}</p>}
               <p className="text-gray-500 text-sm mt-2">
-                현재가: ₩{currentPrice.toLocaleString()}
+                현재가: {currentPrice.toLocaleString()}원
               </p>
             </div>
 

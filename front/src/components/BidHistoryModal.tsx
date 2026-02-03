@@ -48,10 +48,10 @@ export default function BidHistoryModal({
             </div>
           </div>
           <p className="text-2xl font-bold text-[#54738C] mb-1">
-            ₩{currentPrice.toLocaleString()}
+            {currentPrice.toLocaleString()}원
           </p>
           <p className="text-xs text-gray-500">
-            시작가 ₩{minimumBid.toLocaleString()}
+            시작가 {minimumBid.toLocaleString()}원
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export default function BidHistoryModal({
                   className={`text-base font-bold ${index === 0 ? "text-[#F57F7A]" : "text-gray-900"
                     }`}
                 >
-                  ₩{bid.bidPrice.toLocaleString()}
+                  {bid.bidPrice.toLocaleString()}원
                 </p>
               </div>
             ))

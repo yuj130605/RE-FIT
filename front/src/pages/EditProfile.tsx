@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { Check, MessageCircle, User, Camera } from "lucide-react";
+import { Check, MessageCircle, User, X } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import {
@@ -10,6 +10,7 @@ import {
   saveUserPreferenceStylesApi,
   getUserPreferenceStylesApi,
   updateUserAvatarApi,
+  deleteUserAvatarApi,
   deleteUserPreferenceStylesApi
 } from "@/api/user";
 import { checkNicknameApi } from "@/api/auth";
@@ -117,6 +118,11 @@ export default function EditProfile() {
       return;
     }
 
+    if (trimmedNickname.length > 10) {
+      setNicknameError("닉네임은 10자 이내여야 합니다");
+      return;
+    }
+
     if (!height || !weight || !gender || !bodyTypeId) {
       setToastMessage("모든 필수 항목을 입력해주세요");
       return;
@@ -167,6 +173,11 @@ export default function EditProfile() {
       return;
     }
 
+    if (trimmed.length > 10) {
+      setNicknameError("닉네임은 10자 이내여야 합니다");
+      return;
+    }
+
     if (trimmed === initialNickname) {
       setNicknameChecked(true);
       return;
@@ -189,6 +200,21 @@ export default function EditProfile() {
       setNicknameError("닉네임 확인 중 오류가 발생했습니다.");
     } finally {
       setIsCheckingNickname(false);
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    if (!userId || !avatarUrl) return;
+
+    if (!confirm("아바타를 정말 삭제하시겠습니까?")) return;
+
+    try {
+      await deleteUserAvatarApi(userId);
+      setAvatarUrl("");
+      setToastMessage("아바타가 삭제되었습니다.");
+    } catch (error) {
+      console.error("Failed to delete avatar", error);
+      setToastMessage("아바타 삭제 실패");
     }
   };
 
@@ -247,39 +273,36 @@ export default function EditProfile() {
           <div className="flex gap-6 pt-[20px]">
             {/* Left: Avatar Column */}
             <div className="relative flex-shrink-0">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                className="hidden"
-                id="avatar-edit-upload"
-                disabled={isUploadingAvatar}
-              />
-              <label
-                htmlFor="avatar-edit-upload"
-                className="block w-36 aspect-[2/5.6] bg-[#54738C]/10 rounded-3xl flex items-center justify-center overflow-hidden relative cursor-pointer hover:ring-2 hover:ring-[#54738C] transition-all shadow-inner"
+              <div
+                className="block w-36 aspect-[2/5.6] bg-[#F4F7F8] rounded-2xl flex items-center justify-center overflow-hidden relative border border-gray-100 shadow-sm"
               >
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
                     alt="Avatar"
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <div className="flex flex-col items-center gap-2">
                     <User className="w-10 h-10 text-[#54738C] opacity-50" />
-                    <span className="text-[#54738C] text-[10px] font-medium">아바타 수정</span>
+                    <span className="text-[#54738C] text-[10px] font-medium">아바타</span>
                   </div>
+                )}
+                {avatarUrl && !isUploadingAvatar && (
+                  <button
+                    onClick={handleAvatarDelete}
+                    className="absolute top-2 right-2 p-1 bg-white/80 rounded-full hover:bg-white text-gray-500 hover:text-red-500 transition-colors z-10"
+                    type="button"
+                  >
+                    <X size={14} />
+                  </button>
                 )}
                 {isUploadingAvatar && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white" />
                   </div>
                 )}
-                <div className="absolute bottom-3 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
-                  <Camera className="w-4 h-4 text-[#54738C]" />
-                </div>
-              </label>
+              </div>
             </div>
 
             {/* Right: Personal Info Column */}
@@ -296,11 +319,12 @@ export default function EditProfile() {
                       value={nickname}
                       onChange={(e) => {
                         const val = e.target.value;
+                        if (val.length > 10) return;
                         setNickname(val);
                         setNicknameError("");
                         setNicknameChecked(val.trim() === initialNickname);
                       }}
-                      placeholder="닉네임"
+                      placeholder="닉네임 (10자 이내)"
                       maxLength={10}
                       className={`flex-1 min-w-0 px-3 py-2.5 bg-gray-50 border rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#54738C] transition-all ${nicknameError ? "border-red-500" : "border-transparent"}`}
                     />

@@ -334,7 +334,7 @@ export default function VirtualFitting() {
         <div className="bg-[#F8F9FA] rounded-2xl p-5 mb-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-bold text-gray-900">선택된 아이템</h3>
-            <span className="text-[#54738C] font-bold text-lg">₩{totalPrice.toLocaleString()}</span>
+            <span className="text-[#54738C] font-bold text-lg">{totalPrice.toLocaleString()}원</span>
           </div>
 
           <div className="flex flex-col gap-3">
@@ -355,7 +355,7 @@ export default function VirtualFitting() {
                       <p className="text-xs font-medium text-gray-900 truncate">{item.name || '상품명 없음'}</p>
                     </div>
                     <div className="flex items-center gap-3 ml-2">
-                      <span className="text-sm font-bold text-gray-900">₩{(item.price || 0).toLocaleString()}</span>
+                      <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
                       <button
                         onClick={() => navigate(`/product/${item.id}`)}
                         className="text-gray-400 hover:text-gray-600"
