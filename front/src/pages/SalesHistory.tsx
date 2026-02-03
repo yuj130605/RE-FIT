@@ -164,7 +164,7 @@ export default function SalesHistory() {
                     구매자: {sale.counterpartNickname}
                   </p>
                   <p className="text-base font-bold text-gray-900">
-                    ₩{sale.price.toLocaleString()}
+                    {sale.price.toLocaleString()}원
                   </p>
                   <p className="text-xs text-gray-400 mt-1">거래 날짜: {formatFullDate(sale.createdAt)}</p>
                 </div>

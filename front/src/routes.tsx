@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
+import RequireAuth from "@/components/auth/RequireAuth";
+import RequireOnboarding from "@/components/auth/RequireOnboarding";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -28,6 +30,10 @@ import OAuthCallback from "@/pages/OAuthCallback";
 import MyPurchaseRequests from "@/pages/MyPurchaseRequests";
 
 export const router = createBrowserRouter([
+    {
+        index: true,
+        element: <Navigate to="/home" replace />,
+    },
     {
         path: "/",
         element: <Navigate to="/home" replace />,
@@ -62,93 +68,98 @@ export const router = createBrowserRouter([
         ],
     },
     {
-        path: "/home",
-        element: <Home />,
+        element: <RequireOnboarding />,
+        children: [
+            {
+                path: "home",
+                element: <Home />,
+            },
+            {
+                path: "marketplace",
+                element: <MarketplaceListing />,
+            },
+            {
+                path: "product/:id",
+                element: <ClothesDetail />,
+            },
+            {
+                path: "look/:id",
+                element: <LookDetail />,
+            },
+            {
+                path: "closet/:userId",
+                element: <Closet />,
+            },
+            {
+                path: "privacy-policy",
+                element: <PrivacyPolicy />,
+            },
+            {
+                path: "terms",
+                element: <TermsOfService />,
+            },
+        ],
     },
     {
-        path: "/marketplace",
-        element: <MarketplaceListing />,
-    },
-    {
-        path: "/product/:id",
-        element: <ClothesDetail />,
-    },
-    {
-        path: "/look/:id",
-        element: <LookDetail />,
-    },
-    {
-        path: "/my-closet",
-        element: <Closet />,
-    },
-    {
-        path: "/closet",
-        element: <Closet />,
-    },
-    {
-        path: "/closet/:userId",
-        element: <Closet />,
-    },
-    {
-        path: "/virtual-fitting",
-        element: <VirtualFitting />,
-    },
-
-    {
-        path: "/my-page",
-        element: <MyPage />,
-    },
-    {
-        path: "/chat",
-        element: <Chat />,
-    },
-    {
-        path: "/chat/:roomId",
-        element: <ChatRoom />,
-    },
-    {
-        path: "/wishlist",
-        element: <Wishlist />,
-    },
-    {
-        path: "/edit-profile",
-        element: <EditProfile />,
-    },
-    {
-        path: "/settings",
-        element: <Settings />,
-    },
-    {
-        path: "/purchase-bids",
-        element: <PurchaseBids />,
-    },
-    {
-        path: "/sales-history",
-        element: <SalesHistory />,
-    },
-    {
-        path: "/edit-product/:id",
-        element: <EditClothes />,
-    },
-    {
-        path: "/add-clothes",
-        element: <AddClothes />,
-    },
-    {
-        path: "/privacy-policy",
-        element: <PrivacyPolicy />,
-    },
-    {
-        path: "/terms",
-        element: <TermsOfService />,
-    },
-    {
-        path: "/oauth/callback",
-        element: <OAuthCallback />,
-    },
-    {
-        path: "/purchase-requests",
-        element: <MyPurchaseRequests />,
+        element: <RequireAuth />,
+        children: [
+            {
+                path: "my-closet",
+                element: <Closet />,
+            },
+            {
+                path: "closet",
+                element: <Closet />,
+            },
+            {
+                path: "virtual-fitting",
+                element: <VirtualFitting />,
+            },
+            {
+                path: "my-page",
+                element: <MyPage />,
+            },
+            {
+                path: "chat",
+                element: <Chat />,
+            },
+            {
+                path: "chat/:roomId",
+                element: <ChatRoom />,
+            },
+            {
+                path: "wishlist",
+                element: <Wishlist />,
+            },
+            {
+                path: "edit-profile",
+                element: <EditProfile />,
+            },
+            {
+                path: "settings",
+                element: <Settings />,
+            },
+            {
+                path: "purchase-bids",
+                element: <PurchaseBids />,
+            },
+            {
+                path: "sales-history",
+                element: <SalesHistory />,
+            },
+            {
+                path: "edit-product/:id",
+                element: <EditClothes />,
+            },
+            {
+                path: "add-clothes",
+                element: <AddClothes />,
+            },
+            {
+                path: "purchase-requests",
+                element: <MyPurchaseRequests />,
+            },
+        ],
     },
     {
         path: "*",

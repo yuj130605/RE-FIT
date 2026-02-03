@@ -86,7 +86,7 @@ export default function AuctionRegisterModal({
               </label>
               <div className="relative">
                 <div className="w-full px-4 py-3.5 bg-gray-50 border border-transparent rounded-2xl text-gray-900 font-bold text-lg">
-                  ₩ {minimumBid.toLocaleString()}
+                  {minimumBid.toLocaleString()}원
                 </div>
               </div>
               <p className="text-[10px] text-gray-500 mt-2 ml-1">
@@ -135,7 +135,7 @@ export default function AuctionRegisterModal({
             <div className="bg-gray-50 rounded-2xl p-4 space-y-2 text-xs border border-gray-100">
               <div className="flex justify-between">
                 <span className="text-gray-500">최소 입찰가</span>
-                <span className="font-bold text-gray-900">₩ {minimumBid.toLocaleString()}</span>
+                <span className="font-bold text-gray-900">{minimumBid.toLocaleString()}원</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">종료 일시</span>

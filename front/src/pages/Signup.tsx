@@ -4,7 +4,7 @@ import { Mail, Lock, Eye, EyeOff, User, Check } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { loginSuccess } from "@/features/auth/authSlice";
 import type { AppDispatch } from "@/store";
-import { signupApi, checkEmailApi, checkNicknameApi, loginApi, sendVerificationCodeApi, verifyCodeApi } from "@/api/auth";
+import { signupApi, checkEmailApi, loginApi, sendVerificationCodeApi, verifyCodeApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
 import googleLogo from "@/assets/google_logo.png";
 import kakaoLogo from "@/assets/kakao_logo.png";
@@ -13,12 +13,10 @@ export default function Signup() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const [email, setEmail] = useState("");
-  const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailChecked, setEmailChecked] = useState(false);
-  const [nicknameChecked, setNicknameChecked] = useState(false);
 
   const [verificationCode, setVerificationCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -60,14 +58,11 @@ export default function Signup() {
       return;
     }
 
-    if (!nicknameChecked) {
-      setToastMessage("닉네임 중복 확인을 해주세요.");
-      return;
-    }
+
 
     try {
-      // 1. 회원가입 요청
-      await signupApi({ email, password, nickname });
+      // 1. 회원가입 요청 (닉네임 없이)
+      await signupApi({ email, password, nickname: null });
 
       // 2. 자동 로그인 요청
       const loginResponse = await loginApi({ email, password });
@@ -76,9 +71,9 @@ export default function Signup() {
       dispatch(
         loginSuccess({
           userId: loginResponse.userId,
-          nickname: loginResponse.nickname,
+          nickname: loginResponse.nickname, // null presumed
           accessToken: loginResponse.accessToken,
-          isOnboarded: !loginResponse.needsOnboarding,
+          isOnboarded: false, // 닉네임이 없으므로 항상 false
         })
       );
 
@@ -142,27 +137,7 @@ export default function Signup() {
     }
   };
 
-  const handleCheckNickname = async () => {
-    if (!nickname) {
-      setToastMessage("닉네임을 입력해주세요.");
-      return;
-    }
-    try {
-      const response = await checkNicknameApi(nickname);
-      if (response.available) {
-        setNicknameChecked(true);
-        setToastMessage("사용 가능한 닉네임입니다.");
-      } else {
-        setNicknameChecked(false);
-        setToastMessage("이미 사용 중인 닉네임입니다.");
-      }
-      // setTimer(300); // 5분 // This line was in the provided diff but seems misplaced.
-    } catch (err) {
-      console.error(err);
-      setToastMessage("닉네임 확인 중 오류가 발생했습니다.");
-      // alert("인증 코드 발송에 실패했습니다."); // This line was in the provided diff but seems misplaced.
-    }
-  };
+
 
   const handleSocialSignup = (provider: string) => {
     // OAuth 엔드포인트로 리다이렉트 (Login.tsx 참고)
@@ -268,41 +243,7 @@ export default function Signup() {
             )}
           </div>
 
-          {/* Nickname */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              닉네임
-            </label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="text"
-                  value={nickname}
-                  onChange={(e) => {
-                    setNickname(e.target.value);
-                    setNicknameChecked(false);
-                  }}
-                  placeholder="닉네임을 입력하세요"
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
-                  required
-                />
-              </div>
-              <button
-                type="button"
-                onClick={handleCheckNickname}
-                className="px-4 py-3 bg-[#54738C] text-white rounded-2xl font-medium hover:bg-[#54738C]/90 transition-colors whitespace-nowrap"
-              >
-                중복확인
-              </button>
-            </div>
-            {nicknameChecked && (
-              <div className="flex items-center gap-1 mt-2 text-sm text-green-600">
-                <Check className="w-4 h-4" />
-                <span>사용 가능한 닉네임입니다</span>
-              </div>
-            )}
-          </div>
+
 
           {/* Password */}
           <div>

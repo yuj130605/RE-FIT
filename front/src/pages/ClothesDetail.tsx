@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart } from "lucide-react";
+import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart, Flame } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
@@ -99,6 +99,7 @@ export default function ClothesDetail() {
 
   // Simple Toast State
   const [toastMessage, setToastMessage] = useState("");
+  const [timeRemaining, setTimeRemaining] = useState<string>("");
 
   useEffect(() => {
     if (toastMessage) {
@@ -184,7 +185,7 @@ export default function ClothesDetail() {
   const handleSubmitBid = async (bidValue: number) => {
     try {
       await placeBidApi(clothesId, { bidPrice: bidValue });
-      setToastMessage(`₩${bidValue.toLocaleString()}에 입찰했습니다`);
+      setToastMessage(`${bidValue.toLocaleString()}원에 입찰했습니다`);
       setShowBidModal(false);
       loadProduct(); // Refresh product data to show new current bid
     } catch (error: any) {
@@ -270,7 +271,7 @@ export default function ClothesDetail() {
 
     try {
       await createPurchaseRequestApi(clothesId, { offerPrice: priceValue });
-      setToastMessage(`₩${priceValue.toLocaleString()}에 구매 제안을 보냈습니다`);
+      setToastMessage(`${priceValue.toLocaleString()}원에 구매 제안을 보냈습니다`);
       setShowOfferModal(false);
       setOfferPrice("");
     } catch (error: any) {
@@ -415,8 +416,13 @@ export default function ClothesDetail() {
     }
   }, [showBidHistoryModal, clothesId]);
 
-  // Helper for auction time remaining
-  const getTimeRemaining = (endTime?: string) => {
+  // Derived states
+  const isOwner = product?.isOwner;
+  const productImages = product?.images && product.images.length > 0 ? product.images : [product?.thumbnail || ""];
+  // Normalize various possible backend representations (isBidding, is_bidding)
+  const isAuction = Boolean(product?.isBidding ?? product?.is_bidding);
+
+  const getTimeRemainingStr = (endTime?: string) => {
     if (!endTime) return null;
     const now = new Date();
     const end = new Date(endTime);
@@ -425,10 +431,31 @@ export default function ClothesDetail() {
 
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-    if (days > 0) return `${days}일 ${hours}시간`;
-    return `${hours}시간 ${Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))}분`;
+    if (days > 0) return `${days}일 ${hours}시간 ${minutes}분 ${seconds}초`;
+    if (hours > 0) return `${hours}시간 ${minutes}분 ${seconds}초`;
+    if (minutes > 0) return `${minutes}분 ${seconds}초`;
+    return `${seconds}초`;
   };
+
+  useEffect(() => {
+    if (!product?.auctionEndAt || !isAuction) return;
+
+    // Initial set
+    setTimeRemaining(getTimeRemainingStr(product.auctionEndAt) || "");
+
+    const interval = setInterval(() => {
+      const remaining = getTimeRemainingStr(product.auctionEndAt);
+      setTimeRemaining(remaining || "");
+      if (remaining === "종료됨") {
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [product?.auctionEndAt, isAuction]);
 
   // Helper to check if auction is closing within 1 hour
   const isClosingSoon = (endTime?: string) => {
@@ -456,12 +483,6 @@ export default function ClothesDetail() {
       </div>
     );
   }
-
-  // Derived states
-  const isOwner = product.isOwner;
-  const productImages = product.images && product.images.length > 0 ? product.images : [product.thumbnail];
-  // Normalize various possible backend representations (isBidding, is_bidding)
-  const isAuction = Boolean(product.isBidding ?? product.is_bidding);
 
   const handleBack = () => {
     if (window.history.state && window.history.state.idx > 0) {
@@ -504,7 +525,7 @@ export default function ClothesDetail() {
 
       {/* Image area */}
       <div className="pt-14">
-        <div className="bg-gray-100 relative w-full" style={{ paddingBottom: '100%' }}>
+        <div className="bg-white relative w-full overflow-hidden" style={{ paddingBottom: '100%' }}>
           <div className="absolute inset-0">
             <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover" />
             {productImages.length > 1 && (
@@ -518,20 +539,21 @@ export default function ClothesDetail() {
           <div className="flex gap-2 px-4 mt-3 overflow-x-auto">
             {productImages.map((img, idx) => (
               <button key={idx} onClick={() => setCurrentImageIndex(idx)}
-                className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${currentImageIndex === idx ? "border-[#54738C]" : "border-transparent"}`}>
+                className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${currentImageIndex === idx ? "border-[#54738C]" : "border-gray-200"}`}>
                 <img src={img} alt="thumb" className="w-full h-full object-cover" />
               </button>
             ))}
           </div>
         )}
       </div>
+      <div className="border-b border-gray-200 mt-4 mx-4"></div>
 
       {/* Main content */}
 
       <div className="px-5 py-5">
-        
+
         {/* Owner Info - Moved to Top */}
-        <div 
+        <div
           className="flex items-center justify-between mb-4 pb-4 border-b border-gray-100 cursor-pointer"
           onClick={() => product.ownerId && navigate(`/closet/${product.ownerId}`)}
         >
@@ -558,31 +580,37 @@ export default function ClothesDetail() {
         <div className="mb-3">
           <div className="text-sm text-gray-500">{product.majorCategory} · {product.subCategory}</div>
           <div className="flex items-start justify-between mt-2">
-            <h1 className="text-2xl font-extrabold text-gray-900">{product.productName}</h1>
+            <h1 className="text-2xl font-extrabold text-gray-900 break-all">{product.productName}</h1>
           </div>
         </div>
 
         <div className="mb-4">
           {isAuction ? (
             <div
-              className="rounded-lg p-4 bg-[#F8FAFC] cursor-pointer hover:bg-gray-100 transition-colors"
+              className={`rounded-lg p-4 cursor-pointer transition-all ${isClosingSoon(product.auctionEndAt)
+                ? "bg-[#FFF5F5] border-2 border-[#FF4842] shadow-md ring-2 ring-[#FF4842]/20"
+                : "bg-[#F8FAFC] hover:bg-gray-100"
+                }`}
               onClick={() => setShowBidHistoryModal(true)}
             >
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
                   <span className="px-2 py-1 bg-[#F57F7A] text-white text-xs font-semibold rounded">경매중</span>
                   {isClosingSoon(product.auctionEndAt) && (
-                    <span className="px-2 py-1 bg-red-500 text-white text-xs font-semibold rounded">마감 임박</span>
+                    <span className="px-2 py-1 bg-[#FF4842] text-white text-xs font-bold rounded shadow-md animate-pulse flex items-center gap-1">
+                      <Flame size={12} fill="currentColor" />
+                      마감 임박
+                    </span>
                   )}
                 </div>
-                <span className="text-sm text-gray-500">{getTimeRemaining(product.auctionEndAt)}</span>
+                <span className="text-sm text-gray-500">{timeRemaining}</span>
               </div>
               <div className="flex items-baseline gap-2">
                 <div className="text-sm text-gray-600">현재가</div>
-                <div className="text-2xl font-extrabold text-[#54738C]">₩{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}</div>
+                <div className="text-2xl font-extrabold text-[#54738C]">{product.currentBid?.toLocaleString() || product.minimumBid?.toLocaleString()}원</div>
               </div>
               <div className="text-sm text-gray-500 mt-1 flex items-center justify-between">
-                <span>시작가 ₩{product.minimumBid?.toLocaleString()} · {product.bidCount || 0}명 입찰</span>
+                <span>시작가 {product.minimumBid?.toLocaleString()}원 · {product.bidCount || 0}명 입찰</span>
                 <span className="text-xs text-[#54738C] font-medium underline">내역 보기</span>
               </div>
             </div>
@@ -591,7 +619,7 @@ export default function ClothesDetail() {
             (() => {
               const displayPrice = product.price ?? product.purchasePrice;
               if (displayPrice && displayPrice > 0) {
-                return <div className="text-3xl font-extrabold text-gray-900">₩{displayPrice.toLocaleString()}</div>;
+                return <div className="text-3xl font-extrabold text-gray-900">{displayPrice.toLocaleString()}원</div>;
               }
               return <div className="text-lg font-medium text-gray-500">가격 정보 없음</div>;
             })()
@@ -602,17 +630,10 @@ export default function ClothesDetail() {
           <div className="text-gray-500">사이즈</div>
           <div className="text-gray-900 text-right">{product.size || '정보 없음'}</div>
 
-          <div className="text-gray-500">스타일</div>
-          <div className="text-gray-900 text-right">
-            {product.styles && product.styles.length > 0 ? product.styles.join(", ") : "정보 없음"}
-          </div>
-
-
-
           {isOwner && (
             <>
-              <div className="text-gray-500">구매가</div>
-              <div className="text-gray-900 text-right">{product.purchasePrice ? `₩${product.purchasePrice.toLocaleString()}` : '-'}</div>
+              <div className="text-gray-500">최초구매가</div>
+              <div className="text-gray-900 text-right">{product.purchasePrice ? `${product.purchasePrice.toLocaleString()}원` : '-'}</div>
             </>
           )}
 
@@ -620,9 +641,24 @@ export default function ClothesDetail() {
           <div className="text-gray-900 text-right">{product.purchasedAt ? new Date(product.purchasedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '-'}</div>
         </div>
 
+        <div className="mb-6">
+          <div className="text-sm text-gray-500 mb-2">스타일</div>
+          <div className="flex flex-wrap gap-2">
+            {product.styles && product.styles.length > 0 ? (
+              product.styles.map((style, idx) => (
+                <span key={idx} className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-sm font-medium">
+                  #{style}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-gray-500">정보 없음</span>
+            )}
+          </div>
+        </div>
+
         {product.description && (
           <div className="mb-4">
-            <div className="border border-gray-200 bg-white rounded-xl p-4">
+            <div className="border border-gray-100 bg-gray-50/30 rounded-xl p-4">
               <div className="text-sm font-medium text-gray-700 mb-2">설명</div>
               <div className="text-gray-700 whitespace-pre-wrap text-sm">{product.description}</div>
             </div>
@@ -649,7 +685,22 @@ export default function ClothesDetail() {
             <>
               <button onClick={handleChat} className="flex-1 bg-white border-2 border-[#54738C] text-[#54738C] py-3 rounded-full font-bold">채팅하기</button>
               {isAuction ? (
-                <button onClick={() => setShowBidModal(true)} className="flex-1 bg-[#54738C] text-white py-3 rounded-full font-bold">입찰하기</button>
+                (() => {
+                  const isAuctionEnded = timeRemaining === "종료됨";
+                  const isDisabled = isAuctionEnded || !!product.isHighestBidder;
+                  return (
+                    <button
+                      onClick={() => !isDisabled && setShowBidModal(true)}
+                      disabled={isDisabled}
+                      className={`flex-1 py-3 rounded-full font-bold transition-colors ${isDisabled
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-[#54738C] text-white hover:bg-[#435c70]'
+                        }`}
+                    >
+                      {isAuctionEnded ? '경매 종료' : product.isHighestBidder ? '최고가 입찰중' : '입찰하기'}
+                    </button>
+                  );
+                })()
               ) : (
                 <button onClick={() => setShowOfferModal(true)} className="flex-1 bg-[#54738C] text-white py-3 rounded-full font-bold">구매요청</button>
               )}
@@ -700,9 +751,8 @@ export default function ClothesDetail() {
               <button
                 onClick={handleSubmitOffer}
                 disabled={isOfferSubmitting}
-                className={`w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold transition-colors ${
-                  isOfferSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#435c70]'
-                }`}
+                className={`w-full py-3.5 bg-[#54738C] text-white rounded-xl font-bold transition-colors ${isOfferSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[#435c70]'
+                  }`}
               >
                 {isOfferSubmitting ? "전송 중..." : "제안 보내기"}
               </button>

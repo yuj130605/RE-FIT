@@ -82,7 +82,8 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
         refreshTokenService.setRefreshTokenCookie(response, refreshToken);
 
         // 프로필 완성도 체크
-        boolean needsOnboarding = dbUser.getGender() == null
+        boolean needsOnboarding = dbUser.getNickname() == null
+                || dbUser.getGender() == null
                 || dbUser.getHeight() == null
                 || dbUser.getWeight() == null
                 || dbUser.getBodyType() == null;

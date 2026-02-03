@@ -68,8 +68,9 @@ export default function PurchaseBids() {
   const confirmCancel = async () => {
     if (!selectedPurchase) return;
 
-    if (selectedPurchase.sellerConfirmed) {
-      setToastMessage("판매자가 이미 확정하여 취소할 수 없습니다.");
+    // 구매자가 이미 확정한 경우에만 취소 불가
+    if (selectedPurchase.buyerConfirmed) {
+      setToastMessage("이미 구매 확정하여 취소할 수 없습니다.");
       return;
     }
 
@@ -189,7 +190,7 @@ export default function PurchaseBids() {
                     판매자: {purchase.counterpartNickname}
                   </p>
                   <p className="text-base font-bold text-gray-900">
-                    ₩{purchase.price.toLocaleString()}
+                    {purchase.price.toLocaleString()}원
                   </p>
                   <p className="text-xs text-gray-400 mt-1">{formatFullDate(purchase.createdAt)}</p>
                 </div>
@@ -207,8 +208,8 @@ export default function PurchaseBids() {
 
                   <button
                     onClick={() => handleCancelTransaction(purchase)}
-                    disabled={purchase.sellerConfirmed}
-                    className={`flex-1 py-2 border rounded-xl text-sm font-medium ${purchase.sellerConfirmed
+                    disabled={purchase.buyerConfirmed}
+                    className={`flex-1 py-2 border rounded-xl text-sm font-medium ${purchase.buyerConfirmed
                       ? "border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
                       : "border-gray-300 text-gray-700 hover:bg-gray-50"
                       }`}

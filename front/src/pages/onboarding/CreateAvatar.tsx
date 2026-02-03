@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useSelector } from "react-redux";
 import { Camera, ChevronLeft, Upload, Info } from "lucide-react";
-import { updateUserAvatarApi } from "@/api/user";
+import { updateUserAvatarApi, getUserProfileApi } from "@/api/user";
 import refitLogo from "@/assets/REFIT_logo.png";
 import type { RootState } from "@/store";
 import useImagePicker from "@/hooks/useImagePicker";
@@ -18,6 +18,7 @@ export default function CreateAvatar() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [realismLevel, setRealismLevel] = useState(3); // Default to mid-level
   const [toastMessage, setToastMessage] = useState("");
+  const [bodyTypeName, setBodyTypeName] = useState("");
 
   useEffect(() => {
     if (toastMessage) {
@@ -48,7 +49,17 @@ export default function CreateAvatar() {
   useEffect(() => {
     if (!userId) {
       navigate("/login");
+      return;
     }
+
+    // Fetch user profile to get body type
+    getUserProfileApi(userId)
+      .then((data) => {
+        if (data.bodyTypeName) {
+          setBodyTypeName(data.bodyTypeName);
+        }
+      })
+      .catch((err) => console.error("Failed to fetch profile:", err));
   }, [userId, navigate]);
 
   const handleComplete = async () => {
@@ -66,10 +77,12 @@ export default function CreateAvatar() {
           // Send both file and realismLevel to API
           const responseMessage = await updateUserAvatarApi(userId, uploadedFile, realismLevel);
           setToastMessage(responseMessage); // Show server response as toast
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         } catch (apiError: any) {
           console.error("API error, but proceeding for UX:", apiError);
           const errorMessage = apiError.response?.data || "업로드 중 오류가 발생했지만 진행합니다.";
           setToastMessage(errorMessage);
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         }
       }
 
@@ -168,6 +181,20 @@ export default function CreateAvatar() {
           </div>
         </div>
 
+        {/* Tip for face photo */}
+
+
+        {/* Info Message */}
+        {bodyTypeName && (
+          <div className="mb-6 p-4 bg-gray-50 rounded-xl text-center w-full">
+            <p className="text-sm text-gray-600">
+              현재 선택된 <span className="font-bold text-[#54738C]">{bodyTypeName}</span> 정보로
+              <br />
+              아바타가 생성됩니다.
+            </p>
+          </div>
+        )}
+
         {/* Avatar Display */}
         <div className="mb-8 relative w-full flex justify-center">
           <div className="w-64 h-80 bg-gradient-to-b from-gray-50 to-white rounded-3xl overflow-hidden shadow-lg flex items-center justify-center border border-gray-100">
@@ -187,8 +214,10 @@ export default function CreateAvatar() {
             ) : (
               <div className="text-center text-gray-400">
                 <Camera className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-xs font-medium">아바타 생성을 위해</p>
-                <p className="text-xs font-medium">사진을 업로드해주세요</p>
+                <p className="text-xs font-medium text-gray-400">
+                  얼굴이 잘 나온 사진을 올리면<br />
+                  더 정확한 아바타가 생성됩니다
+                </p>
               </div>
             )}
           </div>
@@ -253,7 +282,7 @@ export default function CreateAvatar() {
       {/* Toast Notification */}
       {
         toastMessage && (
-          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-[100] animate-fade-in-up transition-opacity duration-300 whitespace-nowrap">
             {toastMessage}
           </div>
         )
