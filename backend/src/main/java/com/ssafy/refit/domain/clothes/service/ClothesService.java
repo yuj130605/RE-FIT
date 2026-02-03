@@ -13,6 +13,7 @@ import com.ssafy.refit.domain.clothes.repository.AddedClothesImageRepository;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.clothes.repository.ClothesStyleRepository;
 import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
+import com.ssafy.refit.domain.auction.repository.BidsRepository;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesSpecification;
 import com.ssafy.refit.domain.clothes.repository.spec.ClothesStyleSpecification;
 import com.ssafy.refit.domain.metadata.entity.Category;
@@ -65,6 +66,7 @@ public class ClothesService {
         private final UserRepository userRepository;
         private final StyleRepository styleRepository;
         private final SalesInfoRepository salesInfoRepository;
+        private final BidsRepository bidsRepository;
         private final TradeRepository tradeRepository;
         private final AddedClothesImageRepository addedClothesImageRepository;
         private final ApplicationEventPublisher eventPublisher;
@@ -462,6 +464,11 @@ public class ClothesService {
                         }
                 }
 
+                // 입찰 인원 수 계산
+                Integer bidderCount = (si != null && Boolean.TRUE.equals(si.getIsBidding()))
+                                ? bidsRepository.countDistinctBidders(si.getSalesInfoId())
+                                : 0;
+
                 // 로그인한 유저라면 내가 최고가 입찰자인지 확인
                 Boolean isOwner = null;
                 if (userId != null) {
@@ -496,6 +503,7 @@ public class ClothesService {
                                 .currentBid(currentBid)
                                 .minimumBid(si != null ? si.getMinimumBid() : null)
                                 .bidCount(bidCount)
+                                .bidderCount(bidderCount)
                                 .auctionEndAt(si != null ? si.getAuctionEndAt() : null)
                                 .isBidding(si != null && Boolean.TRUE.equals(si.getIsBidding()) ? 1 : 0)
                                 .isHighestBidder(isHighestBidder)
