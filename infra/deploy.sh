@@ -9,8 +9,8 @@ SERVER_ENV_PATH="/home/ubuntu/IdeaProjects/S14P11B206/infra/env/.env.prod"
 LOCAL_ENV_PATH="./env/.env.prod"
 
 # AI 데이터 절대 경로 (서버 원본 - Git에 포함되지 않는 대용량/로컬 데이터)
-SERVER_AI_DATA_PATH="/home/ubuntu/IdeaProjects/S14P11B206/ai/chromadb_bgrm"
-WORKSPACE_AI_DATA_PATH="../ai/chromadb_bgrm"
+SERVER_AI_DATA_PATH="/home/ubuntu/IdeaProjects/S14P11B206/ai/app/chromadb_bgrm"
+WORKSPACE_AI_DATA_PATH="../ai/app/chromadb_bgrm"
 
 echo "🚀 배포 시작: $(date)"
 
@@ -108,7 +108,7 @@ echo "target environment: $TARGET_COLOR (Port: $TARGET_PORT)"
 echo "building and starting containers..."
 # 빌드 시 환경변수 주입을 위해 --build-arg 대신 env_file이 동작하도록 함
 # -p 옵션으로 프로젝트 이름을 명시하여 Blue/Green 간의 간섭 방지
-docker compose -p "infra-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE build && \
+docker compose -p "infra-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE build --no-cache && \
 docker compose -p "infra-$TARGET_COLOR" --env-file "$LOCAL_ENV_PATH" -f $START_COMPOSE up -d
 
 if [ $? -ne 0 ]; then
