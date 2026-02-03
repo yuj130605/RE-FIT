@@ -46,4 +46,20 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+
+    /**
+     * 가상 피팅용 Executor
+     * - 사용처: FittingService (가상 피팅 수행)
+     * - 특징: AI 서버 호출 등 시간이 소요됨
+     */
+    @Bean(name = "fittingTaskExecutor")
+    public Executor fittingTaskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("Fitting-Async-");
+        executor.initialize();
+        return executor;
+    }
 }
