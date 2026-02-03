@@ -77,6 +77,7 @@ export interface ClothesDetailResponse {
   currentBid?: number;
   minimumBid?: number;
   bidCount?: number;
+  bidderCount?: number;
   auctionEndAt?: string;
   isBidding: number; // 0 or 1
   is_bidding?: number; // Backend mapped property name
