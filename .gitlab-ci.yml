@@ -102,6 +102,8 @@ backend-build:
   script:
     - cd backend
     - ./gradlew clean assemble -x test --no-daemon
+    # Docker(root)가 생성한 파일을 Runner가 지울 수 있도록 권한 변경
+    - chmod -R 777 .gradle || true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes: [backend/**/*]
