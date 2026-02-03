@@ -89,7 +89,7 @@ public class ClothesController {
      */
     @PutMapping(value = "/{clothesId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateClothes(@PathVariable Integer clothesId,
-            @Valid @ModelAttribute ClothesUpdateRequest request,
+            @ModelAttribute ClothesUpdateRequest request,
             BindingResult bindingResult,
             @AuthenticationPrincipal String userId) {
 
@@ -231,20 +231,7 @@ public class ClothesController {
     public ResponseEntity<Void> updateSalesInfo(
             @PathVariable Integer clothesId,
             @AuthenticationPrincipal String userId,
-            @Valid @RequestBody SalesInfoUpdateRequest request,
-            BindingResult bindingResult) {
-
-        if (bindingResult.hasErrors()) {
-            String errorMessage = bindingResult.getAllErrors().stream()
-                    .map(error -> {
-                        String fieldName = ((FieldError) error).getField();
-                        String message = error.getDefaultMessage();
-                        return fieldName + ": " + message;
-                    })
-                    .collect(Collectors.joining(", "));
-            throw new IllegalArgumentException(errorMessage);
-        }
-
+            @RequestBody SalesInfoUpdateRequest request) {
         clothesService.updateSalesInfo(clothesId, getUserId(userId), request);
         return ResponseEntity.ok().build();
     }
