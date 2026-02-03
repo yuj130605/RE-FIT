@@ -5,26 +5,18 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 피팅 작업에 사용된 옷 정보 응답 DTO
+ * 피팅 작업에 사용된 옷 ID 응답 DTO
+ * 상세 정보는 프론트엔드에서 /api/clothes/{clothesId}로 조회
  */
 @Getter
 @Builder
 public class FittingJobClothesResponse {
 
     private Integer clothesId;
-    private String category;
-    private String imageUrl;
-    private String productName;
-    private String size;
 
     public static FittingJobClothesResponse from(FittingJobClothes fittingJobClothes) {
-        var clothes = fittingJobClothes.getClothes();
         return FittingJobClothesResponse.builder()
-                .clothesId(clothes.getClothesId())
-                .category(clothes.getCategory() != null ? clothes.getCategory().getCategory() : null)
-                .imageUrl(clothes.getImageUrl())
-                .productName(clothes.getProductName())
-                .size(clothes.getSize())
+                .clothesId(fittingJobClothes.getClothes().getClothesId())
                 .build();
     }
 }

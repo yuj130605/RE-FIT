@@ -7,13 +7,9 @@ export interface FittingResponse {
   resultImageUrl: string;
 }
 
-// 피팅 작업에 사용된 옷 정보
+// 피팅 작업에 사용된 옷 ID (상세 정보는 /api/clothes/{clothesId}로 조회)
 export interface FittingJobClothesResponse {
   clothesId: number;
-  category: string | null;
-  imageUrl: string;
-  productName: string | null;
-  size: string | null;
 }
 
 // 피팅 작업 상태

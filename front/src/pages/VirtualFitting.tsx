@@ -893,27 +893,36 @@ export default function VirtualFitting() {
         isOpen={showHistoryModal}
         onClose={() => setShowHistoryModal(false)}
         historyItems={historyItems}
-        onSelectItem={(job) => {
+        onSelectItem={async (job) => {
           // Set the result image
           if (job.resultImageUrl) {
             setFittingResultUrl(job.resultImageUrl);
           }
-          // Populate selected clothes from history
+          // Populate selected clothes from history using getClothesDetailApi (same as URL params flow)
           if (job.clothes && job.clothes.length > 0) {
             const newSelected: Record<FittingPart, FittingProduct | null> = {
               outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null
             };
-            for (const c of job.clothes) {
-              const part = mapCategoryToPart(c.category);
-              if (part) {
-                newSelected[part] = {
-                  id: c.clothesId,
-                  name: c.productName || undefined,
-                  imageUrl: c.imageUrl,
-                  categoryName: c.category || undefined,
-                };
+            await Promise.all(job.clothes.map(async (c) => {
+              try {
+                const detail = await getClothesDetailApi(c.clothesId);
+                if (detail) {
+                  // Use majorCategory from detail response to determine part
+                  const part = mapCategoryToPart(detail.majorCategory);
+                  if (part) {
+                    newSelected[part] = {
+                      id: c.clothesId,
+                      name: detail.productName,
+                      imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                      price: detail.price ?? 0,
+                      categoryName: getCategoryName(part)
+                    };
+                  }
+                }
+              } catch (e) {
+                console.error(`Failed to load detail for clothesId: ${c.clothesId}`, e);
               }
-            }
+            }));
             setSelectedClothes(newSelected);
           }
         }}
