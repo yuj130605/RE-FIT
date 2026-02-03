@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import imageCompression from 'browser-image-compression';
 
 interface UseImagePickerReturn {
@@ -6,7 +6,7 @@ interface UseImagePickerReturn {
     selectCamera: () => void;
     selectGallery: () => void;
     // This input element needs to be rendered in the component
-    renderInputs: () => JSX.Element;
+    renderInputs: () => React.ReactElement; // explicit type
 }
 
 interface UseImagePickerProps {
@@ -69,30 +69,30 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
 
     const renderInputs = () => (
         <>
-        <input
-        type= "file"
-    accept = "image/*"
-    capture = "environment"
-    className = "hidden"
-    ref = { cameraInputRef }
-    onChange = { handleFileChange }
-        />
-        <input
-        type="file"
-    accept = "image/*"
-    className = "hidden"
-    ref = { galleryInputRef }
-    onChange = { handleFileChange }
-        />
+            <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                ref={cameraInputRef}
+                onChange={handleFileChange}
+            />
+            <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={galleryInputRef}
+                onChange={handleFileChange}
+            />
         </>
-  );
+    );
 
-return {
-    isLoading,
-    selectCamera,
-    selectGallery,
-    renderInputs,
-};
+    return {
+        isLoading,
+        selectCamera,
+        selectGallery,
+        renderInputs,
+    };
 };
 
 export default useImagePicker;
