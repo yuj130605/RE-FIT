@@ -28,29 +28,30 @@ fi
 # 0-1. AI 학습 데이터(ChromaDB) 복사
 echo "AI 데이터(ChromaDB) 로드 중..."
 # 없을 때만 복사 (수동 관리)
-if [ ! -d "$WORKSPACE_AI_DATA_PATH" ] || [ -z "$(ls -A "$WORKSPACE_AI_DATA_PATH" 2>/dev/null)" ]; then
-    echo "AI 데이터(ChromaDB)가 없어서 서버 원본에서 복사합니다..."
-    if [ -d "$SERVER_AI_DATA_PATH" ]; then
-        mkdir -p "$WORKSPACE_AI_DATA_PATH" || true
-        
-        # 경로 동일 여부 체크 (서버 수동 실행 시 덮어쓰기 방지)
-        SERVER_REAL=$(readlink -f "$SERVER_AI_DATA_PATH")
-        WORKSPACE_REAL=$(readlink -f "$WORKSPACE_AI_DATA_PATH")
-        
-        if [ "$SERVER_REAL" == "$WORKSPACE_REAL" ]; then
-            echo "ℹ️ 원본과 대상 경로가 동일합니다. 복사를 건너뜁니다."
-        else
-            # 권한 문제 해결을 위해 sudo 사용 및 권한 777 부여 (다음 빌드 시 삭제 가능하도록)
-            sudo cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
-            sudo chmod -R 777 "$WORKSPACE_AI_DATA_PATH"
-            echo "AI 데이터 복사 및 권한 설정(777) 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
-        fi
-    else
-        echo "⚠️ 원본 AI 데이터를 찾을 수 없습니다: $SERVER_AI_DATA_PATH"
-    fi
-else
-    echo "AI 데이터(ChromaDB)가 이미 존재하므로 복사를 건너뜁니다."
-fi
+# sudo 권한 문제로 인해 복사 로직 주석 처리 (Docker Compose에서 절대 경로 볼륨 마운트 사용)
+# if [ ! -d "$WORKSPACE_AI_DATA_PATH" ] || [ -z "$(ls -A "$WORKSPACE_AI_DATA_PATH" 2>/dev/null)" ]; then
+#     echo "AI 데이터(ChromaDB)가 없어서 서버 원본에서 복사합니다..."
+#     if [ -d "$SERVER_AI_DATA_PATH" ]; then
+#         mkdir -p "$WORKSPACE_AI_DATA_PATH" || true
+#         
+#         # 경로 동일 여부 체크 (서버 수동 실행 시 덮어쓰기 방지)
+#         SERVER_REAL=$(readlink -f "$SERVER_AI_DATA_PATH")
+#         WORKSPACE_REAL=$(readlink -f "$WORKSPACE_AI_DATA_PATH")
+#         
+#         if [ "$SERVER_REAL" == "$WORKSPACE_REAL" ]; then
+#             echo "ℹ️ 원본과 대상 경로가 동일합니다. 복사를 건너뜁니다."
+#         else
+#             # 권한 문제 해결을 위해 sudo 사용 및 권한 777 부여 (다음 빌드 시 삭제 가능하도록)
+#             sudo cp -r "$SERVER_AI_DATA_PATH"/. "$WORKSPACE_AI_DATA_PATH/"
+#             sudo chmod -R 777 "$WORKSPACE_AI_DATA_PATH"
+#             echo "AI 데이터 복사 및 권한 설정(777) 완료: $SERVER_AI_DATA_PATH -> $WORKSPACE_AI_DATA_PATH"
+#         fi
+#     else
+#         echo "⚠️ 원본 AI 데이터를 찾을 수 없습니다: $SERVER_AI_DATA_PATH"
+#     fi
+# else
+#     echo "AI 데이터(ChromaDB)가 이미 존재하므로 복사를 건너뜁니다."
+# fi
 
 # 0.1 Nginx 설정 파일 초기화 (없으면 생성)
 # 이 파일이 없으면 Nginx가 시작하자마자 죽어서(Crash) 배포가 실패함
