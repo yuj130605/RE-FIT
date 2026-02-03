@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.clothes.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import jakarta.validation.constraints.NotNull;
@@ -36,6 +37,7 @@ public class ClothesRegistRequest {
 
     // 판매 정보 (SalesInfo) - 선택
     private Integer price; // 판매 희망 가격
+    @Size(max = 1000, message = "설명은 1000자 이하여야 합니다.")
     private String description; // 판매 설명
 
     private Boolean isPrivate; // 공개 : false, 비공개 : true
