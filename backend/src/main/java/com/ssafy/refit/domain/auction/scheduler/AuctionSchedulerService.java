@@ -135,6 +135,10 @@ public class AuctionSchedulerService {
                 salesInfoRepository.save(salesInfo);
                 closedCount++;
 
+                // 입찰 내역 삭제 (경매 종료 후 불필요)
+                bidsRepository.deleteAllBySalesInfo(salesInfo);
+                log.debug("입찰 내역 삭제 완료 - salesInfoId: {}", salesInfo.getSalesInfoId());
+
             } catch (Exception e) {
                 log.error("경매 종료 중 오류 발생 - salesInfoId: {}",
                         salesInfo.getSalesInfoId(), e);
