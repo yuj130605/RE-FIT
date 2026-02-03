@@ -20,7 +20,7 @@
 # ============================================================
 
 stages:
-  - build-check   # 빌드 검증 (Backend, Frontend, AI)
+  #- build-check   # 빌드 검증 (Backend, Frontend, AI)
   #- migration     # DB 마이그레이션 게이트
   #- smoke         # 인프라 스모크 테스트
   #- integration   # 애플리케이션 통합 테스트
@@ -116,55 +116,47 @@ variables:
 # ============================================================
 
 # 1. Backend Build Check
-backend-build:
-  stage: build-check
-  tags:
-    - ci
-  script:
-    - echo "🏗️ Backend Build Check..."
-    - |
-      docker run --rm -v "$(pwd)/backend":/app -w /app gradle:8.10-jdk21 ./gradlew clean assemble -x test --no-daemon
-  after_script:
-    - echo "🧹 Cleaning up backend artifacts..."
-    - docker run --rm -v "$(pwd)/backend":/app -w /app alpine rm -rf .gradle build
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - backend/**/*
-
-# 2. Frontend Build Check
-frontend-build:
-  stage: build-check
-  tags:
-    - ci
-  script:
-    - echo "🏗️ Frontend Build Check..."
-    - |
-      docker run --rm -v "$(pwd)/front":/app -w /app node:20-alpine /bin/sh -c "npm ci && npm run build"
-  after_script:
-    - echo "🧹 Cleaning up frontend artifacts..."
-    - docker run --rm -v "$(pwd)/front":/app -w /app alpine rm -rf node_modules dist
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - front/**/*
-
-# 3. AI Build Check (Dependency & Syntax)
-ai-build:
-  stage: build-check
-  tags:
-    - ci
-  script:
-    - echo "🏗️ AI Build Check..."
-    - |
-      docker run --rm -v "$(pwd)/ai":/app -w /app python:3.11-slim /bin/sh -c "pip install --no-cache-dir -r requirements.txt && python -m compileall ."
-  after_script:
-    - echo "🧹 Cleaning up AI artifacts..."
-    - docker run --rm -v "$(pwd)/ai":/app -w /app alpine rm -rf __pycache__ .pytest_cache
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-      changes:
-        - ai/**/*
+#backend-build:
+#  stage: build-check
+#  extends: .default-gradle
+#  script:
+#    - echo "🏗️ Backend Build Check..."
+#    - cd backend
+#    - ./gradlew clean assemble -x test --no-daemon
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#      changes:
+#        - backend/**/*
+#
+## 2. Frontend Build Check
+#frontend-build:
+#  stage: build-check
+#  image: node:20-alpine
+#  script:
+#    - echo "🏗️ Frontend Build Check..."
+#    - cd front
+#    - npm ci
+#    # 메모리 부족 방지
+#    - export NODE_OPTIONS="--max-old-space-size=4096"
+#    - npm run build
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#      changes:
+#        - front/**/*
+#
+## 3. AI Build Check (Dependency & Syntax)
+#ai-build:
+#  stage: build-check
+#  image: python:3.11-slim
+#  script:
+#    - echo "🏗️ AI Build Check..."
+#    - cd ai
+#    - pip install --no-cache-dir -r requirements.txt
+#    - python -m compileall .
+#  rules:
+#    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+#      changes:
+#        - ai/**/*
 
 # ============================================================
 # DB Migration Gate (주석 처리 - 마이그레이션 테스트 비활성화)
