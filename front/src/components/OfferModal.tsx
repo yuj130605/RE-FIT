@@ -50,6 +50,10 @@ export default function OfferModal({
       setToastMessage("올바른 가격을 입력해주세요");
       return;
     }
+    if (priceValue % 100 !== 0) {
+      setToastMessage("가격은 100원 단위로 입력해주세요");
+      return;
+    }
 
     onSubmit(priceValue);
     handleClose();

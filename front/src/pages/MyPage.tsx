@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox } from "lucide-react";
+import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox, Trash2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import {
   getUserProfileApi,
-  getUserPreferenceStylesApi
+  getUserPreferenceStylesApi,
+  deleteUserAvatarApi
 } from "@/api/user";
 import { getStylesApi } from "@/api/metadata";
 import type { UserProfileResponse } from "@/types/user";
@@ -66,6 +67,27 @@ export default function MyPage() {
 
     fetchData();
   }, [userId, navigate]);
+
+  const handleDeleteAvatar = async () => {
+    if (!userId) return;
+    if (!avatarImage) return;
+    if (!window.confirm("아바타를 삭제하시겠습니까?")) return;
+
+    try {
+      setLoading(true);
+      await deleteUserAvatarApi(userId);
+      setAvatarImage(null);
+      // Update profile object as well to reflect removal
+      if (userProfile) {
+        setUserProfile({ ...userProfile, avatarUrl: undefined });
+      }
+    } catch (error) {
+      console.error("Failed to delete avatar", error);
+      alert("아바타 삭제에 실패했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
 
 
@@ -171,6 +193,15 @@ export default function MyPage() {
                   <User size={14} />
                   아바타 수정
                 </button>
+                {avatarImage && (
+                  <button
+                    onClick={handleDeleteAvatar}
+                    className="w-full py-2 border border-red-100 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center gap-1"
+                  >
+                    <Trash2 size={14} />
+                    아바타 삭제
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -50,14 +50,14 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
         iconRef.current.style.transition = 'transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
         iconRef.current.style.transform = 'rotate(360deg)';
       }
-      
+
       // Animate shimmer
       if (shimmerRef.current) {
         shimmerRef.current.style.transition = 'none';
         shimmerRef.current.style.transform = 'translateX(-150%) skewX(-15deg)';
         shimmerRef.current.getBoundingClientRect();
         shimmerRef.current.style.transition =
-  'transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)';
+          'transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)';
         shimmerRef.current.style.transform = 'translateX(150%) skewX(-15deg)';
       }
     });
@@ -67,7 +67,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
   React.useEffect(() => {
     const shouldAnimate = sessionStorage.getItem(FITTING_ANIM_KEY);
     const isOnFitting = location.pathname.startsWith("/virtual-fitting");
-    
+
     if (shouldAnimate && isOnFitting) {
       sessionStorage.removeItem(FITTING_ANIM_KEY);
       // Small delay to ensure DOM is ready
@@ -79,19 +79,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
     <div className="fixed bottom-0 w-full max-w-md left-1/2 -translate-x-1/2 z-50 pointer-events-none">
       {/* Background Layer */}
       {navItems.length === 5 ? (
-        <div className="absolute bottom-0 w-full h-[64px] flex items-end drop-shadow-[0_-4px_10px_rgba(0,0,0,0.03)] filter">
-          <div className="flex-1 h-full bg-white mr-[-1px] rounded-tl-none" />
-          <div className="relative w-[120px] h-full bg-transparent shrink-0 z-10">
-              <svg 
-                  className="absolute bottom-0 left-0 w-full h-full text-white fill-current block" 
-                  viewBox="0 0 120 64" 
-                  preserveAspectRatio="none"
-              >
-                  <path d="M0.00161266 4.64022e-05C4.60764 -0.863583 -12 4.64022e-05 8 4.64022e-05C28 4.64022e-05 22.0032 42.5 60.5016 42.5C99 42.5 92 4.64022e-05 112 4.64022e-05C132 4.64022e-05 115.396 -0.863583 120.002 4.64022e-05C124.608 0.863676 131.763 41.9469 120.002 64C108.24 86.0532 11.7633 86.0532 0.00161266 64C-11.7601 41.9469 -4.60441 0.863676 0.00161266 4.64022e-05Z" />
-              </svg>
-          </div>
-          <div className="flex-1 h-full bg-white ml-[-1px] rounded-tr-none" />
-        </div>
+        <div className="absolute bottom-0 w-full h-[64px] bg-white drop-shadow-[0_-4px_10px_rgba(0,0,0,0.03)]" />
       ) : (
         <div className="absolute bottom-0 w-full h-[64px] bg-white drop-shadow-[0_-4px_10px_rgba(0,0,0,0.03)]" />
       )}
@@ -121,27 +109,27 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
                   }
                   return;
                 }
-                
+
                 // Other buttons - navigate normally
                 if (isActive && location.pathname !== item.path) {
-                    navigate(item.path);
+                  navigate(item.path);
                 } else if (isActive) {
                   window.location.reload();
                 } else {
                   navigate(item.path);
                 }
               }}
-              className={`group flex flex-col items-center justify-center gap-1 min-w-0 transition-all active:scale-95 ${isFitting ? "relative -top-6" : ""
+              className={`group flex flex-col items-center justify-center gap-1 min-w-0 transition-all active:scale-95 ${isFitting ? "relative -top-6" : "pb-2"
                 }`}
             >
               <div
                 className={`${isFitting
-                    ? "relative overflow-hidden w-14 h-14 bg-gradient-to-tr from-[#7C3AED] via-[#A855F7] to-[#D946EF] rounded-full flex items-center justify-center shadow-[0_6px_16px_rgba(168,85,247,0.35)] transition-all duration-300 group-hover:shadow-[0_0_20px_rgba(168,85,247,0.45)] group-hover:scale-110"
-                    : "transition-transform duration-200 group-hover:scale-105"
+                  ? "relative overflow-hidden w-14 h-14 bg-gradient-to-tr from-[#7C3AED] via-[#A855F7] to-[#D946EF] rounded-full flex items-center justify-center shadow-[0_6px_16px_rgba(168,85,247,0.35)] transition-all duration-300 group-hover:shadow-[0_0_20px_rgba(168,85,247,0.45)] group-hover:scale-110"
+                  : "transition-transform duration-200 group-hover:scale-105"
                   }`}
               >
                 {isFitting && (
-                  <div 
+                  <div
                     ref={shimmerRef}
                     className="absolute top-0 bottom-0 left-1/4 right-1/4 
            bg-gradient-to-r from-transparent via-white/15 to-transparent z-10"
@@ -161,7 +149,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
                 )}
               </div>
               <span
-                className={`text-xs transition-colors duration-200 ${isActive ? "text-[#54738C] font-medium" : "text-gray-400 group-hover:text-[#54738C]"} ${isFitting ? "translate-y-2" : ""}`}
+                className={`text-xs transition-colors duration-200 ${isActive ? "text-[#54738C] font-medium" : "text-gray-400 group-hover:text-[#54738C]"} ${isFitting ? "translate-y-1" : ""}`}
               >
                 {item.label}
               </span>
