@@ -4,6 +4,8 @@ FastAPI 메인 애플리케이션
 - logging 모듈 사용
 """
 import logging
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,6 +26,10 @@ from app.database import VectorStore
 # 로깅 설정
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# I/O 작업용 ThreadPoolExecutor (Gemini API 호출 등)
+# 외부 API 호출은 I/O-bound이므로 스레드 수를 넉넉하게
+io_executor = ThreadPoolExecutor(max_workers=10, thread_name_prefix="IO-Work-")
 
 
 @asynccontextmanager
@@ -55,6 +61,7 @@ async def lifespan(app: FastAPI):
     yield
     
     # 종료 처리
+    io_executor.shutdown(wait=True)
     logger.info("👋 서버 종료")
 
 
@@ -267,11 +274,11 @@ def update_market_metadata(
 # ============================================================
 
 @app.post("/api/v1/avatar/generate", response_model=AvatarGenerateResponse, tags=["Avatar"])
-def generate_avatar(request: AvatarGenerateRequest):
-    """사용자 사진 기반 아바타 생성
+async def generate_avatar(request: AvatarGenerateRequest):
+    """사용자 사진 기반 아바타 생성 (async)
     
     1. 성별 + 체형에 맞는 표준 아바타 선택
-    2. Gemini API로 사용자 얼굴 합성
+    2. Gemini API로 사용자 얼굴 합성 (I/O 작업)
     3. 생성된 아바타 이미지 URL 반환
     """
     from app.avatar_service import get_avatar_service
@@ -279,13 +286,17 @@ def generate_avatar(request: AvatarGenerateRequest):
     try:
         avatar_service = get_avatar_service()
         
-        # str/int Enum은 .value 없이 바로 사용 가능
-        result_path = avatar_service.swap_face(
-            user_image_base64=request.img_base64,
-            gender=request.gender,
-            body_type_id=request.body_type,
-            user_id=request.user_id,
-            realism_level=request.realism_level.value
+        # Gemini API 호출은 I/O-bound → ThreadPool에서 실행
+        loop = asyncio.get_event_loop()
+        result_path = await loop.run_in_executor(
+            io_executor,
+            lambda: avatar_service.swap_face(
+                user_image_base64=request.img_base64,
+                gender=request.gender,
+                body_type_id=request.body_type,
+                user_id=request.user_id,
+                realism_level=request.realism_level.value
+            )
         )
         
         return AvatarGenerateResponse(
@@ -309,11 +320,11 @@ def generate_avatar(request: AvatarGenerateRequest):
 # ============================================================
 
 @app.post("/api/v1/fitting/simulate", response_model=FittingSimulateResponse, tags=["Fitting"])
-def simulate_fitting(request: FittingSimulateRequest):
-    """가상 피팅 시뮬레이션
+async def simulate_fitting(request: FittingSimulateRequest):
+    """가상 피팅 시뮬레이션 (async)
     
     1. 아바타 이미지와 여러 의류 이미지를 로드
-    2. Gemini API로 가상 피팅 수행
+    2. Gemini API로 가상 피팅 수행 (I/O 작업)
     3. 결과 이미지 URL 반환
     """
     from app.fitting_service import get_fitting_service
@@ -327,9 +338,14 @@ def simulate_fitting(request: FittingSimulateRequest):
             for item in request.clothing_items
         ]
         
-        result_path = fitting_service.simulate_fitting(
-            avatar_img_url=request.avatar_img_url,
-            clothing_items=clothing_items
+        # Gemini API 호출은 I/O-bound → ThreadPool에서 실행
+        loop = asyncio.get_event_loop()
+        result_path = await loop.run_in_executor(
+            io_executor,
+            lambda: fitting_service.simulate_fitting(
+                avatar_img_url=request.avatar_img_url,
+                clothing_items=clothing_items
+            )
         )
         
         return FittingSimulateResponse(result_image_url=result_path)
