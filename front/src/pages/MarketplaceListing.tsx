@@ -910,8 +910,7 @@ function MarketplaceListingContent() {
 
     try {
       // AI 컨트롤러로 옷 선택 및 모달 실행
-      await handleClothesSelect(Number(selectedProduct.id));
-      await handleExecuteAiRecommend();
+      handleExecuteAiRecommend(Number(selectedProduct.id));
       setToastMessage("AI 추천을 불러오는 중...");
     } catch (error) {
       console.error("AI 추천 실행 실패:", error);
@@ -1118,6 +1117,7 @@ function MarketplaceListingContent() {
 
       {/* AI 추천 결과 모달 */}
       <AiRecommendResultSheet
+        key={aiState.selectedClothesId || 'ai-sheet'}
         isOpen={aiState.isModalOpen}
         onClose={handleCloseModal}
         snaps={aiState.snapsResponse?.snaps || []}
