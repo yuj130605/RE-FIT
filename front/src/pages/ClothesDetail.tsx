@@ -600,16 +600,23 @@ export default function ClothesDetail() {
             <ChevronLeft className="w-6 h-6" />
           </button>
           <div className="flex items-center gap-2">
-            {!isOwner && (
-              <button onClick={handleWishlistToggle} className="h-10 min-w-[40px] px-1 flex flex-col items-center justify-center hover:bg-gray-50 rounded-full transition-colors">
-                <Heart className={`w-5 h-5 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
-                <span className="text-[10px] text-gray-500 leading-none">{wishlistCount}</span>
-              </button>
-            )}
+            <button onClick={handleWishlistToggle} className="h-10 min-w-[40px] px-1 flex flex-col items-center justify-center hover:bg-gray-50 rounded-full transition-colors">
+              <Heart className={`w-5 h-5 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
+              <span className="text-[10px] text-gray-500 leading-none">{wishlistCount}</span>
+            </button>
             {isOwner && (
               <>
-                <button onClick={handleTogglePrivacy} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-                  {isPrivate ? <EyeOff className="w-5 h-5 text-gray-600" /> : <Eye className="w-5 h-5 text-gray-600" />}
+                <button
+                  onClick={() => {
+                    if (isAuction) {
+                      setToastMessage("경매 진행 중인 상품은 비공개할 수 없습니다");
+                      return;
+                    }
+                    handleTogglePrivacy();
+                  }}
+                  className={`w-10 h-10 flex items-center justify-center rounded-full ${isAuction ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-50 text-gray-600'}`}
+                >
+                  {isPrivate ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
                 <button
                   onClick={() => {
@@ -751,7 +758,7 @@ export default function ClothesDetail() {
               if (displayPrice && displayPrice > 0) {
                 return (
                   <div>
-                    {product.price && (
+                    {(product.price || product.isTrading) && (
                       <div className="text-xs text-gray-500 mb-0.5">판매 희망 가격</div>
                     )}
                     <div className="flex items-center gap-2 mb-1">
