@@ -63,6 +63,8 @@ export default function ClothesDetail() {
   const [loading, setLoading] = useState(true);
   const [ownerNickname, setOwnerNickname] = useState<string>("");
   const [ownerAvatar, setOwnerAvatar] = useState<string | undefined>(undefined);
+  const [ownerHeight, setOwnerHeight] = useState<number | undefined>(undefined);
+  const [ownerWeight, setOwnerWeight] = useState<number | undefined>(undefined);
 
   // UI States
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -120,23 +122,33 @@ export default function ClothesDetail() {
     try {
       const data = await getClothesDetailApi(clothesId);
       setProduct(data);
+      console.log("Product Data Loaded:", data); // DEBUG LOG
       setIsPrivate(Number(data.isPrivate) === 1 || (data.isPrivate as any) === true);
 
       if (data.ownerId) {
-        if (data.isOwner && authNickname) {
-          setOwnerNickname(authNickname);
-        } else {
-          try {
-            const ownerProfile = await getUserProfileApi(data.ownerId);
-            setOwnerNickname(ownerProfile.nickname ?? "");
-            setOwnerAvatar(ownerProfile.avatarUrl);
-          } catch (error) {
-            console.error("Failed to load owner profile", error);
+        // Always fetch profile to get specific details like height/weight
+        // Optimization: Could potentially skip if we have full user data in Redux, but usually we don't.
+        try {
+          const profile = await getUserProfileApi(data.ownerId);
+          console.log("Fetched Profile:", profile); // DEBUG LOG
+
+          setOwnerNickname(profile.nickname);
+          setOwnerAvatar(profile.avatarUrl);
+          setOwnerHeight(profile.height);
+          setOwnerWeight(profile.weight);
+        } catch (error) {
+          console.error("Failed to load owner profile", error);
+          // Fallback for nickname if we have it locally and it's the owner
+          if (data.isOwner && authNickname) {
+            setOwnerNickname(authNickname);
+          } else {
             setOwnerNickname("");
           }
         }
       } else {
         setOwnerNickname("");
+        setOwnerHeight(undefined);
+        setOwnerWeight(undefined);
       }
 
       // Check wishlist status
@@ -650,7 +662,7 @@ export default function ClothesDetail() {
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden flex-shrink-0 border border-gray-100">
               {ownerAvatar ? (
-                <img src={ownerAvatar} alt={ownerNickname} className="w-full h-full object-cover" />
+                <img src={ownerAvatar} alt={ownerNickname} className="w-full h-full object-cover object-top" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-400">
                   <span className="text-xl font-bold">{ownerNickname.slice(0, 1)}</span>
@@ -665,6 +677,18 @@ export default function ClothesDetail() {
               </div>
             </div>
           </div>
+
+          {(ownerHeight || ownerWeight) && (
+            <div className="flex flex-col items-end justify-center">
+              <div className="bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
+                <span className="text-sm font-semibold text-gray-700">
+                  {ownerHeight ? `${ownerHeight}cm` : ''}
+                  {ownerHeight && ownerWeight ? ' · ' : ''}
+                  {ownerWeight ? `${ownerWeight}kg` : ''}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mb-3">
