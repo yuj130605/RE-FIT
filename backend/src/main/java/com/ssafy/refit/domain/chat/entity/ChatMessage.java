@@ -33,7 +33,7 @@ public class ChatMessage {
     @JoinColumn(name = "sender_id", nullable = false)
     private User sender;
 
-    @Column(name = "message", length = 100)
+    @Column(name = "message", length = 500)
     private String message;
 
     @Column(name = "is_read", nullable = false)
