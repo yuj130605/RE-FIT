@@ -1,0 +1,229 @@
+/* AI 추천 결과 Bottom Sheet 스타일 */
+
+/* CSS 변수 - 앱 공통 */
+:root {
+    --tabbar-height: 64px;
+    /* ⚠️ 탭바 높이 */
+    --page-max-width: 448px;
+    /* ⚠️ 앱 페이지 최대 폭 (max-w-md = 448px) */
+}
+
+/* Overlay (배경 dim) - 전체 화면 */
+.aiSheetOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: hidden;
+    animation: overlayFadeIn 200ms ease-out;
+}
+
+@keyframes overlayFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Panel (실제 Sheet) - 탭바 위에서 올라옴 */
+.aiSheetPanel {
+    width: 100%;
+    /* ⚠️ 100% 사용 (100vw 금지) */
+    max-width: var(--page-max-width);
+    /* ⚠️ 앱 프레임 폭과 동일 */
+    height: min(calc(100dvh - var(--tabbar-height) - 12px), 860px);
+    /* ⚠️ 탭바 공간 제외 */
+    background: #ffffff;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--tabbar-height);
+    /* ⚠️ 핵심: 탭바 높이만큼 띄움 */
+
+    /* ⚠️ 핵심: 애니메이션 */
+    transform: translateY(calc(100% + var(--tabbar-height)));
+    /* 기본: 탭바 아래로 숨김 */
+    transition: transform 260ms ease;
+    will-change: transform;
+}
+
+/* Panel이 열린 상태 */
+.aiSheetPanel[data-open="true"] {
+    transform: translateY(0);
+    /* 열림: 탭바 바로 위 */
+}
+
+/* 드래그 핸들 */
+.aiSheetHandle {
+    width: 40px;
+    height: 4px;
+    background: #dee2e6;
+    border-radius: 2px;
+    margin: 12px auto 0;
+    flex-shrink: 0;
+}
+
+/* 헤더 (고정) */
+.aiSheetHeader {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e9ecef;
+    background: white;
+}
+
+.aiSheetHeader h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #2F3541;
+    margin: 0;
+}
+
+.aiSheetHeader button {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: #f1f3f5;
+    border-radius: 8px;
+    font-size: 18px;
+    color: #495057;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    flex-shrink: 0;
+}
+
+.aiSheetHeader button:hover {
+    background: #e9ecef;
+}
+
+/* Body (스크롤 영역) */
+.aiSheetBody {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 섹션 */
+.aiSheetSection {
+    margin-bottom: 32px;
+    padding: 0 16px;
+}
+
+.aiSheetSection:first-child {
+    margin-top: 20px;
+}
+
+.aiSheetSection:last-child {
+    margin-bottom: 0;
+    padding-bottom: 24px;
+}
+
+.aiSheetSectionTitle {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2F3541;
+    margin-bottom: 14px;
+}
+
+/* 로딩/에러/빈 상태 */
+.aiSheetLoading,
+.aiSheetError,
+.aiSheetEmpty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 20px;
+    color: #868e96;
+    font-size: 14px;
+    text-align: center;
+    min-height: 160px;
+}
+
+.aiSheetError {
+    color: #f03e3e;
+}
+
+.aiSheetError p {
+    margin-bottom: 14px;
+}
+
+.aiSheetRetryBtn {
+    padding: 9px 20px;
+    background: #54738C;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.aiSheetRetryBtn:hover {
+    background: #3f5669;
+}
+
+/* 카테고리 컨테이너 */
+.aiSheetCategories {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* 스크롤바 스타일 */
+.aiSheetBody::-webkit-scrollbar {
+    width: 6px;
+}
+
+.aiSheetBody::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.aiSheetBody::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 3px;
+}
+
+.aiSheetBody::-webkit-scrollbar-thumb:hover {
+    background: #adb5bd;
+}
+
+/* 반응형 - 작은 모바일 */
+@media (max-width: 480px) {
+    .aiSheetPanel {
+        height: min(calc(100dvh - var(--tabbar-height) - 8px), 860px);
+    }
+
+    .aiSheetHeader {
+        padding: 14px 16px;
+    }
+
+    .aiSheetHeader h1 {
+        font-size: 17px;
+    }
+
+    .aiSheetSection {
+        margin-bottom: 28px;
+        padding: 0 14px;
+    }
+
+    .aiSheetSectionTitle {
+        font-size: 15px;
+    }
+}

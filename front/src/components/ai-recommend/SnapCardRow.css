@@ -1,0 +1,62 @@
+/* 스냅 카드 Row 스타일 */
+
+.snap-card-row {
+    width: 100%;
+    overflow: hidden;
+}
+
+.snap-card-row__scroll-container {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 10px;
+    -webkit-overflow-scrolling: touch;
+
+    /* 스크롤바 숨김 (선택적) */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE/Edge */
+}
+
+/* 웹킷 스크롤바 숨김 */
+.snap-card-row__scroll-container::-webkit-scrollbar {
+    display: none;
+}
+
+/* 스크롤바 표시 버전 (주석 처리) */
+/*
+.snap-card-row__scroll-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.snap-card-row__scroll-container::-webkit-scrollbar-track {
+  background: #f8f9fa;
+  border-radius: 3px;
+}
+
+.snap-card-row__scroll-container::-webkit-scrollbar-thumb {
+  background: #dee2e6;
+  border-radius: 3px;
+}
+
+.snap-card-row__scroll-container::-webkit-scrollbar-thumb:hover {
+  background: #adb5bd;
+}
+*/
+
+.snap-card-row__empty {
+    padding: 40px 16px;
+    text-align: center;
+    color: #868e96;
+    font-size: 14px;
+}
+
+/* 반응형 */
+@media (max-width: 480px) {
+    .snap-card-row__scroll-container {
+        gap: 8px;
+        padding-bottom: 8px;
+    }
+}

@@ -26,13 +26,15 @@ public class SnapListResponseDto {
     @Getter
     @Builder
     public static class SnapDto {
-        private Long snapId;
+        private String snapId; // Long → String (JS Number 정밀도 문제)
+        private String snapThumbnailUrl; // image_urls[0]
         private List<MusinsaProductDto> musinsaProducts;
 
         // of 메서드: 정적 팩토리 생성 방식(객체 생성을 위한 메서드)
-        public static SnapDto of(MusinsaSnap snap, List<MusinsaProductDto> products) {
+        public static SnapDto of(MusinsaSnap snap, List<MusinsaProductDto> products, String thumbnailUrl) {
             return SnapDto.builder()
-                    .snapId(snap.getSnapId())
+                    .snapId(String.valueOf(snap.getSnapId())) // Long → String 변환
+                    .snapThumbnailUrl(thumbnailUrl)
                     .musinsaProducts(products)
                     .build();
         }
