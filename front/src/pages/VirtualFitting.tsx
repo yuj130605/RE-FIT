@@ -116,7 +116,7 @@ const HistoryModal = ({
                   <img
                     src={item.resultImageUrl!}
                     alt={`Fitting ${item.jobId}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 </button>
               ))}
