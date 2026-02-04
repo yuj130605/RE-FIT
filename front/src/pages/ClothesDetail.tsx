@@ -293,7 +293,7 @@ export default function ClothesDetail() {
 
   const handleDirectTrade = async () => {
     if (!selectedOfferId) return;
-    
+
     // Find the buyer (offerer) from the selected request
     const request = receivedRequests.find(r => r.requestId === selectedOfferId);
     if (!request?.offererId) {
@@ -304,11 +304,11 @@ export default function ClothesDetail() {
     try {
       // 1. Accept the purchase request
       await acceptPurchaseRequestAsFixedApi(selectedOfferId);
-      
+
       // 2. Create chat room with the buyer immediately
       const chatRes = await createChatRoomApi({ otherUserId: request.offererId });
       setCreatedRoomId(chatRes.roomId);
-      
+
       setShowTradeTypeModal(false);
       setShowTradeConfirmModal(true);
     } catch (error) {
@@ -748,7 +748,6 @@ export default function ClothesDetail() {
         </div>
 
         <div className="mb-6">
-          <div className="text-sm text-gray-500 mb-2">스타일</div>
           <div className="flex flex-wrap gap-2">
             {product.styles && product.styles.length > 0 ? (
               product.styles.map((style, idx) => (
@@ -757,7 +756,7 @@ export default function ClothesDetail() {
                 </span>
               ))
             ) : (
-              <span className="text-sm text-gray-500">정보 없음</span>
+              <span className="text-sm text-gray-500"></span>
             )}
           </div>
         </div>
