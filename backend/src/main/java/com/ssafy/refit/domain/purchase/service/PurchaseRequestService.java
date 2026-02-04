@@ -79,7 +79,7 @@ public class PurchaseRequestService {
                                 });
 
                 // 거래 진행 중 여부 확인
-                if(validateNoActiveTrade(clothesId)) {
+                if (validateNoActiveTrade(clothesId)) {
                         throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 보낼 수 없습니다.");
                 }
 
@@ -102,19 +102,18 @@ public class PurchaseRequestService {
 
                 // 판매자에게 알림 전송
                 notificationService.createNotification(
-                        clothes.getOwner().getUserId(),
-                        NotificationType.PURCHASE_OFFER,
-                        "구매 제안 알림",
-                        offerer.getNickname() + "님이 " + "구매 제안을 보냈습니다.",
-                        clothesId
-                );
+                                clothes.getOwner().getUserId(),
+                                NotificationType.PURCHASE_OFFER,
+                                "구매 제안 알림",
+                                offerer.getNickname() + "님이 " + "구매 제안을 보냈습니다.",
+                                clothesId);
         }
 
         /**
          * 의류 소유자가 받은 구매 요청 목록 조회
          */
         public PageResponse<PurchaseOfferResponse> getReceivedRequestsByClothes(Integer clothesId,
-                                                                                Integer userId, Pageable pageable) {
+                        Integer userId, Pageable pageable) {
                 // 의류 존재 여부 확인
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("해당 의류를 찾을 수 없습니다."));
@@ -180,7 +179,7 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
-                if(validateNoActiveTrade(clothes.getClothesId())) {
+                if (validateNoActiveTrade(clothes.getClothesId())) {
                         throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 수락할 수 없습니다.");
                 }
 
@@ -247,7 +246,7 @@ public class PurchaseRequestService {
                         throw new ForbiddenException("해당 요청을 수락할 권한이 없습니다.");
                 }
 
-                if(validateNoActiveTrade(clothes.getClothesId())) {
+                if (validateNoActiveTrade(clothes.getClothesId())) {
                         throw new IllegalStateException("거래가 진행 중인 의류는 구매 요청을 수락할 수 없습니다.");
                 }
 
@@ -266,15 +265,13 @@ public class PurchaseRequestService {
                 log.info("구매 요청 수락 (즉시 거래): requestId={}, clothesId={}, tradeId={}",
                                 requestId, clothes.getClothesId(), trade.getTradeId());
 
-
                 // 구매자에게 거래 성립 알림 전송
                 notificationService.createNotification(
-                        request.getOfferer().getUserId(),
-                        NotificationType.TRADE_SELLER_CONFIRMED,
-                        "구매 요청 수락 알림",
-                        "판매자가 수락한 요청이 있습니다.",
-                        null
-                );
+                                request.getOfferer().getUserId(),
+                                NotificationType.TRADE_SELLER_CONFIRMED,
+                                "구매 요청 수락 알림",
+                                "판매자가 수락한 요청이 있습니다.",
+                                (Integer) null);
 
                 // 모든 구매 요청 삭제
                 List<PurchaseRequest> allRequests = purchaseRequestRepository
@@ -293,7 +290,7 @@ public class PurchaseRequestService {
         @Transactional
         public void deletePurchaseRequest(Long requestId, Integer userId) {
                 PurchaseRequest request = purchaseRequestRepository.findById(requestId)
-                        .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
+                                .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 구매 요청입니다."));
 
                 Integer ownerId = request.getClothes().getOwner().getUserId();
                 Integer offererId = request.getOfferer().getUserId();
