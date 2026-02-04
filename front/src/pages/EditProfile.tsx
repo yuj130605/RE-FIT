@@ -83,7 +83,7 @@ export default function EditProfile() {
         setWeight(profile.weight?.toString() || "");
         setGender(profile.gender || "");
         setBodyTypeId(profile.bodyTypeId || 0);
-        setAvatarUrl(profile.avatarUrl || "");
+        setAvatarUrl(profile.avatarUrl ? `${profile.avatarUrl}?t=${Date.now()}` : "");
         setInitialStyles(prefRes.styleIds || []);
         setSelectedStyles(prefRes.styleIds || []);
         setNicknameChecked(true);
