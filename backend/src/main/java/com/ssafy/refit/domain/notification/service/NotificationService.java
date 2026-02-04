@@ -32,7 +32,6 @@ public class NotificationService {
     /**
      * 알림 생성 및 WebSocket으로 전송
      */
-    @Transactional
     /**
      * 알림 생성 및 WebSocket으로 전송 (Integer relatedId 호환용)
      */
