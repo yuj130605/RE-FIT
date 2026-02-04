@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { ChevronLeft, Clock, CheckCircle, Eye, X } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import { Button } from "@/components/button";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getUserPurchaseHistoryApi } from "@/api/user";
 import { confirmTradeByBuyerApi, cancelTradeApi } from "@/api/trade";
@@ -162,9 +163,9 @@ export default function PurchaseBids() {
                   alt={purchase.productName}
                   className="w-20 h-20 object-cover rounded-lg"
                 />
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-semibold text-gray-900 break-words">
+                    <h3 className="font-semibold text-gray-900 truncate pr-2 flex-1 min-w-0">
                       {purchase.productName}
                     </h3>
                     {purchase.status === "TRADING" && (
@@ -186,7 +187,7 @@ export default function PurchaseBids() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-500 mb-1 break-words">
+                  <p className="text-sm text-gray-500 mb-1 truncate">
                     판매자: {purchase.counterpartNickname}
                   </p>
                   <p className="text-base font-bold text-gray-900">
@@ -247,29 +248,31 @@ export default function PurchaseBids() {
 
       {showCancelModal && selectedPurchase && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg w-80">
+          <div className="bg-white p-6 rounded-2xl shadow-lg w-80 mx-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">거래 취소</h3>
               <button onClick={() => setShowCancelModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
-            <p className="text-sm text-gray-500 mb-4">
+            <p className="text-sm text-gray-500 mb-4 break-all">
               {selectedPurchase.productName} 거래를 취소하시겠습니까?
             </p>
-            <div className="flex gap-2">
-              <button
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
                 onClick={() => setShowCancelModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 py-3 border-gray-300 text-gray-700 font-medium"
               >
                 취소
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 onClick={confirmCancel}
-                className="flex-1 py-2 bg-red-500 text-white rounded-xl text-sm font-medium hover:bg-red-600 transition-colors"
+                className="flex-1 py-3 font-medium"
               >
                 확인
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -277,29 +280,31 @@ export default function PurchaseBids() {
 
       {showConfirmModal && selectedPurchase && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg w-80">
+          <div className="bg-white p-6 rounded-2xl shadow-lg w-80 mx-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-gray-900">구매 확정</h3>
               <button onClick={() => setShowConfirmModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
-            <p className="text-sm text-gray-500 mb-4">
+            <p className="text-sm text-gray-500 mb-4 break-all">
               {selectedPurchase.productName} 구매를 확정하시겠습니까?
             </p>
-            <div className="flex gap-2">
-              <button
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
                 onClick={() => setShowConfirmModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 py-3 border-gray-300 text-gray-700 font-medium"
               >
                 취소
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 onClick={confirmPurchase}
-                className="flex-1 py-2 bg-[#54738C] text-white rounded-xl text-sm font-medium hover:bg-[#435c70] transition-colors"
+                className="flex-1 py-3 font-medium"
               >
                 확인
-              </button>
+              </Button>
             </div>
           </div>
         </div>

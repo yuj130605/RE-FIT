@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { ChevronLeft, Clock, CheckCircle, Eye, X } from "lucide-react";
 import BottomNav from "@/components/BottomNav";
+import { Button } from "@/components/button";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getUserSalesHistoryApi } from "@/api/user";
 import { confirmTradeBySellerApi, cancelTradeApi } from "@/api/trade";
@@ -154,9 +155,9 @@ export default function SalesHistory() {
                   alt={sale.productName}
                   className="w-20 h-20 object-cover rounded-lg"
                 />
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-semibold text-gray-900 break-words">
+                    <h3 className="font-semibold text-gray-900 truncate pr-2 flex-1 min-w-0">
                       제품명: {sale.productName}
                     </h3>
                     {sale.status === "TRADING" && (
@@ -178,7 +179,7 @@ export default function SalesHistory() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-500 mb-1 break-words">
+                  <p className="text-sm text-gray-500 mb-1 truncate">
                     구매자: {sale.counterpartNickname}
                   </p>
                   <p className="text-base font-bold text-gray-900">
@@ -246,22 +247,24 @@ export default function SalesHistory() {
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
-            <p className="text-sm text-gray-600 mb-6">
-              <span className="font-semibold">{selectedSale.productName}</span> 거래를 취소하시겠습니까?
+            <p className="text-sm text-gray-500 mb-4 break-all">
+              {selectedSale.productName} 거래를 취소하시겠습니까?
             </p>
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="outline"
                 onClick={() => setShowCancelModal(false)}
-                className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 py-3 border-gray-300 text-gray-700 font-medium"
               >
                 아니오
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="danger"
                 onClick={confirmCancel}
-                className="flex-1 py-3 bg-[#F57F7A] text-white rounded-xl text-sm font-medium hover:bg-[#F57F7A]/90 transition-colors"
+                className="flex-1 py-3 font-medium"
               >
                 취소하기
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -276,25 +279,27 @@ export default function SalesHistory() {
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
-            <p className="text-sm text-gray-600 mb-2">
+            <p className="text-sm text-gray-600 mb-2 break-all">
               <span className="font-semibold">{selectedSale.productName}</span> 판매를 확정하시겠습니까?
             </p>
             <p className="text-xs text-gray-500 mb-6">
               확정 후 구매자는 거래를 취소할 수 없습니다.
             </p>
             <div className="flex gap-3">
-              <button
+              <Button
+                variant="outline"
                 onClick={() => setShowConfirmModal(false)}
-                className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 py-3 border-gray-300 text-gray-700 font-medium"
               >
                 취소
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
                 onClick={confirmSale}
-                className="flex-1 py-3 bg-[#54738C] text-white rounded-xl text-sm font-medium hover:bg-[#435c70] transition-colors"
+                className="flex-1 py-3 font-medium"
               >
                 확정하기
-              </button>
+              </Button>
             </div>
           </div>
         </div>
