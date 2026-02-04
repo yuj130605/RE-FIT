@@ -1,0 +1,70 @@
+/* 카테고리 섹션 스타일 */
+
+.used-category-section {
+    max-width: 100%;
+}
+
+.used-category-section__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.used-category-section__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #2F3541;
+}
+
+.used-category-section__count {
+    font-size: 12px;
+    font-weight: 500;
+    color: #868e96;
+}
+
+.used-category-section__scroll-container {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 8px;
+    margin: 0 -16px;
+    /* ⚠️ 섹션 패딩 상쇄 */
+    padding-left: 16px;
+    padding-right: 16px;
+    -webkit-overflow-scrolling: touch;
+
+    /* 스크롤바 숨김 */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE/Edge */
+}
+
+/* 웹킷 스크롤바 숨김 */
+.used-category-section__scroll-container::-webkit-scrollbar {
+    display: none;
+}
+
+/* 반응형 */
+@media (max-width: 480px) {
+    .used-category-section__header {
+        margin-bottom: 8px;
+    }
+
+    .used-category-section__title {
+        font-size: 14px;
+    }
+
+    .used-category-section__count {
+        font-size: 11px;
+    }
+
+    .used-category-section__scroll-container {
+        gap: 8px;
+        margin: 0 -14px;
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+}

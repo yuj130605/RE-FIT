@@ -92,8 +92,11 @@ public class SnapService {
                                                         .stream().map(MusinsaProductDto::from)
                                                         .toList();
 
-                                        // 스냅 엔티티 + 상품 DTO 리스트 -> 스냅 DTO 변환
-                                        return SnapDto.of(snap, productDtos);
+                                        // image_urls[0] 추출 (썸네일)
+                                        String thumbnailUrl = extractThumbnailUrl(snap.getImageUrls());
+
+                                        // 스냅 엔티티 + 상품 DTO 리스트 + 썸네일 -> 스냅 DTO 변환
+                                        return SnapDto.of(snap, productDtos, thumbnailUrl);
                                 })
                                 .toList();
 
@@ -168,5 +171,33 @@ public class SnapService {
                                 .anyMatch(i -> i.getParentCategoryId() != null
                                                 && BOTTOM_CATEGORIES.contains(i.getParentCategoryId()));
                 return hasTop && hasBottom;
+        }
+
+        /**
+         * image_urls JSON에서 첫 번째 URL 추출
+         * 
+         * @param imageUrlsJson JSON 배열 문자열 (예: ["url1", "url2"])
+         * @return 첫 번째 URL, 없으면 null
+         */
+        private String extractThumbnailUrl(String imageUrlsJson) {
+                if (imageUrlsJson == null || imageUrlsJson.trim().isEmpty()) {
+                        return null;
+                }
+
+                try {
+                        // JSON 배열 파싱: ["url1", "url2"] -> url1
+                        String trimmed = imageUrlsJson.trim();
+                        if (trimmed.startsWith("[") && trimmed.contains("\"")) {
+                                int firstQuote = trimmed.indexOf("\"");
+                                int secondQuote = trimmed.indexOf("\"", firstQuote + 1);
+                                if (firstQuote != -1 && secondQuote != -1) {
+                                        return trimmed.substring(firstQuote + 1, secondQuote);
+                                }
+                        }
+                        return null;
+                } catch (Exception e) {
+                        log.warn("[SnapService] image_urls 파싱 실패: {}", imageUrlsJson, e);
+                        return null;
+                }
         }
 }

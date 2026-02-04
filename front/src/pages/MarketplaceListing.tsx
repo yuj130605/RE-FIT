@@ -11,6 +11,10 @@ import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
 
+// AI 추천 관련 import
+import { useAiRecommendController } from '@/hooks/useAiRecommendController';
+import { AiRecommendResultSheet } from '@/components/ai-recommend/AiRecommendResultSheet';
+
 import { getCategoriesApi, getStylesApi } from '@/api/metadata';
 import { searchPublicClothesApi, getMyClothesApi } from '@/api/clothes';
 import type { CategoryResponse, StyleOrBodyTypeResponse } from '@/types/metadata';
@@ -389,6 +393,17 @@ function MarketplaceListingContent() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [mode, setMode] = useState<MarketplaceMode>('NONE');
   const [toastMessage, setToastMessage] = useState("");
+
+  // AI 추천 컨트롤러
+  const {
+    state: aiState,
+    handleClothesSelect,
+    handleExecuteAiRecommend,
+    handleSnapSelect,
+    handleCloseModal,
+    retryLoadSnaps,
+    retryLoadUsed,
+  } = useAiRecommendController(userId ? Number(userId) : undefined);
 
   useEffect(() => {
     if (toastMessage) {
@@ -876,13 +891,32 @@ function MarketplaceListingContent() {
     }
   };
 
-  const executeAIRecommend = () => {
+  const executeAIRecommend = async () => {
     if (totalPinnedCount !== 1) {
       setToastMessage("AI 추천은 정확히 1개의 아이템을 선택해야 합니다.");
       return;
     }
-    setToastMessage("선택하신 아이템을 기반으로 AI 추천 조합을 생성합니다...");
-    // TODO: AI 추천 로직 실행
+
+    // 선택된 아이템 찾기
+    const selectedProduct = categories
+      .flatMap(cat =>
+        cat.items.filter(item => cat.pinnedProductIds?.has(item.id))
+      )[0];
+
+    if (!selectedProduct) {
+      setToastMessage("선택된 아이템을 찾을 수 없습니다.");
+      return;
+    }
+
+    try {
+      // AI 컨트롤러로 옷 선택 및 모달 실행
+      await handleClothesSelect(Number(selectedProduct.id));
+      await handleExecuteAiRecommend();
+      setToastMessage("AI 추천을 불러오는 중...");
+    } catch (error) {
+      console.error("AI 추천 실행 실패:", error);
+      setToastMessage("AI 추천 실행에 실패했습니다.");
+    }
   };
 
   const executeVirtualFitting = () => {
@@ -1081,6 +1115,26 @@ function MarketplaceListingContent() {
           </div>
         </div>
       )}
+
+      {/* AI 추천 결과 모달 */}
+      <AiRecommendResultSheet
+        isOpen={aiState.isModalOpen}
+        onClose={handleCloseModal}
+        snaps={aiState.snapsResponse?.snaps || []}
+        selectedSnapId={aiState.selectedSnapId}
+        onSnapSelect={handleSnapSelect}
+        isLoadingSnaps={aiState.isLoadingSnaps}
+        snapsError={aiState.snapsError}
+        onRetrySnaps={retryLoadSnaps}
+        used={aiState.used}
+        isLoadingUsed={aiState.isLoadingUsed}
+        usedError={aiState.usedError}
+        onRetryUsed={retryLoadUsed}
+        onClothesClick={(clothesId) => {
+          // 추천 상품 클릭 시 상세 페이지로 이동
+          navigate(`/product/${clothesId}`);
+        }}
+      />
 
       {/* Toast Notification */}
       {
