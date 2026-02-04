@@ -73,7 +73,7 @@ export default function NotificationDropdown({
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const target = e.currentTarget;
     const scrollBottom = target.scrollHeight - target.scrollTop - target.clientHeight;
-    
+
     // 하단에서 50px 이내이고, 더 로드할 데이터가 있으며, 현재 로딩 중이 아닐 때
     if (scrollBottom < 50 && hasMore && !isLoadingMore) {
       onLoadMore();
@@ -142,7 +142,7 @@ export default function NotificationDropdown({
       </div>
 
       {/* Notifications List */}
-      <div 
+      <div
         ref={listRef}
         className="overflow-y-auto flex-1"
         onScroll={handleScroll}
@@ -157,9 +157,8 @@ export default function NotificationDropdown({
             <button
               key={notification.notificationId}
               onClick={() => handleNotificationClick(notification)}
-              className={`w-full p-4 text-left hover:bg-gray-50 border-b border-gray-50 transition-colors ${
-                !notification.isRead ? "bg-blue-50" : ""
-              }`}
+              className={`w-full p-4 text-left hover:bg-gray-50 border-b border-gray-50 transition-colors ${!notification.isRead ? "bg-blue-50" : ""
+                }`}
             >
               <div className="flex gap-3">
                 <div className="flex-shrink-0 mt-0.5">
@@ -174,7 +173,7 @@ export default function NotificationDropdown({
                       <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 mt-1" />
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 line-clamp-2 mb-1">
+                  <p className="text-sm text-gray-600 line-clamp-2 mb-1 break-all">
                     {notification.message}
                   </p>
                   <p className="text-xs text-gray-400">

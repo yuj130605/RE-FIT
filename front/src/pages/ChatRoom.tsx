@@ -517,7 +517,7 @@ export default function ChatRoom() {
                     : "bg-white text-gray-900"
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
-                  <div className="text-sm whitespace-pre-wrap break-words">
+                  <div className="text-sm whitespace-pre-wrap break-all">
                     {renderMessageContent(msg.content)}
                   </div>
                   <div className="flex items-center justify-end gap-1 mt-1">
@@ -572,10 +572,10 @@ export default function ChatRoom() {
             )}
             <textarea
               value={newMessage}
-              maxLength={100}
+              maxLength={500}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val.length > 100) return;
+                if (val.length > 500) return;
                 setNewMessage(val);
 
                 const lastAt = val.lastIndexOf('@');

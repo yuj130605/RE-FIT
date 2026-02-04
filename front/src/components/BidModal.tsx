@@ -41,8 +41,8 @@ export default function BidModal({
     if (isNaN(value) || value <= 0) {
       return "올바른 입찰 금액을 입력해주세요";
     }
-    if (value > MAX_BID) {
-      return `최대 입찰 금액은 ${MAX_BID.toLocaleString()}원입니다`;
+    if (currentPrice == MAX_BID) {
+      return "최고값 입니다";
     }
     if (value <= currentPrice) {
       return `현재가(${currentPrice.toLocaleString()}원)보다 높은 금액을 입력해주세요`;

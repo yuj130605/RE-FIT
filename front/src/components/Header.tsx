@@ -87,7 +87,7 @@ export default function Header({
   // Live 알림 업데이트
   useEffect(() => {
     if (!liveNotifications || liveNotifications.length === 0) return;
-    
+
     console.log("[Header] Live notifications update:", liveNotifications);
     setAllNotifications(prev => {
       const newNotifs = liveNotifications.filter(
@@ -150,7 +150,7 @@ export default function Header({
       const nextPage = currentPage + 1;
       console.log(`[Header] Loading more notifications - page: ${nextPage}`);
       const notifData = await getNotificationsApi(nextPage, 20);
-      
+
       setAllNotifications((prev) => [...prev, ...notifData.items]);
       setCurrentPage(nextPage);
       setHasMore(notifData.currentPage < notifData.totalPages - 1);
@@ -217,6 +217,17 @@ export default function Header({
         >
           <Inbox className="w-4 h-4" />
           구매요청 목록
+        </button>
+
+        <button
+          onClick={() => {
+            navigate("/wishlist");
+            setIsMenuOpen(false);
+          }}
+          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+        >
+          <Heart className="w-4 h-4" />
+          관심상품
         </button>
 
         <button
