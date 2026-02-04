@@ -10,6 +10,8 @@ import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
 import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.purchase.dto.PurchaseOfferAcceptRequest;
 import com.ssafy.refit.domain.purchase.dto.PurchaseOfferCreateRequest;
 import com.ssafy.refit.domain.purchase.dto.PurchaseOfferResponse;
@@ -47,6 +49,7 @@ public class PurchaseRequestService {
         private final BidsRepository bidsRepository;
         private final AuctionCacheService auctionCacheService;
         private final TradeRepository tradeRepository;
+        private final NotificationService notificationService;
 
         /**
          * 구매 요청 생성
@@ -96,6 +99,15 @@ public class PurchaseRequestService {
 
                 purchaseRequestRepository.save(request);
                 log.info("구매 요청 생성 완료: clothesId={}, userId={}, offerPrice={}", clothesId, userId, dto.getOfferPrice());
+
+                // 판매자에게 알림 전송
+                notificationService.createNotification(
+                        clothes.getOwner().getUserId(),
+                        NotificationType.PURCHASE_OFFER,
+                        "구매 제안 알림",
+                        offerer.getNickname() + "님이 " + "구매 제안을 보냈습니다.",
+                        clothesId
+                );
         }
 
         /**
@@ -253,6 +265,16 @@ public class PurchaseRequestService {
                 tradeRepository.save(trade);
                 log.info("구매 요청 수락 (즉시 거래): requestId={}, clothesId={}, tradeId={}",
                                 requestId, clothes.getClothesId(), trade.getTradeId());
+
+
+                // 구매자에게 거래 성립 알림 전송
+                notificationService.createNotification(
+                        request.getOfferer().getUserId(),
+                        NotificationType.TRADE_SELLER_CONFIRMED,
+                        "구매 요청 수락 알림",
+                        "판매자가 수락한 요청이 있습니다.",
+                        null
+                );
 
                 // 모든 구매 요청 삭제
                 List<PurchaseRequest> allRequests = purchaseRequestRepository

@@ -10,6 +10,8 @@ import com.ssafy.refit.domain.auction.entity.Bid;
 import com.ssafy.refit.domain.auction.repository.BidsRepository;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import com.ssafy.refit.domain.clothes.repository.SalesInfoRepository;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class AuctionService {
     private final SalesInfoRepository salesInfoRepository;
     private final BidsRepository bidsRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // Redis 캐싱 서비스
     // 입찰 정보를 Redis에 캐싱하여 빠른 조회 제공
@@ -155,6 +158,17 @@ public class AuctionService {
                 .bidPrice(dto.getBidPrice())
                 .build();
         bidsRepository.save(bid);
+
+        // 이전 최고 입찰자에게 알림 전송
+        if (latestBid != null && !latestBid.getBidder().getUserId().equals(userId)) {
+            notificationService.createNotification(
+                    latestBid.getBidder().getUserId(),
+                    NotificationType.BID_OUTBID,
+                    "최고 입찰자 변경 알림",
+                    "빼앗긴 최고 입찰이 있습니다!",
+                    clothesId
+            );
+        }
 
         // SalesInfo 업데이트
         salesInfo.updateBid(dto.getBidPrice());

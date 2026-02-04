@@ -4,6 +4,8 @@ import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.trade.entity.Trade;
 import com.ssafy.refit.domain.trade.entity.TradeStatus;
 import com.ssafy.refit.domain.trade.repository.TradeRepository;
@@ -21,6 +23,7 @@ public class TradeService {
 
     private final TradeRepository tradeRepository;
     private final ClothesRepository clothesRepository;
+    private final NotificationService notificationService;
 
     // 판매자 거래 확정
     @Transactional
@@ -41,6 +44,15 @@ public class TradeService {
         }
 
         trade.confirmSeller();
+        
+        // 구매자에게 판매자 확정 알림
+        notificationService.createNotification(
+                trade.getBuyer().getUserId(),
+                NotificationType.TRADE_SELLER_CONFIRMED,
+                "판매자 거래 확정",
+                "판매자가 거래를 확정했습니다.",
+                trade.getClothesId()
+        );
         
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
@@ -67,6 +79,15 @@ public class TradeService {
         }
 
         trade.confirmBuyer();
+        
+        // 판매자에게 구매자 확정 알림
+        notificationService.createNotification(
+                trade.getSeller().getUserId(),
+                NotificationType.TRADE_BUYER_CONFIRMED,
+                "구매자 거래 확정",
+                "구매자가 거래를 확정했습니다.",
+                trade.getClothesId()
+        );
         
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
@@ -135,6 +156,23 @@ public class TradeService {
                     clothes.getClothesId(),
                     oldOwner.getUserId(),
                     newOwner.getUserId());
+            
+            // 양쪽 모두에게 거래 완료 알림
+            notificationService.createNotification(
+                    oldOwner.getUserId(),
+                    NotificationType.TRADE_COMPLETED,
+                    "거래 완료",
+                    "완료된 거래가 있습니다.",
+                    clothes.getClothesId()
+            );
+            
+            notificationService.createNotification(
+                    newOwner.getUserId(),
+                    NotificationType.TRADE_COMPLETED,
+                    "거래 완료",
+                    "완료된 거래가 있습니다.",
+                    clothes.getClothesId()
+            );
         } else {
             log.warn("거래 완료되었으나 의류를 찾을 수 없음 - tradeId: {}, clothesId: {}",
                     trade.getTradeId(),

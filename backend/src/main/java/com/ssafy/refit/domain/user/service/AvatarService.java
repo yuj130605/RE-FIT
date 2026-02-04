@@ -1,6 +1,8 @@
 package com.ssafy.refit.domain.user.service;
 
 import com.ssafy.refit.domain.metadata.util.ImageCompressUtil;
+import com.ssafy.refit.domain.notification.entity.NotificationType;
+import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.user.dto.AiAvatarRequest;
 import com.ssafy.refit.domain.user.dto.AiAvatarResponse;
 import com.ssafy.refit.domain.user.entity.User;
@@ -24,6 +26,7 @@ public class AvatarService {
 
     private final WebClient aiWebClient;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Async("avatarTaskExecutor")
     @Transactional
@@ -70,6 +73,16 @@ public class AvatarService {
             userRepository.save(user);
 
             log.debug("아바타 업데이트 완료 - userId: {}, avatarImgUrl: {}", user.getUserId(), aiResponse.getAvatarImgUrl());
+
+            // 사용자에게 완료 알림 전송
+            notificationService.createNotification(
+                    user.getUserId(),
+                    NotificationType.AVATAR_COMPLETE,
+                    "가상 아바타 생성 완료",
+                    "가상 아바타가 생성되었습니다.",
+                    null
+            );
+            log.info("아바타 생성 완료 알림 전송 - userId: {}", user.getUserId());
 
         } catch (Exception e) {
             log.error("아바타 생성 중 오류 발생 - userId: {}, error: {}", user.getUserId(), e.getMessage(), e);
