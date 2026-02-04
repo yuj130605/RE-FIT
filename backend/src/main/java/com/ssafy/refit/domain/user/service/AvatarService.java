@@ -42,8 +42,8 @@ public class AvatarService {
             AiAvatarRequest aiRequest = AiAvatarRequest.of(user, imgBase64, realismLevel);
 
             // 디버깅: 요청 데이터 로깅
-            log.debug("AI 서버 요청 - userId: {}, gender: {}, height: {}, weight: {}, realismLevel: {}, imageLength: {}", 
-                    aiRequest.getUserId(), aiRequest.getGender(), aiRequest.getHeight(), 
+            log.debug("AI 서버 요청 - userId: {}, gender: {}, height: {}, weight: {}, realismLevel: {}, imageLength: {}",
+                    aiRequest.getUserId(), aiRequest.getGender(), aiRequest.getHeight(),
                     aiRequest.getWeight(), aiRequest.getRealismLevel(),
                     aiRequest.getImgBase64() != null ? aiRequest.getImgBase64().length() : 0);
 
@@ -56,7 +56,7 @@ public class AvatarService {
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(),
                             clientResponse -> clientResponse.bodyToMono(String.class)
                                     .map(errorBody -> {
-                                        log.error("AI 서버 에러 응답 - status: {}, body: {}", 
+                                        log.error("AI 서버 에러 응답 - status: {}, body: {}",
                                                 clientResponse.statusCode(), errorBody);
                                         return new RuntimeException("AI server error: " + errorBody);
                                     }))
@@ -80,8 +80,7 @@ public class AvatarService {
                     NotificationType.AVATAR_COMPLETE,
                     "가상 아바타 생성 완료",
                     "가상 아바타가 생성되었습니다.",
-                    null
-            );
+                    (Integer) null);
             log.info("아바타 생성 완료 알림 전송 - userId: {}", user.getUserId());
 
         } catch (Exception e) {
@@ -97,8 +96,8 @@ public class AvatarService {
     private String resizeAndEncodeImage(org.springframework.web.multipart.MultipartFile image) throws IOException {
         byte[] compressedBytes = ImageCompressUtil.compressToJpeg(
                 image.getBytes(),
-                1000,  // 긴 축 최대 1000px
-                0.8f   // 품질 80%
+                1000, // 긴 축 최대 1000px
+                0.8f // 품질 80%
         );
 
         String base64 = Base64.getEncoder().encodeToString(compressedBytes);
