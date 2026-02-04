@@ -334,8 +334,8 @@ export default function VirtualFitting() {
             if (parsed.excludedParts) setExcludedParts(parsed.excludedParts);
             else setExcludedParts({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
 
-            if (parsed.fittingResultUrl) setFittingResultUrl(parsed.fittingResultUrl);
-            else setFittingResultUrl(null);
+            // fittingResultUrl은 복원하지 않음 - 항상 현재 아바타 표시
+            setFittingResultUrl(null);
           } catch (e) {
             console.error("Failed to parse saved state", e);
           }
@@ -360,11 +360,11 @@ export default function VirtualFitting() {
     const state = {
       selectedClothes,
       pinnedItems,
-      excludedParts,
-      fittingResultUrl
+      excludedParts
+      // fittingResultUrl은 저장하지 않음 - 페이지 접속 시 항상 현재 아바타 표시
     };
     sessionStorage.setItem(storageKey, JSON.stringify(state));
-  }, [selectedClothes, pinnedItems, excludedParts, fittingResultUrl, isInitialized, userId]);
+  }, [selectedClothes, pinnedItems, excludedParts, isInitialized, userId]);
 
   // Fetch User Avatar
   useEffect(() => {
