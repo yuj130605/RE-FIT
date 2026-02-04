@@ -58,6 +58,27 @@ const HistoryModal = ({
   onSelectItem: (job: FittingJobResponse) => void;
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const startYRef = useRef(0);
+  const startExpandedRef = useRef(false);
+
+  const handleDragStart = (clientY: number) => {
+    setIsDragging(true);
+    startYRef.current = clientY;
+    startExpandedRef.current = isExpanded;
+  };
+
+  const handleDragEnd = (clientY: number) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    const diff = startYRef.current - clientY;
+    // Drag up (diff > 50) = expand, Drag down (diff < -50) = collapse
+    if (diff > 50 && !startExpandedRef.current) {
+      setIsExpanded(true);
+    } else if (diff < -50 && startExpandedRef.current) {
+      setIsExpanded(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -67,32 +88,30 @@ const HistoryModal = ({
     <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className={`relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ${isExpanded ? "h-[80vh]" : "h-[50vh]"
-          }`}
+        className={`relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl transition-all ${isDragging ? '' : 'duration-300'} ${isExpanded ? "h-[80vh]" : "h-[50vh]"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Handle */}
-        <div className="flex justify-center pt-3 pb-2">
+        {/* Draggable Handle */}
+        <div
+          className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+          onMouseDown={(e) => handleDragStart(e.clientY)}
+          onMouseUp={(e) => handleDragEnd(e.clientY)}
+          onMouseLeave={(e) => isDragging && handleDragEnd(e.clientY)}
+          onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
+          onTouchEnd={(e) => handleDragEnd(e.changedTouches[0].clientY)}
+        >
           <div className="w-10 h-1 bg-gray-300 rounded-full" />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pb-3 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900">피팅 이력</h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              {isExpanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              <X size={20} />
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* Content */}
@@ -116,7 +135,7 @@ const HistoryModal = ({
                   <img
                     src={item.resultImageUrl!}
                     alt={`Fitting ${item.jobId}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 </button>
               ))}
@@ -206,6 +225,8 @@ export default function VirtualFitting() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyItems, setHistoryItems] = useState<FittingJobResponse[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [showImagePreview, setShowImagePreview] = useState(false);
+  const [isItemsExpanded, setIsItemsExpanded] = useState(false);
 
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
@@ -334,8 +355,8 @@ export default function VirtualFitting() {
             if (parsed.excludedParts) setExcludedParts(parsed.excludedParts);
             else setExcludedParts({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
 
-            if (parsed.fittingResultUrl) setFittingResultUrl(parsed.fittingResultUrl);
-            else setFittingResultUrl(null);
+            // fittingResultUrl은 복원하지 않음 - 항상 현재 아바타 표시
+            setFittingResultUrl(null);
           } catch (e) {
             console.error("Failed to parse saved state", e);
           }
@@ -360,18 +381,18 @@ export default function VirtualFitting() {
     const state = {
       selectedClothes,
       pinnedItems,
-      excludedParts,
-      fittingResultUrl
+      excludedParts
+      // fittingResultUrl은 저장하지 않음 - 페이지 접속 시 항상 현재 아바타 표시
     };
     sessionStorage.setItem(storageKey, JSON.stringify(state));
-  }, [selectedClothes, pinnedItems, excludedParts, fittingResultUrl, isInitialized, userId]);
+  }, [selectedClothes, pinnedItems, excludedParts, isInitialized, userId]);
 
   // Fetch User Avatar
   useEffect(() => {
     if (userId) {
       getUserProfileApi(userId)
         .then(res => {
-          if (res.avatarUrl) setAvatarUrl(res.avatarUrl);
+          if (res.avatarUrl) setAvatarUrl(`${res.avatarUrl}?t=${Date.now()}`);
         })
         .catch(e => console.error("Avatar load failed", e));
     }
@@ -757,7 +778,10 @@ export default function VirtualFitting() {
 
           {/* Avatar Center */}
           <div className="flex-1 flex justify-center mx-6 h-[380px] relative">
-            <div className="h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm">
+            <div
+              className={`h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm ${(fittingResultUrl || avatarUrl) ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
+              onClick={() => (fittingResultUrl || avatarUrl) && setShowImagePreview(true)}
+            >
               {/* Loading Overlay - Avatar Area Only */}
               {isProcessing && jobStatus && <AvatarLoadingOverlay status={jobStatus} />}
 
@@ -794,53 +818,74 @@ export default function VirtualFitting() {
           </div>
         </div>
 
-        {/* Selected Items List */}
-        <div className="bg-[#F8F9FA] rounded-2xl p-5 mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-gray-900">선택된 아이템</h3>
-            <span className="text-[#54738C] font-bold text-lg">{totalPrice.toLocaleString()}원</span>
-          </div>
+        {/* Selected Items List - Collapsible Accordion */}
+        <div className="bg-[#F8F9FA] rounded-2xl mb-6 overflow-hidden">
+          {/* Header - Always visible, clickable */}
+          <button
+            onClick={() => setIsItemsExpanded(!isItemsExpanded)}
+            className="w-full flex justify-between items-center p-5 hover:bg-gray-100/50 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <h3 className="font-bold text-gray-900">선택된 아이템</h3>
+              <span className="text-xs text-gray-500 bg-white px-2 py-0.5 rounded-full">
+                {Object.values(selectedClothes).filter(i => i !== null).length}개
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[#54738C] font-bold text-lg">{totalPrice.toLocaleString()}원</span>
+              {isItemsExpanded ? (
+                <ChevronUp className="w-5 h-5 text-gray-400" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-gray-400" />
+              )}
+            </div>
+          </button>
 
-          <div className="flex flex-col gap-3">
-            {Object.values(selectedClothes).filter(i => i !== null).length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-                <Sparkles className="w-8 h-8 mb-2 opacity-50" />
-                <p className="text-sm">선택된 아이템이 없습니다</p>
-              </div>
-            ) : (
-              Object.entries(selectedClothes).map(([key, item]) => {
-                if (!item) return null;
-                const isPinned = pinnedItems[key as FittingPart];
-                return (
-                  <div key={key} className="flex items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group">
-                    {/* Pin Indicator in List */}
-                    {isPinned && (
-                      <div className="absolute top-2 right-2 text-[#54738C]">
-                        <Pin size={14} fill="currentColor" />
-                      </div>
-                    )}
-
-                    <div className="w-12 h-12 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 mr-3">
-                      <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] text-gray-500 mb-0.5">{item.categoryName}</p>
-                      <p className="text-xs font-medium text-gray-900 break-words line-clamp-2 pr-5">{item.name || '상품명 없음'}</p>
-                    </div>
-                    <div className="flex items-center gap-3 ml-2">
-                      <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
-                      <button
-                        onClick={() => navigate(`/product/${item.id}`)}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        <ExternalLink size={16} />
-                      </button>
-                    </div>
+          {/* Expandable Content */}
+          {isItemsExpanded && (
+            <div className="px-5 pb-5">
+              <div className="flex flex-col gap-3">
+                {Object.values(selectedClothes).filter(i => i !== null).length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                    <Sparkles className="w-8 h-8 mb-2 opacity-50" />
+                    <p className="text-sm">선택된 아이템이 없습니다</p>
                   </div>
-                );
-              })
-            )}
-          </div>
+                ) : (
+                  Object.entries(selectedClothes).map(([key, item]) => {
+                    if (!item) return null;
+                    const isPinned = pinnedItems[key as FittingPart];
+                    return (
+                      <div key={key} className="flex items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group">
+                        {/* Pin Indicator in List */}
+                        {isPinned && (
+                          <div className="absolute top-2 right-2 text-[#54738C]">
+                            <Pin size={14} fill="currentColor" />
+                          </div>
+                        )}
+
+                        <div className="w-12 h-12 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 mr-3">
+                          <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] text-gray-500 mb-0.5">{item.categoryName}</p>
+                          <p className="text-xs font-medium text-gray-900 break-words line-clamp-2 pr-5">{item.name || '상품명 없음'}</p>
+                        </div>
+                        <div className="flex items-center gap-3 ml-2">
+                          <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
+                          <button
+                            onClick={() => navigate(`/product/${item.id}`)}
+                            className="text-gray-400 hover:text-gray-600"
+                          >
+                            <ExternalLink size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -927,6 +972,27 @@ export default function VirtualFitting() {
           }
         }}
       />
+
+      {/* Fullscreen Image Preview Modal */}
+      {showImagePreview && (fittingResultUrl || avatarUrl) && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-4"
+          onClick={() => setShowImagePreview(false)}
+        >
+          <button
+            className="absolute bottom-8 left-1/2 -translate-x-1/2 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
+            onClick={() => setShowImagePreview(false)}
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <img
+            src={fittingResultUrl || avatarUrl || ''}
+            alt={fittingResultUrl ? "Fitting Result" : "Avatar"}
+            className="max-w-full max-h-full object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
 
       {/* Toast Notification */}
       {

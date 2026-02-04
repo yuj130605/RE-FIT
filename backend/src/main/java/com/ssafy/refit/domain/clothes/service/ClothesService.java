@@ -266,6 +266,37 @@ public class ClothesService {
         }
 
         /**
+         * 의류 정보와 판매 정보를 한 번에 수정
+         *
+         * @param clothesId 수정할 의류 ID
+         * @param request   통합 수정 요청 DTO
+         * @param userId    인증된 사용자 ID
+         */
+        @Transactional
+        public void updateClothesAndSalesInfo(Integer clothesId, ClothesAndSalesInfoUpdateRequest request, Integer userId) {
+                // 1. 의류 정보 수정
+                ClothesUpdateRequest clothesUpdate = new ClothesUpdateRequest(
+                        request.getCategoryId(),
+                        request.getImage(),
+                        request.getProductName(),
+                        request.getStyleId(),
+                        request.getPurchasePrice(),
+                        request.getPurchasedAt(),
+                        request.getSize()
+                );
+                updateClothes(clothesId, clothesUpdate, userId);
+
+                // 2. 판매 정보 수정 (있는 경우만)
+                if (request.getSalesPrice() != null || request.getSalesDescription() != null) {
+                        SalesInfoUpdateRequest salesUpdate = new SalesInfoUpdateRequest(
+                                request.getSalesPrice(),
+                                request.getSalesDescription()
+                        );
+                        updateSalesInfo(clothesId, userId, salesUpdate);
+                }
+        }
+
+        /**
          * 의류의 스타일 정보를 업데이트합니다.
          * 기존 스타일 매핑을 삭제하고, 새로운 스타일 목록으로 다시 저장합니다.
          *
