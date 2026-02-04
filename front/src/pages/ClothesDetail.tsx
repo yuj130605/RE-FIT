@@ -218,6 +218,15 @@ export default function ClothesDetail() {
 
 
 
+  // Wishlist count state is now local to handle optimistic updates
+  const [wishlistCount, setWishlistCount] = useState(0);
+
+  useEffect(() => {
+    if (product) {
+      setWishlistCount(product.wishlistCount);
+    }
+  }, [product]);
+
   const handleWishlistToggle = async () => {
     if (!userId) {
       setToastMessage("로그인이 필요합니다.");
@@ -229,25 +238,31 @@ export default function ClothesDetail() {
       return;
     }
 
+    // Optimistic Update
+    const previousIsWishlisted = isWishlisted;
+    const previousCount = wishlistCount;
+
+    setIsWishlisted(!previousIsWishlisted);
+    setWishlistCount(prev => previousIsWishlisted ? Math.max(0, prev - 1) : prev + 1);
+
     try {
-      if (isWishlisted) {
+      if (previousIsWishlisted) {
         await removeWishlistApi(clothesId);
-        setIsWishlisted(false);
       } else {
         await addWishlistApi(clothesId);
-        setIsWishlisted(true);
       }
     } catch (error: any) {
-      // Handle out-of-sync states
+      // Revert on failure
+      setIsWishlisted(previousIsWishlisted);
+      setWishlistCount(previousCount);
+
       if (error.response?.status === 409) {
-        // Already exists
+        // Actually already liked, ensure state is true
         setIsWishlisted(true);
       } else if (error.response?.status === 404) {
-        // Not found (already removed)
+        // Actually not liked, ensure state is false
         setIsWishlisted(false);
       } else if (error.response?.status === 400) {
-        // Bad Request (e.g., Owner trying to wishlist own item)
-        // Check for specific message if needed, or just show the toast as requested
         setToastMessage("내 옷은 찜할 수 없습니다");
       } else {
         console.error("Failed to toggle wishlist", error);
@@ -574,8 +589,9 @@ export default function ClothesDetail() {
           </button>
           <div className="flex items-center gap-2">
             {!isOwner && (
-              <button onClick={handleWishlistToggle} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full">
-                <Heart className={`w-6 h-6 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
+              <button onClick={handleWishlistToggle} className="h-10 min-w-[40px] px-1 flex flex-col items-center justify-center hover:bg-gray-50 rounded-full transition-colors">
+                <Heart className={`w-5 h-5 ${isWishlisted ? "fill-[#F57F7A] text-[#F57F7A]" : "text-gray-600"}`} />
+                <span className="text-[10px] text-gray-500 leading-none">{wishlistCount}</span>
               </button>
             )}
             {isOwner && (
@@ -768,7 +784,7 @@ export default function ClothesDetail() {
           <div className="mb-4">
             <div className="border border-gray-100 bg-gray-50/30 rounded-xl p-4">
               <div className="text-sm font-medium text-gray-700 mb-2">설명</div>
-              <div className="text-gray-700 whitespace-pre-wrap text-sm">{product.description}</div>
+              <div className="text-gray-700 whitespace-pre-wrap text-sm break-all">{product.description}</div>
             </div>
           </div>
         )}
