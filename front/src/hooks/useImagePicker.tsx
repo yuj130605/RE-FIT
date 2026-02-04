@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 // @ts-ignore
-import imageCompression from 'browser-image-compression';
 
 interface UseImagePickerReturn {
     isLoading: boolean;
@@ -27,31 +26,31 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         try {
             setIsLoading(true);
 
-            const options = {
-                maxSizeMB: 1, // Compress to ~1MB
-                maxWidthOrHeight: 1920,
-                useWebWorker: true,
-            };
-
-            const compressedFile = await imageCompression(file, options);
-
-            // Create a new File object to ensure proper name/type if lost during compression
-            const finalFile = new File([compressedFile], file.name, {
-                type: compressedFile.type,
-            });
-
+            // 모바일 호환성을 위해 압축 없이 원본 파일 사용
+            // 백엔드에서 압축 처리
             const reader = new FileReader();
-            reader.readAsDataURL(finalFile);
+            
+            reader.onerror = () => {
+                setIsLoading(false);
+                if (onError) onError(new Error('파일을 읽을 수 없습니다.'));
+                else alert('파일을 읽을 수 없습니다.');
+            };
+            
             reader.onloadend = () => {
-                onImageSelected(finalFile, reader.result as string);
+                if (reader.result) {
+                    onImageSelected(file, reader.result as string);
+                } else {
+                    if (onError) onError(new Error('이미지 데이터를 읽을 수 없습니다.'));
+                    else alert('이미지 데이터를 읽을 수 없습니다.');
+                }
                 setIsLoading(false);
             };
+            
+            reader.readAsDataURL(file);
 
-            // Reset input value to allow selecting same file again
             event.target.value = '';
 
         } catch (error) {
-            console.error('Image compression error:', error);
             setIsLoading(false);
             if (onError) onError(error);
             else alert('이미지 처리 중 오류가 발생했습니다.');
