@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
+import BottomNav from "@/components/BottomNav";
 import { getReceivedRequestsAllApi, getSentRequestsApi, deletePurchaseRequestApi } from "@/api/purchase";
 import { type PurchaseOfferResponse } from "@/types/purchase";
 import { formatPrice } from "@/utils/price";
@@ -239,6 +240,7 @@ export default function MyPurchaseRequests() {
                     {toastMessage}
                 </div>
             )}
+            <BottomNav />
         </div>
     );
 }
