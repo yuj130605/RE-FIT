@@ -77,20 +77,37 @@ public class User {
      * 프로필 업데이트
      */
     public void updateProfile(String nickname, Gender gender, Float height, Float weight, BodyType bodyType) {
+        boolean shouldResetAvatar = false;
+
         if (nickname != null) {
             this.nickname = nickname;
         }
-        if (gender != null) {
+
+        // 성별이 변경된 경우 체크
+        if (gender != null && this.gender != gender) {
             this.gender = gender;
+            shouldResetAvatar = true;
         }
+
         if (height != null) {
             this.height = height;
         }
+
         if (weight != null) {
             this.weight = weight;
         }
+
+        // 체형이 변경된 경우 체크 (기존 체형이 null이거나 ID가 다른 경우)
         if (bodyType != null) {
-            this.bodyType = bodyType;
+            if (this.bodyType == null || !this.bodyType.getBodyTypeId().equals(bodyType.getBodyTypeId())) {
+                this.bodyType = bodyType;
+                shouldResetAvatar = true;
+            }
+        }
+
+        // 성별이나 체형이 변경되었다면 아바타 이미지도 해당 기본값으로 변경
+        if (shouldResetAvatar) {
+            resetAvatarToDefault();
         }
     }
 
@@ -122,16 +139,15 @@ public class User {
         if (this.gender != null) {
             genderCode = this.gender == Gender.F ? "W" : "M";
         }
-        
+
         // 체형ID가 null이면 2(보통 체형)를 기본값으로 사용
         Short bodyTypeId = this.bodyType != null ? this.bodyType.getBodyTypeId() : 2;
-        
+
         // URL 생성: {gender}{bodyTypeId}.png
         String filename = genderCode + bodyTypeId + ".png";
         this.avatarUrl = String.format(
-            "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/%s", 
-            filename
-        );
+                "https://refit-image-bucket.s3.ap-northeast-2.amazonaws.com/refit/image/avatars/%s",
+                filename);
     }
 
 }
