@@ -219,7 +219,7 @@ function DraggableCategory({
           </button>
 
           {/* 드래그 안내 문구 */}
-          <span className="text-[11px] text-gray-400/60 ml-1.5 font-medium pointer-events-none select-none hidden sm:inline-block">
+          <span className="text-[11px] text-gray-400 ml-1.5 font-medium pointer-events-none select-none">
             드래그하여 순서 변경
           </span>
         </div>
@@ -251,21 +251,21 @@ function DraggableCategory({
           showPrice={true}
           renderSourceSelector={(filters, onUpdate) => (
             <div className="flex items-center justify-between w-full">
-                <span className="text-sm font-bold text-gray-800">내 옷장만 보기</span>
-                <button
-                    onClick={() => onUpdate({ myClosetOnly: !filters.myClosetOnly })}
-                    className={`
+              <span className="text-sm font-bold text-gray-800">내 옷장만 보기</span>
+              <button
+                onClick={() => onUpdate({ myClosetOnly: !filters.myClosetOnly })}
+                className={`
                         relative w-12 h-7 rounded-full transition-colors duration-300 ease-in-out focus:outline-none ring-1 ring-black/5
                         ${filters.myClosetOnly ? 'bg-[#54738C]' : 'bg-gray-200'}
                     `}
-                >
-                    <span
-                        className={`
+              >
+                <span
+                  className={`
                             absolute top-[3px] left-[3px] w-[22px] h-[22px] bg-white rounded-full shadow-sm transform transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]
                             ${filters.myClosetOnly ? 'translate-x-[20px]' : 'translate-x-0'}
                         `}
-                    />
-                </button>
+                />
+              </button>
             </div>
           )}
           onClose={() => setShowFilters(false)}
