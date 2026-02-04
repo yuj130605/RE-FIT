@@ -144,7 +144,6 @@ export default function CreateAvatar() {
             <button onClick={handleBack} className="w-10 h-10 flex items-center justify-center hover:bg-gray-50 rounded-full transition-colors">
               <ChevronLeft className="w-6 h-6 text-gray-900" />
             </button>
-            <h1 className="text-lg font-bold text-gray-900">아바타 수정</h1>
             <div className="w-10"></div>
           </div>
         </div>
