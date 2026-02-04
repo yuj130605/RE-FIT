@@ -10,16 +10,38 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import { getLocalDate } from "@/utils/dateUtils";
 import heroImage from "@/assets/hero.png";
 
+import casualImg from "@/assets/style/casual.jpg";
+import streetImg from "@/assets/style/street.jpg";
+import minimalImg from "@/assets/style/minimal.jpg";
+import girlishImg from "@/assets/style/girlish.jpg";
+import sportyImg from "@/assets/style/sporty.jpg";
+import romanticImg from "@/assets/style/romantic.jpg";
+import classicImg from "@/assets/style/classic.jpg";
+import chicImg from "@/assets/style/chic.jpg";
+import workwearImg from "@/assets/style/workwear.jpg";
+import cityboyImg from "@/assets/style/cityboy.jpg";
+import gorpcoreImg from "@/assets/style/gorpcore.jpg";
+import retroImg from "@/assets/style/retro.jpg";
+import preppyImg from "@/assets/style/preppy.jpg";
+import resortImg from "@/assets/style/resort.jpg";
+import ethnicImg from "@/assets/style/ethnic.jpg";
+
 const STYLE_IMAGES: Record<string, string> = {
-    "캐주얼": "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=200&h=200&fit=crop",
-    "스트릿": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop",
-    "미니멀": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop",
-    "스포티": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop",
-    "클래식": "https://images.unsplash.com/photo-1490367532201-b9bc1dc483f6?w=200&h=200&fit=crop",
-    "로맨틱": "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=200&h=200&fit=crop",
-    "시크": "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=200&h=200&fit=crop",
-    "엘레강스": "https://images.unsplash.com/photo-1764179690227-af049306cd20?w=200&h=200&fit=crop",
-    "기본": "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200&h=200&fit=crop"
+    "캐주얼": casualImg,
+    "스트릿": streetImg,
+    "미니멀": minimalImg,
+    "걸리시": girlishImg,
+    "스포티": sportyImg,
+    "로맨틱": romanticImg,
+    "클래식": classicImg,
+    "시크": chicImg,
+    "워크웨어": workwearImg,
+    "시티보이": cityboyImg,
+    "고프코어": gorpcoreImg,
+    "레트로": retroImg,
+    "프레피": preppyImg,
+    "리조트": resortImg,
+    "에스닉": ethnicImg,
 };
 
 interface StyleWithImage extends StyleOrBodyTypeResponse {
@@ -63,7 +85,7 @@ export default function Home() {
     const handleMouseMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
         if (!isDraggingRef.current) return;
         const slider = e.currentTarget;
-        e.preventDefault(); 
+        e.preventDefault();
         const x = e.pageX - slider.offsetLeft;
         const walk = (x - startXRef.current) * 2;
         dragDistanceRef.current = Math.abs(x - startXRef.current);
@@ -113,11 +135,14 @@ export default function Home() {
                 const deadlineContent = deadlineProductsRes?.items ?? [];
                 setDeadlineProducts(Array.isArray(deadlineContent) ? deadlineContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
 
-                // Process Styles
-                setStyleList(stylesRes.map((s: StyleOrBodyTypeResponse) => ({
-                    ...s,
-                    image: STYLE_IMAGES[s.name] || STYLE_IMAGES["기본"]
-                })) as any);
+                // Process Styles - Only show styles defined in STYLE_IMAGES
+                const validStyles = stylesRes
+                    .filter((s: StyleOrBodyTypeResponse) => STYLE_IMAGES[s.name])
+                    .map((s: StyleOrBodyTypeResponse) => ({
+                        ...s,
+                        image: STYLE_IMAGES[s.name]
+                    }));
+                setStyleList(validStyles as any);
             } catch (err) {
                 console.error('Failed to load home data', err);
             }
@@ -165,7 +190,7 @@ export default function Home() {
             if (row1Container && row2Container) {
                 const maxScroll = row1Container.scrollWidth - row1Container.clientWidth;
                 const halfScroll = maxScroll / 2; // Reset point (middle of duplicated content)
-                
+
                 if (maxScroll <= 0) return;
 
                 scrollPosition += scrollSpeed;
