@@ -15,7 +15,10 @@
 .used-clothes-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    border-color: #54738C;
+    /* border 대신 outline 사용 (레이아웃 밀림 방지) */
+    outline: 2px solid #54738C;
+    outline-offset: -1px;
+    border-color: transparent;
 }
 
 .used-clothes-card__image-wrapper {

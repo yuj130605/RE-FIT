@@ -8,7 +8,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .used-category-section__title {
@@ -23,32 +23,88 @@
     color: #868e96;
 }
 
+.used-category-section__body {
+    position: relative;
+    /* 버튼 위치 기준 */
+}
+
+/* 스크롤 버튼 (SnapCardRow와 유사) */
+.used-category-section__scroll-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    /* 조금 작게 */
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+    color: #495057;
+}
+
+.used-category-section__body:hover .used-category-section__scroll-btn {
+    opacity: 1;
+}
+
+.used-category-section__scroll-btn:hover {
+    background: white;
+    transform: translateY(-50%) scale(1.1);
+}
+
+.used-category-section__scroll-btn--left {
+    left: -10px;
+    /* 약간 바깥쪽으로 */
+}
+
+.used-category-section__scroll-btn--right {
+    right: -10px;
+}
+
 .used-category-section__scroll-container {
     display: flex;
     gap: 10px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 8px;
-    margin: 0 -16px;
-    /* ⚠️ 섹션 패딩 상쇄 */
-    padding-left: 16px;
-    padding-right: 16px;
+
+    /* Hover transform 잘림 방지용 패딩 */
+    padding-top: 4px;
+    padding-bottom: 12px;
+    margin-top: -4px;
+    margin-bottom: -12px;
+
+    /* 좌우 잘림 방지 패딩 확보 */
+    padding-left: 12px;
+    padding-right: 12px;
+
+    /* 상위 패딩 상쇄 */
+    margin-left: -12px;
+    margin-right: -12px;
+
     -webkit-overflow-scrolling: touch;
 
     /* 스크롤바 숨김 */
     scrollbar-width: none;
-    /* Firefox */
     -ms-overflow-style: none;
-    /* IE/Edge */
 }
 
-/* 웹킷 스크롤바 숨김 */
 .used-category-section__scroll-container::-webkit-scrollbar {
     display: none;
 }
 
 /* 반응형 */
 @media (max-width: 480px) {
+    .used-category-section__scroll-btn {
+        display: none;
+    }
+
     .used-category-section__header {
         margin-bottom: 8px;
     }
@@ -63,8 +119,7 @@
 
     .used-category-section__scroll-container {
         gap: 8px;
-        margin: 0 -14px;
-        padding-left: 14px;
-        padding-right: 14px;
+        padding-bottom: 8px;
+        margin-bottom: -8px;
     }
 }

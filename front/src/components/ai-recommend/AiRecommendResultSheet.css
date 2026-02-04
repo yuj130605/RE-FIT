@@ -34,31 +34,52 @@
 /* Panel (실제 Sheet) - 탭바 위에서 올라옴 */
 .aiSheetPanel {
     width: 100%;
-    /* ⚠️ 100% 사용 (100vw 금지) */
+    /* 100% 사용 (100vw 금지) */
     max-width: var(--page-max-width);
-    /* ⚠️ 앱 프레임 폭과 동일 */
+    /* 앱 프레임 폭과 동일 */
     height: min(calc(100dvh - var(--tabbar-height) - 12px), 860px);
-    /* ⚠️ 탭바 공간 제외 */
+    /* 탭바 공간 제외 */
     background: #ffffff;
-    border-radius: 18px 18px 0 0;
-    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+    border-radius: 20px 20px 0 0;
+    /* 상단 중심 그림자 (강조) */
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    margin-bottom: var(--tabbar-height);
-    /* ⚠️ 핵심: 탭바 높이만큼 띄움 */
+    border: none;
+    /* 경계선 제거 */
 
-    /* ⚠️ 핵심: 애니메이션 */
-    transform: translateY(calc(100% + var(--tabbar-height)));
-    /* 기본: 탭바 아래로 숨김 */
-    transition: transform 260ms ease;
+    position: fixed;
+    /* fixed로 위치 고정 */
+    bottom: 0;
+    /* 화면 바닥에 밀착 */
+    margin-bottom: 0;
+    left: 50%;
+    transform: translateX(-50%) translateY(100%);
+    /* 기본: 아래로 숨김 */
+
+    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
     will-change: transform;
+    z-index: 10000;
+    /* Overlay보다 위에 */
+}
+
+/* ⚠️ 하단 페이드 그라데이션 마감 */
+.aiSheetPanel::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40px;
+    /* 자연스러운 높이 */
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
+    pointer-events: none;
+    /* 클릭 통과 */
+    z-index: 10;
 }
 
 /* Panel이 열린 상태 */
 .aiSheetPanel[data-open="true"] {
-    transform: translateY(0);
-    /* 열림: 탭바 바로 위 */
+    transform: translateX(-50%) translateY(0);
 }
 
 /* 드래그 핸들 */
@@ -130,7 +151,8 @@
 
 .aiSheetSection:last-child {
     margin-bottom: 0;
-    padding-bottom: 24px;
+    /* 하단 탭바 + 그라데이션 영역 확보를 위해 넉넉히 설정 (16px + 64px + alpha) */
+    padding-bottom: 88px;
 }
 
 .aiSheetSectionTitle {

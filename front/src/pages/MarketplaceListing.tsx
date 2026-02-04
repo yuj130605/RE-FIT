@@ -1128,6 +1128,7 @@ function MarketplaceListingContent() {
         onRetrySnaps={retryLoadSnaps}
         used={aiState.used}
         isLoadingUsed={aiState.isLoadingUsed}
+        usedStatus={aiState.usedStatus} // 추가
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {

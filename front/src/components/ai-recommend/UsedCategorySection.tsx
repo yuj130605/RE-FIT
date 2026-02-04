@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { UsedClothesCard } from "./UsedClothesCard";
 import "./UsedCategorySection.css";
 import type { CategorySection } from "@/api/used";
@@ -18,6 +19,45 @@ export const UsedCategorySection: React.FC<UsedCategorySectionProps> = ({
     category,
     onClothesClick,
 }) => {
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const [showLeftBtn, setShowLeftBtn] = useState(false);
+    const [showRightBtn, setShowRightBtn] = useState(false);
+
+    // 스크롤 상태 체크
+    const checkScroll = () => {
+        if (!scrollRef.current) return;
+        const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+
+        // 오차가 있을 수 있으므로 1px 여유
+        setShowLeftBtn(scrollLeft > 1);
+        setShowRightBtn(scrollLeft + clientWidth < scrollWidth - 1);
+    };
+
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+
+        checkScroll(); // 초기 로드 시 체크
+        el.addEventListener("scroll", checkScroll);
+        window.addEventListener("resize", checkScroll);
+
+        return () => {
+            el.removeEventListener("scroll", checkScroll);
+            window.removeEventListener("resize", checkScroll);
+        };
+    }, [category.clothes]);
+
+    const handleScroll = (direction: "left" | "right") => {
+        if (!scrollRef.current) return;
+        const CARD_WIDTH = 140 + 10; // 카드 폭 + gap
+        const scrollAmount = CARD_WIDTH * 2; // 한 번에 2개씩 이동
+
+        scrollRef.current.scrollBy({
+            left: direction === "left" ? -scrollAmount : scrollAmount,
+            behavior: "smooth",
+        });
+    };
+
     if (category.clothes.length === 0) {
         return null;
     }
@@ -32,18 +72,48 @@ export const UsedCategorySection: React.FC<UsedCategorySectionProps> = ({
                     {category.clothes.length}개
                 </span>
             </div>
-            <div className="used-category-section__scroll-container">
-                {category.clothes.map((cloth) => (
-                    <UsedClothesCard
-                        key={cloth.clothesId}
-                        cloth={cloth}
-                        onClick={
-                            onClothesClick
-                                ? () => onClothesClick(cloth.clothesId)
-                                : undefined
-                        }
-                    />
-                ))}
+
+            {/* 버튼 위치 기준이 되는 body 컨테이너 추가 */}
+            <div className="used-category-section__body">
+                {showLeftBtn && (
+                    <button
+                        className="used-category-section__scroll-btn used-category-section__scroll-btn--left"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleScroll("left");
+                        }}
+                        aria-label="이전 상품"
+                    >
+                        <ChevronLeft size={18} />
+                    </button>
+                )}
+
+                {showRightBtn && (
+                    <button
+                        className="used-category-section__scroll-btn used-category-section__scroll-btn--right"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleScroll("right");
+                        }}
+                        aria-label="다음 상품"
+                    >
+                        <ChevronRight size={18} />
+                    </button>
+                )}
+
+                <div className="used-category-section__scroll-container" ref={scrollRef}>
+                    {category.clothes.map((cloth) => (
+                        <UsedClothesCard
+                            key={cloth.clothesId}
+                            cloth={cloth}
+                            onClick={
+                                onClothesClick
+                                    ? () => onClothesClick(cloth.clothesId)
+                                    : undefined
+                            }
+                        />
+                    ))}
+                </div>
             </div>
         </div>
     );
