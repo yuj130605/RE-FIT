@@ -392,7 +392,7 @@ export default function VirtualFitting() {
     if (userId) {
       getUserProfileApi(userId)
         .then(res => {
-          if (res.avatarUrl) setAvatarUrl(res.avatarUrl);
+          if (res.avatarUrl) setAvatarUrl(`${res.avatarUrl}?t=${Date.now()}`);
         })
         .catch(e => console.error("Avatar load failed", e));
     }

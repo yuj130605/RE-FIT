@@ -36,7 +36,8 @@ export default function MyPage() {
         // 1. Fetch Profile (includes avatarUrl)
         const profile = await getUserProfileApi(userId);
         setUserProfile(profile);
-        setAvatarImage(profile.avatarUrl || null);
+        // Cache busting: 동일 URL이라도 브라우저가 새 이미지를 가져오도록 타임스탬프 추가
+        setAvatarImage(profile.avatarUrl ? `${profile.avatarUrl}?t=${Date.now()}` : null);
 
         // 2. Fetch User Preference Styles (IDs) and All Styles (Metadata)
         const [userPref, allStyles] = await Promise.all([
