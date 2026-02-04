@@ -58,6 +58,27 @@ const HistoryModal = ({
   onSelectItem: (job: FittingJobResponse) => void;
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const startYRef = useRef(0);
+  const startExpandedRef = useRef(false);
+
+  const handleDragStart = (clientY: number) => {
+    setIsDragging(true);
+    startYRef.current = clientY;
+    startExpandedRef.current = isExpanded;
+  };
+
+  const handleDragEnd = (clientY: number) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    const diff = startYRef.current - clientY;
+    // Drag up (diff > 50) = expand, Drag down (diff < -50) = collapse
+    if (diff > 50 && !startExpandedRef.current) {
+      setIsExpanded(true);
+    } else if (diff < -50 && startExpandedRef.current) {
+      setIsExpanded(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -67,32 +88,30 @@ const HistoryModal = ({
     <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className={`relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl transition-all duration-300 ${isExpanded ? "h-[80vh]" : "h-[50vh]"
-          }`}
+        className={`relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl transition-all ${isDragging ? '' : 'duration-300'} ${isExpanded ? "h-[80vh]" : "h-[50vh]"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Handle */}
-        <div className="flex justify-center pt-3 pb-2">
+        {/* Draggable Handle */}
+        <div
+          className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
+          onMouseDown={(e) => handleDragStart(e.clientY)}
+          onMouseUp={(e) => handleDragEnd(e.clientY)}
+          onMouseLeave={(e) => isDragging && handleDragEnd(e.clientY)}
+          onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
+          onTouchEnd={(e) => handleDragEnd(e.changedTouches[0].clientY)}
+        >
           <div className="w-10 h-1 bg-gray-300 rounded-full" />
         </div>
 
         {/* Header */}
         <div className="flex items-center justify-between px-5 pb-3 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900">피팅 이력</h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              {isExpanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            >
-              <X size={20} />
-            </button>
-          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* Content */}
