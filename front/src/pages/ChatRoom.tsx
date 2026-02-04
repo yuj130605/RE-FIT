@@ -572,10 +572,10 @@ export default function ChatRoom() {
             )}
             <textarea
               value={newMessage}
-              maxLength={100}
+              maxLength={500}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val.length > 100) return;
+                if (val.length > 500) return;
                 setNewMessage(val);
 
                 const lastAt = val.lastIndexOf('@');
