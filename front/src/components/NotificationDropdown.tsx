@@ -94,7 +94,7 @@ export default function NotificationDropdown({
     // 알림 타입별 페이지 이동
     switch (notification.type) {
       case "AVATAR_COMPLETE":
-        navigate(`/my-page`);
+        navigate(`/my-page?refresh=${Date.now()}`);
         break;
       case "FITTING_COMPLETE":
         if (notification.relatedId) {
