@@ -207,6 +207,7 @@ export default function VirtualFitting() {
   const [historyItems, setHistoryItems] = useState<FittingJobResponse[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [showImagePreview, setShowImagePreview] = useState(false);
+  const [isItemsExpanded, setIsItemsExpanded] = useState(false);
 
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
@@ -798,53 +799,74 @@ export default function VirtualFitting() {
           </div>
         </div>
 
-        {/* Selected Items List */}
-        <div className="bg-[#F8F9FA] rounded-2xl p-5 mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-gray-900">선택된 아이템</h3>
-            <span className="text-[#54738C] font-bold text-lg">{totalPrice.toLocaleString()}원</span>
-          </div>
+        {/* Selected Items List - Collapsible Accordion */}
+        <div className="bg-[#F8F9FA] rounded-2xl mb-6 overflow-hidden">
+          {/* Header - Always visible, clickable */}
+          <button
+            onClick={() => setIsItemsExpanded(!isItemsExpanded)}
+            className="w-full flex justify-between items-center p-5 hover:bg-gray-100/50 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <h3 className="font-bold text-gray-900">선택된 아이템</h3>
+              <span className="text-xs text-gray-500 bg-white px-2 py-0.5 rounded-full">
+                {Object.values(selectedClothes).filter(i => i !== null).length}개
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[#54738C] font-bold text-lg">{totalPrice.toLocaleString()}원</span>
+              {isItemsExpanded ? (
+                <ChevronUp className="w-5 h-5 text-gray-400" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-gray-400" />
+              )}
+            </div>
+          </button>
 
-          <div className="flex flex-col gap-3">
-            {Object.values(selectedClothes).filter(i => i !== null).length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-gray-400">
-                <Sparkles className="w-8 h-8 mb-2 opacity-50" />
-                <p className="text-sm">선택된 아이템이 없습니다</p>
-              </div>
-            ) : (
-              Object.entries(selectedClothes).map(([key, item]) => {
-                if (!item) return null;
-                const isPinned = pinnedItems[key as FittingPart];
-                return (
-                  <div key={key} className="flex items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group">
-                    {/* Pin Indicator in List */}
-                    {isPinned && (
-                      <div className="absolute top-2 right-2 text-[#54738C]">
-                        <Pin size={14} fill="currentColor" />
-                      </div>
-                    )}
-
-                    <div className="w-12 h-12 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 mr-3">
-                      <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] text-gray-500 mb-0.5">{item.categoryName}</p>
-                      <p className="text-xs font-medium text-gray-900 break-words line-clamp-2 pr-5">{item.name || '상품명 없음'}</p>
-                    </div>
-                    <div className="flex items-center gap-3 ml-2">
-                      <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
-                      <button
-                        onClick={() => navigate(`/product/${item.id}`)}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        <ExternalLink size={16} />
-                      </button>
-                    </div>
+          {/* Expandable Content */}
+          {isItemsExpanded && (
+            <div className="px-5 pb-5">
+              <div className="flex flex-col gap-3">
+                {Object.values(selectedClothes).filter(i => i !== null).length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                    <Sparkles className="w-8 h-8 mb-2 opacity-50" />
+                    <p className="text-sm">선택된 아이템이 없습니다</p>
                   </div>
-                );
-              })
-            )}
-          </div>
+                ) : (
+                  Object.entries(selectedClothes).map(([key, item]) => {
+                    if (!item) return null;
+                    const isPinned = pinnedItems[key as FittingPart];
+                    return (
+                      <div key={key} className="flex items-center bg-white p-3 rounded-xl border border-gray-100 shadow-sm relative group">
+                        {/* Pin Indicator in List */}
+                        {isPinned && (
+                          <div className="absolute top-2 right-2 text-[#54738C]">
+                            <Pin size={14} fill="currentColor" />
+                          </div>
+                        )}
+
+                        <div className="w-12 h-12 bg-gray-50 rounded-lg overflow-hidden flex-shrink-0 mr-3">
+                          <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] text-gray-500 mb-0.5">{item.categoryName}</p>
+                          <p className="text-xs font-medium text-gray-900 break-words line-clamp-2 pr-5">{item.name || '상품명 없음'}</p>
+                        </div>
+                        <div className="flex items-center gap-3 ml-2">
+                          <span className="text-sm font-bold text-gray-900">{(item.price || 0).toLocaleString()}원</span>
+                          <button
+                            onClick={() => navigate(`/product/${item.id}`)}
+                            className="text-gray-400 hover:text-gray-600"
+                          >
+                            <ExternalLink size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
