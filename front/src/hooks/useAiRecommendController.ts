@@ -2,7 +2,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { getSnaps, type SnapsResponse } from "@/api/snaps";
 import { getUsed, type UsedNormalized } from "@/api/used";
-import { normalizeUsedResponse } from "@/utils/snapUtils";
+import { normalizeUsedResponse, processSeedItemReordering } from "@/utils/snapUtils";
+import { getClothesDetailApi } from "@/api/clothes";
 
 /**
  * AI 추천 결과 상태 타입
@@ -18,6 +19,11 @@ export type AiRecommendState = {
 
     // 의류 선택
     selectedClothesId: number | null;
+
+    // Seed item 정보
+    seedClothesId: number | null;
+    seedMajorCategory: string | null;
+    seedItemData: any | null; // Seed item의 전체 데이터
 
     // snaps
     isLoadingSnaps: boolean;
@@ -36,6 +42,9 @@ export type AiRecommendState = {
     usedError: string | null;
     used: UsedNormalized;
     usedStatus: RecommendStatus;
+
+    // 가상피팅 선택 상태 (카테고리별 clothesId)
+    selectedByCategory: Map<string, number>;
 };
 
 // ⚡️ Module-level Cache (Global in SPA Session)
@@ -54,6 +63,9 @@ export const useAiRecommendController = (currentUserId?: number) => {
     const [state, setState] = useState<AiRecommendState>({
         isAiMode: false,
         selectedClothesId: null,
+        seedClothesId: null,
+        seedMajorCategory: null,
+        seedItemData: null,
         isLoadingSnaps: false,
         snapsError: null,
         snapsResponse: null,
@@ -64,6 +76,7 @@ export const useAiRecommendController = (currentUserId?: number) => {
         usedError: null,
         used: [],
         usedStatus: 'idle',
+        selectedByCategory: new Map(),
     });
 
     const requestIdRef = useRef(0);
@@ -135,7 +148,7 @@ export const useAiRecommendController = (currentUserId?: number) => {
     }, []);
 
     /**
-     * Used 매핑 로딩 + 캐싱
+     * Used 매핑  로딩 + 캐싱
      */
     const loadUsedMapping = useCallback(
         async (snapId: string) => {
@@ -147,11 +160,22 @@ export const useAiRecommendController = (currentUserId?: number) => {
                 console.log(`[AI] Cache Hit (Used): ${snapId}`);
                 if (requestId !== requestIdRef.current) return;
 
+                // Apply seed reordering even for cached data
+                let reordered = cachedUsed;
+                if (state.seedClothesId && state.seedMajorCategory) {
+                    reordered = processSeedItemReordering(
+                        cachedUsed,
+                        state.seedClothesId,
+                        state.seedMajorCategory,
+                        state.seedItemData
+                    );
+                }
+
                 setState((prev) => ({
                     ...prev,
                     isLoadingUsed: false,
-                    usedStatus: cachedUsed.length > 0 ? 'success' : 'empty',
-                    used: cachedUsed,
+                    usedStatus: reordered.length > 0 ? 'success' : 'empty',
+                    used: reordered,
                     usedError: null,
                 }));
                 return;
@@ -174,8 +198,19 @@ export const useAiRecommendController = (currentUserId?: number) => {
                     return;
                 }
 
-                const normalized = normalizeUsedResponse(response, currentUserId);
+                let normalized = normalizeUsedResponse(response, currentUserId);
                 console.log(`[AI] fetch used done: snapId=${snapId} items=${normalized.length} seq=${requestId}`);
+
+                // Apply seed reordering
+                if (state.seedClothesId && state.seedMajorCategory) {
+                    normalized = processSeedItemReordering(
+                        normalized,
+                        state.seedClothesId,
+                        state.seedMajorCategory,
+                        state.seedItemData
+                    );
+                    console.log(`[AI] Seed reordering applied: seedClothesId=${state.seedClothesId} category=${state.seedMajorCategory}`);
+                }
 
                 aiRecommendCache.used.set(snapId, normalized);
 
@@ -198,7 +233,7 @@ export const useAiRecommendController = (currentUserId?: number) => {
                 }));
             }
         },
-        [currentUserId]
+        [currentUserId, state.seedClothesId, state.seedMajorCategory, state.seedItemData]
     );
 
     /**
@@ -313,13 +348,40 @@ export const useAiRecommendController = (currentUserId?: number) => {
      * Execute AI Recommend
      * [FIX] 파라미터로 clothesId 반드시 수신
      */
-    const handleExecuteAiRecommend = useCallback((clothesId: number) => {
+    const handleExecuteAiRecommend = useCallback(async (clothesId: number) => {
         if (!clothesId) {
             console.error("[AI] Execute Failed: No clothesId provided");
             return;
         }
 
         console.log(`[AI] click execute: clickedClothesId=${clothesId} prevActiveClothesId=${state.selectedClothesId}`);
+
+        // Fetch seed item info to get majorCategory
+        let seedMajorCategory: string | null = null;
+        let seedItemData: any = null;
+
+        try {
+            const clothesDetail = await getClothesDetailApi(clothesId);
+            seedMajorCategory = clothesDetail.majorCategory;
+
+            // Seed item 데이터를 RecommendedClothes 형식으로 변환
+            seedItemData = {
+                clothesId: clothesId,
+                ownerId: clothesDetail.ownerId || 0,
+                similarityScore: 1.0, // Seed item은 100% 유사
+                price: clothesDetail.price || null,
+                imageUrl: clothesDetail.thumbnail,
+                productName: clothesDetail.productName,
+                majorCategoryId: 0, // 임시 ID
+                majorCategoryName: clothesDetail.majorCategory,
+                isMine: currentUserId ? clothesDetail.ownerId === currentUserId : false,
+            };
+
+            console.log(`[AI] Seed item data loaded: ${seedMajorCategory}`, seedItemData);
+        } catch (error) {
+            console.error("[AI] Failed to fetch seed clothes detail", error);
+            // Continue anyway, category sorting will be skipped
+        }
 
         // Optimistic cache check
         const cachedSnaps = aiRecommendCache.snaps.get(clothesId);
@@ -332,7 +394,16 @@ export const useAiRecommendController = (currentUserId?: number) => {
             initialSnapId = cachedSnaps.snaps[0]?.snapId;
         }
 
-        console.log(`[AI] Execute -> Push URL (Clothes: ${clothesId}, InitialSnap: ${initialSnapId})`);
+        console.log(`[AI] Execute -> Push URL (Clothes: ${clothesId}, InitialSnap: ${initialSnapId}, SeedCategory: ${seedMajorCategory})`);
+
+        // Update state with seed info
+        setState(prev => ({
+            ...prev,
+            seedClothesId: clothesId,
+            seedMajorCategory,
+            seedItemData,
+            selectedByCategory: seedMajorCategory ? new Map([[seedMajorCategory, clothesId]]) : new Map(),
+        }));
 
         setSearchParams(prev => {
             prev.set('aiRecommend', '1');
@@ -342,7 +413,7 @@ export const useAiRecommendController = (currentUserId?: number) => {
             return prev;
         }, { replace: false });
 
-    }, [state.selectedClothesId, state.selectedSnapId, setSearchParams]);
+    }, [state.selectedClothesId, state.selectedSnapId, setSearchParams, currentUserId]);
 
 
     /**
@@ -373,6 +444,44 @@ export const useAiRecommendController = (currentUserId?: number) => {
         if (state.selectedSnapId) loadUsedMapping(state.selectedSnapId);
     }, [state.selectedSnapId, loadUsedMapping]);
 
+    /**
+     * 가상피팅 아이템 선택 토글
+     * 카테고리별로 1개만 선택 가능
+     */
+    const toggleVirtualFittingSelection = useCallback((category: string, clothesId: number) => {
+        setState(prev => {
+            const newSelection = new Map(prev.selectedByCategory);
+            const currentSelected = newSelection.get(category);
+
+            if (currentSelected === clothesId) {
+                // 같은 아이템 클릭 시 선택 해제
+                newSelection.delete(category);
+            } else {
+                // 다른 아이템 선택 (기존 선택 덮어쓰기)
+                newSelection.set(category, clothesId);
+            }
+
+            return {
+                ...prev,
+                selectedByCategory: newSelection,
+            };
+        });
+    }, []);
+
+    /**
+     * 선택된 가상피팅 아이템 목록 가져오기
+     */
+    const getSelectedVirtualFittingItems = useCallback(() => {
+        return Array.from(state.selectedByCategory.values());
+    }, [state.selectedByCategory]);
+
+    /**
+     * 특정 카테고리의 선택 상태 확인
+     */
+    const isSelectedInCategory = useCallback((category: string, clothesId: number) => {
+        return state.selectedByCategory.get(category) === clothesId;
+    }, [state.selectedByCategory]);
+
     const enterAiMode = useCallback(() => {
         setState((prev) => ({ ...prev, isAiMode: true }));
     }, []);
@@ -390,6 +499,9 @@ export const useAiRecommendController = (currentUserId?: number) => {
         setState({
             isAiMode: false,
             selectedClothesId: null,
+            seedClothesId: null,
+            seedMajorCategory: null,
+            seedItemData: null,
             isLoadingSnaps: false,
             snapsError: null,
             snapsResponse: null,
@@ -400,6 +512,7 @@ export const useAiRecommendController = (currentUserId?: number) => {
             usedError: null,
             used: [],
             usedStatus: 'idle',
+            selectedByCategory: new Map(),
         });
     }, [setSearchParams]);
 
@@ -413,5 +526,8 @@ export const useAiRecommendController = (currentUserId?: number) => {
         cancelAiMode,
         retryLoadSnaps,
         retryLoadUsed,
+        toggleVirtualFittingSelection,
+        getSelectedVirtualFittingItems,
+        isSelectedInCategory,
     };
 };

@@ -46,3 +46,66 @@ export function normalizeUsedResponse(
 
     return result;
 }
+
+/**
+ * Seed item 기준으로 추천 데이터 재정렬 및 처리
+ * 1) Seed 카테고리 섹션을 최상단으로 이동
+ * 2) Seed item을 해당 카테고리의 첫 번째 카드로 고정 (중복 제거)
+ * 3) Seed item이 추천 결과에 없으면 seedItemData를 이용하여 강제로 첫 카드에 추가
+ */
+export function processSeedItemReordering(
+    normalized: UsedNormalized,
+    seedClothesId: number,
+    seedMajorCategory: string,
+    seedItemData?: any // Seed item의 실제 데이터 (추천 결과에 없을 경우 대비)
+): UsedNormalized {
+    if (!seedMajorCategory) {
+        // Seed 카테고리 정보가 없으면 원본 반환
+        return normalized;
+    }
+
+    // 1) Seed 카테고리 섹션 찾기
+    let seedSectionIndex = normalized.findIndex(
+        (section) => section.categoryName === seedMajorCategory
+    );
+
+    let seedSection;
+    let otherSections;
+
+    if (seedSectionIndex === -1) {
+        // Seed 카테고리가 추천 결과에 없으면 새로 생성
+        console.log(`[snapUtils] Seed category "${seedMajorCategory}" not found in recommendations. Creating new section.`);
+
+        seedSection = {
+            categoryId: 0, // 임시 ID
+            categoryName: seedMajorCategory,
+            clothes: [],
+        };
+        otherSections = [...normalized];
+    } else {
+        // 2) Seed 카테고리 섹션 추출 (deep copy)
+        seedSection = {
+            ...normalized[seedSectionIndex],
+            clothes: [...normalized[seedSectionIndex].clothes]
+        };
+        otherSections = normalized.filter((_, idx) => idx !== seedSectionIndex);
+    }
+
+    // 3) Seed item 중복 제거
+    seedSection.clothes = seedSection.clothes.filter(
+        (cloth) => cloth.clothesId !== seedClothesId
+    );
+
+    // 4) Seed item을 맨 앞에 추가
+    if (seedItemData) {
+        // Seed item 데이터가 제공된 경우 사용
+        seedSection.clothes.unshift(seedItemData);
+        console.log(`[snapUtils] Seed item ${seedClothesId} prepended to category "${seedMajorCategory}"`);
+    } else {
+        // Seed item 데이터가 없으면 경고만 출력 (이 경우는 발생하지 않아야 함)
+        console.warn(`[snapUtils] Seed item data not provided for ${seedClothesId}`);
+    }
+
+    // 5) Seed 카테고리 섹션을 최상단으로, 나머지는 기존 순서 유지
+    return [seedSection, ...otherSections];
+}

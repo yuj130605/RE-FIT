@@ -403,6 +403,9 @@ function MarketplaceListingContent() {
     handleCloseModal,
     retryLoadSnaps,
     retryLoadUsed,
+    toggleVirtualFittingSelection,
+    getSelectedVirtualFittingItems,
+    isSelectedInCategory,
   } = useAiRecommendController(userId ? Number(userId) : undefined);
 
   useEffect(() => {
@@ -645,7 +648,7 @@ function MarketplaceListingContent() {
         if (category.filters.maxPrice !== undefined) {
           params.maxPrice = category.filters.maxPrice;
         }
-        
+
         // Always send priceBasis to ensure Selling/Bid filter works even without range
         params.priceBasis = category.filters.priceBasis;
 
@@ -1128,13 +1131,47 @@ function MarketplaceListingContent() {
         onRetrySnaps={retryLoadSnaps}
         used={aiState.used}
         isLoadingUsed={aiState.isLoadingUsed}
-        usedStatus={aiState.usedStatus} // 추가
+        usedStatus={aiState.usedStatus}
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {
           // 추천 상품 클릭 시 상세 페이지로 이동
           navigate(`/product/${clothesId}`);
         }}
+        onPinClick={(category, clothesId) => {
+          toggleVirtualFittingSelection(category, clothesId);
+        }}
+        isSelected={(category, clothesId) => {
+          return isSelectedInCategory(category, clothesId);
+        }}
+        selectedCount={aiState.selectedByCategory.size}
+        onStartVirtualFitting={() => {
+          const selectedIds = getSelectedVirtualFittingItems();
+          if (selectedIds.length > 0) {
+            console.log('[AI] Start Virtual Fitting with items:', selectedIds);
+
+            // 카테고리별로 선택된 아이템을 쿼리 파라미터로 변환
+            const params = new URLSearchParams();
+
+            aiState.selectedByCategory.forEach((clothesId, categoryName) => {
+              // 카테고리명을 쿼리 파라미터 키로 매핑
+              if (categoryName === '상의') params.set('topId', String(clothesId));
+              else if (categoryName === '바지') params.set('bottomId', String(clothesId));
+              else if (categoryName === '원피스/스커트') params.set('onepieceId', String(clothesId));
+              else if (categoryName === '신발') params.set('shoesId', String(clothesId));
+              else if (categoryName === '소품' || categoryName === '모자') params.set('accId', String(clothesId));
+              else if (categoryName === '가방') params.set('bagId', String(clothesId));
+              else if (categoryName === '아우터') params.set('outerId', String(clothesId));
+              else {
+                console.warn(`[AI] Unknown category for virtual fitting: ${categoryName}`);
+              }
+            });
+
+            // 가상피팅 페이지로 이동
+            navigate(`/virtual-fitting?${params.toString()}`);
+          }
+        }}
+        seedClothesId={aiState.seedClothesId}
       />
 
       {/* Toast Notification */}

@@ -60,21 +60,10 @@
     will-change: transform;
     z-index: 10000;
     /* Overlay보다 위에 */
-}
 
-/* ⚠️ 하단 페이드 그라데이션 마감 */
-.aiSheetPanel::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 40px;
-    /* 자연스러운 높이 */
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
-    pointer-events: none;
-    /* 클릭 통과 */
-    z-index: 10;
+    /* Flexbox 레이아웃 */
+    display: flex;
+    flex-direction: column;
 }
 
 /* Panel이 열린 상태 */
@@ -151,8 +140,8 @@
 
 .aiSheetSection:last-child {
     margin-bottom: 0;
-    /* 하단 탭바 + 그라데이션 영역 확보를 위해 넉넉히 설정 (16px + 64px + alpha) */
-    padding-bottom: 88px;
+    /* Footer 영역 확보 (20px 여유) */
+    padding-bottom: 20px;
 }
 
 .aiSheetSectionTitle {
@@ -226,6 +215,60 @@
     background: #adb5bd;
 }
 
+/* Footer - 가상피팅 버튼 영역 */
+.aiSheetFooter {
+    flex-shrink: 0;
+    padding: 12px 16px;
+    border-top: 1px solid #e9ecef;
+    background: white;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.aiSheetVirtualFittingBtn {
+    width: 100%;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #54738C 0%, #3f5669 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(84, 115, 140, 0.3);
+}
+
+.aiSheetVirtualFittingBtn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(84, 115, 140, 0.4);
+}
+
+.aiSheetVirtualFittingBtn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(84, 115, 140, 0.3);
+}
+
+/* 비활성화 상태 (선택 없음) */
+.aiSheetVirtualFittingDisabled {
+    width: 100%;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #f8f9fa;
+    color: #868e96;
+    border: 1px dashed #dee2e6;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: not-allowed;
+}
+
 /* 반응형 - 작은 모바일 */
 @media (max-width: 480px) {
     .aiSheetPanel {
@@ -246,6 +289,11 @@
     }
 
     .aiSheetSectionTitle {
+        font-size: 15px;
+    }
+
+    .aiSheetVirtualFittingBtn {
+        height: 48px;
         font-size: 15px;
     }
 }

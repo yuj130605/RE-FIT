@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
+import { Shirt } from "lucide-react";
 import { SnapCardRow } from "./SnapCardRow";
 import { UsedCategorySection } from "./UsedCategorySection";
 import "./AiRecommendResultSheet.css";
@@ -30,9 +31,16 @@ type AiRecommendResultSheetProps = {
     used: UsedNormalized;
     isLoadingUsed: boolean;
     usedError: string | null;
-    usedStatus: RecommendStatus; // 추가
+    usedStatus: RecommendStatus;
     onRetryUsed?: () => void;
     onClothesClick?: (clothesId: number) => void;
+
+    // 가상피팅 관련
+    onPinClick?: (category: string, clothesId: number) => void;
+    isSelected?: (category: string, clothesId: number) => boolean;
+    selectedCount?: number;
+    onStartVirtualFitting?: () => void;
+    seedClothesId?: number | null;
 };
 
 /**
@@ -55,6 +63,11 @@ export const AiRecommendResultSheet: React.FC<
     usedStatus,
     onRetryUsed,
     onClothesClick,
+    onPinClick,
+    isSelected,
+    selectedCount = 0,
+    onStartVirtualFitting,
+    seedClothesId,
 }) => {
         const [isAnimating, setIsAnimating] = useState(false);
         const panelRef = useRef<HTMLDivElement>(null);
@@ -225,6 +238,9 @@ export const AiRecommendResultSheet: React.FC<
                                             key={category.categoryId}
                                             category={category}
                                             onClothesClick={onClothesClick}
+                                            onPinClick={onPinClick}
+                                            isSelected={isSelected}
+                                            seedClothesId={seedClothesId}
                                         />
                                     ))}
                                 </div>
@@ -240,6 +256,27 @@ export const AiRecommendResultSheet: React.FC<
                             )}
                         </section>
                     </main>
+
+                    {/* 가상피팅 시작 버튼 - 항상 표시 */}
+                    {onStartVirtualFitting && (
+                        <footer className="aiSheetFooter">
+                            {selectedCount > 0 ? (
+                                <button
+                                    className="aiSheetVirtualFittingBtn"
+                                    onClick={onStartVirtualFitting}
+                                    aria-label={`가상피팅 시작 (${selectedCount}개 선택됨)`}
+                                >
+                                    <Shirt size={20} />
+                                    <span>가상피팅 적용하기 ({selectedCount}개)</span>
+                                </button>
+                            ) : (
+                                <div className="aiSheetVirtualFittingDisabled">
+                                    <Shirt size={18} />
+                                    <span>핀 아이콘으로 가상피팅할 옷을 선택하세요</span>
+                                </div>
+                            )}
+                        </footer>
+                    )}
                 </div>
             </div>,
             document.body
