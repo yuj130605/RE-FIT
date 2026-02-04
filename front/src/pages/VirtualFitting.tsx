@@ -939,7 +939,7 @@ export default function VirtualFitting() {
           onClick={() => setShowImagePreview(false)}
         >
           <button
-            className="absolute top-6 right-6 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
+            className="absolute bottom-8 left-1/2 -translate-x-1/2 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
             onClick={() => setShowImagePreview(false)}
           >
             <X className="w-6 h-6" />
