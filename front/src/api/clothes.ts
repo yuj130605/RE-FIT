@@ -1,7 +1,7 @@
 import { api } from "@/api/axios";
 import type {
   ClothesRegistListRequest,
-  ClothesUpdateRequest,
+  ClothesAndSalesInfoUpdateRequest,
   ClothesDetailResponse,
   SalesInfoCreateRequest,
   SalesInfoUpdateRequest,
@@ -34,7 +34,7 @@ export const registClothesApi = async (
       formData.append(`request[${index}].size`, item.size);
     if (item.isPrivate !== undefined)
       formData.append(`request[${index}].isPrivate`, item.isPrivate ? "true" : "false");
-    
+
     if (item.styleId && item.styleId.length > 0) {
       item.styleId.forEach((sid, sIndex) => {
         formData.append(`request[${index}].styleId[${sIndex}]`, String(sid));
@@ -44,7 +44,7 @@ export const registClothesApi = async (
       formData.append(`request[${index}].price`, String(item.price));
     if (item.description)
       formData.append(`request[${index}].description`, item.description);
-    
+
     formData.append(`request[${index}].image`, item.image, item.image.name);
   });
 
@@ -70,7 +70,7 @@ export const getClothesDetailApi = async (
  */
 export const updateClothesApi = async (
   clothesId: number,
-  payload: ClothesUpdateRequest,
+  payload: ClothesAndSalesInfoUpdateRequest,
 ): Promise<void> => {
   const formData = new FormData();
 
@@ -84,11 +84,12 @@ export const updateClothesApi = async (
     formData.append("size", payload.size);
   if (payload.purchasedAt)
     formData.append("purchasedAt", payload.purchasedAt);
-  if (payload.price)
-    formData.append("price", String(payload.price));
-  if (payload.description)
-    formData.append("description", payload.description);
-  if (payload.image) formData.append("image", payload.image);
+  if (payload.salesPrice)
+    formData.append("price", String(payload.salesPrice));
+  if (payload.salesDescription)
+    formData.append("description", payload.salesDescription);
+  if (payload.image)
+    formData.append("image", payload.image);
 
   if (payload.styleId && payload.styleId.length > 0) {
     payload.styleId.forEach((sid) => {
@@ -267,16 +268,16 @@ export const createSalesInfoApi = async (
   await api.post(`/clothes/${clothesId}/sales-info`, payload);
 };
 
-/**
- * 판매 정보 수정
- * PUT /api/clothes/sale-info/{salesInfoId}
- */
-export const updateSalesInfoApi = async (
-  salesInfoId: number,
-  payload: SalesInfoUpdateRequest,
-): Promise<void> => {
-  await api.put(`/clothes/sale-info/${salesInfoId}`, payload);
-};
+// /**
+//  * 판매 정보 수정
+//  * PUT /api/clothes/sale-info/{salesInfoId}
+//  */
+// export const updateSalesInfoApi = async (
+//   salesInfoId: number,
+//   payload: SalesInfoUpdateRequest,
+// ): Promise<void> => {
+//   await api.put(`/clothes/sale-info/${salesInfoId}`, payload);
+// };
 
 /**
  * 스냅 기반 중고 의류 추천 조회
