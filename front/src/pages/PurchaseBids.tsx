@@ -154,7 +154,7 @@ export default function PurchaseBids() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between mb-1">
-                      <h3 className="font-semibold text-gray-900 break-words pr-2 flex-1 min-w-0">
+                      <h3 className="font-semibold text-gray-900 truncate pr-2 flex-1 min-w-0">
                         제품명: {purchase.productName}
                       </h3>
                       {purchase.status === "TRADING" && (
@@ -182,41 +182,41 @@ export default function PurchaseBids() {
                     <p className="text-base font-bold text-gray-900">
                       {purchase.price.toLocaleString()}원
                     </p>
-                    <p className="text-xs text-gray-400 mt-1">{formatFullDate(purchase.createdAt)}</p>
+                    <p className="text-xs text-gray-400 mt-1">거래 날짜: {formatFullDate(purchase.createdAt)}</p>
                   </div>
                 </div>
 
                 {purchase.status === "TRADING" && (
                   <div className="flex gap-2">
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleViewDetail(purchase)}
-                      className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center justify-center gap-1"
+                      className="flex-1 rounded-full border-gray-300 text-gray-700 flex items-center justify-center gap-1"
                     >
                       <Eye className="w-4 h-4" />
                       상세보기
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleCancelTransaction(purchase)}
                       disabled={purchase.buyerConfirmed}
-                      className={`flex-1 py-2 border rounded-xl text-sm font-medium ${purchase.buyerConfirmed
-                        ? "border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed"
-                        : "border-gray-300 text-gray-700 hover:bg-gray-50"
-                        }`}
+                      className="flex-1 rounded-full border-gray-300 text-gray-700"
                     >
                       거래 취소
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={() => handleConfirmPurchase(purchase)}
                       disabled={purchase.buyerConfirmed}
-                      className={`flex-1 py-2 rounded-xl text-sm font-medium ${purchase.buyerConfirmed
-                        ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                        : "bg-[#54738C] text-white hover:bg-[#435c70]"
-                        }`}
+                      className="flex-1 rounded-full"
                     >
                       {purchase.buyerConfirmed ? "확정완료" : "구매 확정"}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
