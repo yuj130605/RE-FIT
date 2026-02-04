@@ -180,35 +180,35 @@ export default function SalesHistory() {
 
                 {sale.status === "TRADING" && (
                   <div className="flex gap-2">
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleViewDetail(sale)}
-                      className="flex-1 py-2 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 flex items-center justify-center gap-1"
+                      className="flex-1 rounded-full border-gray-300 text-gray-700 flex items-center justify-center gap-1"
                     >
                       <Eye className="w-4 h-4" />
                       상세보기
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleCancelTransaction(sale)}
                       disabled={sale.sellerConfirmed}
-                      className={`flex-1 py-2 border rounded-xl text-sm font-medium ${sale.sellerConfirmed
-                        ? "border-gray-300 bg-gray-100 text-gray-400 cursor-not-allowed"
-                        : "border-gray-300 text-gray-700 hover:bg-gray-50"
-                        }`}
+                      className="flex-1 rounded-full border-gray-300 text-gray-700"
                     >
                       거래 취소
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={() => handleConfirmSale(sale)}
                       disabled={sale.sellerConfirmed}
-                      className={`flex-1 py-2 rounded-xl text-sm font-medium ${sale.sellerConfirmed
-                        ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                        : "bg-[#54738C] text-white hover:bg-[#435c70]"
-                        }`}
+                      className="flex-1 rounded-full"
                     >
                       {sale.sellerConfirmed ? "확정완료" : "판매 확정"}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

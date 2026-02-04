@@ -51,6 +51,14 @@ export default function CategoryFilter<T extends BaseFilters>({
     const [isVisible, setIsVisible] = useState(false);
     const [isClosing, setIsClosing] = useState(false);
 
+    // Price Inputs
+    const [tempMinPrice, setTempMinPrice] = useState<string>(
+        initialFilters.minPrice?.toString() ?? ""
+    );
+    const [tempMaxPrice, setTempMaxPrice] = useState<string>(
+        initialFilters.maxPrice?.toString() ?? ""
+    );
+
     // 2. Sync with Parent
     useEffect(() => {
         setFilters(initialFilters);
@@ -62,30 +70,30 @@ export default function CategoryFilter<T extends BaseFilters>({
         return () => clearTimeout(timer);
     }, [initialFilters]);
 
+    // 3. Sync Temp Prices to Filter State
+    useEffect(() => {
+        const min = tempMinPrice ? Number(tempMinPrice) : undefined;
+        const max = tempMaxPrice ? Number(tempMaxPrice) : undefined;
+
+        // Only update if values actually changed and are valid or both empty
+        if (min !== filters.minPrice || max !== filters.maxPrice) {
+            if (min !== undefined && max !== undefined && min > max) {
+                // Invalid range, don't sync to filters yet
+                return;
+            }
+            setFilters(prev => ({ ...prev, minPrice: min, maxPrice: max }));
+        }
+    }, [tempMinPrice, tempMaxPrice, filters.minPrice, filters.maxPrice]);
+
     // 3. Update Helper
     const onUpdate = (patch: Partial<T>) => {
         setFilters((prev) => ({ ...prev, ...patch }));
     };
 
-    // Price Inputs
-    const [tempMinPrice, setTempMinPrice] = useState<string>(
-        initialFilters.minPrice?.toString() ?? ""
-    );
-    const [tempMaxPrice, setTempMaxPrice] = useState<string>(
-        initialFilters.maxPrice?.toString() ?? ""
-    );
-
     const [isPriceOpen, setIsPriceOpen] = useState(false);
     const [isSubCatOpen, setIsSubCatOpen] = useState(false);
 
-    // Handlers
-    const applyPriceRange = () => {
-        const min = tempMinPrice ? Number(tempMinPrice) : undefined;
-        const max = tempMaxPrice ? Number(tempMaxPrice) : undefined;
-        if (min !== undefined && max !== undefined && min > max) return;
 
-        onUpdate({ minPrice: min, maxPrice: max } as unknown as Partial<T>);
-    };
 
     const resetPriceRange = () => {
         setTempMinPrice("");
@@ -197,9 +205,11 @@ export default function CategoryFilter<T extends BaseFilters>({
                             <div className="relative w-[110px] shrink-0">
                                 <select
                                     value={filters.sort}
-                                    onChange={(e) =>
-                                        onUpdate({ sort: e.target.value as any } as unknown as Partial<T>)
-                                    }
+                                    onChange={(e) => {
+                                        const newSort = e.target.value as any;
+                                        setFilters(prev => ({ ...prev, sort: newSort }));
+                                        commitUpdate({ ...filters, sort: newSort });
+                                    }}
                                     className="appearance-none w-full bg-white border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#54738C] focus:border-[#54738C] px-3 py-2.5 outline-none font-medium pr-8 truncate"
                                 >
                                     {SORT_OPTIONS.map((opt) => (
@@ -342,9 +352,10 @@ export default function CategoryFilter<T extends BaseFilters>({
                                 <div className="p-4 border-t border-gray-100 space-y-4 animate-fade-in">
                                     <div className="flex bg-gray-100 p-1 rounded-lg">
                                         <button
-                                            onClick={() =>
-                                                onUpdate({ priceBasis: "PRICE" } as unknown as Partial<T>)
-                                            }
+                                            onClick={() => {
+                                                setFilters(prev => ({ ...prev, priceBasis: "PRICE" }));
+                                                commitUpdate({ ...filters, priceBasis: "PRICE" });
+                                            }}
                                             className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${filters.priceBasis === "PRICE"
                                                 ? "bg-white text-[#54738C] shadow-sm"
                                                 : "text-gray-400 hover:text-gray-600"
@@ -353,9 +364,10 @@ export default function CategoryFilter<T extends BaseFilters>({
                                             판매가
                                         </button>
                                         <button
-                                            onClick={() =>
-                                                onUpdate({ priceBasis: "BID" } as unknown as Partial<T>)
-                                            }
+                                            onClick={() => {
+                                                setFilters(prev => ({ ...prev, priceBasis: "BID" }));
+                                                commitUpdate({ ...filters, priceBasis: "BID" });
+                                            }}
                                             className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${filters.priceBasis === "BID"
                                                 ? "bg-white text-[#54738C] shadow-sm"
                                                 : "text-gray-400 hover:text-gray-600"
@@ -368,68 +380,59 @@ export default function CategoryFilter<T extends BaseFilters>({
                                     <div className="flex items-center gap-3">
                                         <div className="flex-1 relative">
                                             <input
-                                                type="number"
+                                                type="text"
+                                                inputMode="numeric"
                                                 placeholder="0"
                                                 value={tempMinPrice}
                                                 onChange={(e) => {
-                                                    const val = e.target.value;
+                                                    const val = e.target.value.replace(/[^0-9]/g, '');
                                                     if (val === '') {
                                                         setTempMinPrice('');
                                                         return;
                                                     }
                                                     const num = Number(val);
-                                                    if (num < 0) return;
                                                     if (num > 2100000000) {
                                                         setTempMinPrice('2100000000');
                                                         return;
                                                     }
                                                     setTempMinPrice(val);
                                                 }}
-                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
                                             />
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MIN</span>
                                         </div>
                                         <span className="text-gray-300 font-light">~</span>
                                         <div className="flex-1 relative">
                                             <input
-                                                type="number"
+                                                type="text"
+                                                inputMode="numeric"
                                                 placeholder="∞"
                                                 value={tempMaxPrice}
                                                 onChange={(e) => {
-                                                    const val = e.target.value;
+                                                    const val = e.target.value.replace(/[^0-9]/g, '');
                                                     if (val === '') {
                                                         setTempMaxPrice('');
                                                         return;
                                                     }
                                                     const num = Number(val);
-                                                    if (num < 0) return;
                                                     if (num > 2100000000) {
                                                         setTempMaxPrice('2100000000');
                                                         return;
                                                     }
                                                     setTempMaxPrice(val);
                                                 }}
-                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
                                             />
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MAX</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <button
-                                            onClick={applyPriceRange}
-                                            disabled={!!isPriceInvalid}
-                                            className={`flex-1 py-2.5 rounded-lg text-sm font-bold text-white transition-all shadow-md ${isPriceInvalid
-                                                ? "bg-gray-300 cursor-not-allowed shadow-none"
-                                                : "bg-[#54738C] hover:bg-[#435c70] active:scale-[0.98]"
-                                                }`}
-                                        >
-                                            가격대 적용하기
-                                        </button>
-                                        <button
                                             onClick={resetPriceRange}
-                                            className="px-4 py-2.5 rounded-lg text-gray-500 bg-gray-100 hover:bg-gray-200 transition-colors"
+                                            className="w-full py-2.5 rounded-lg text-gray-500 bg-gray-100 hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 text-sm font-bold"
                                         >
                                             <RotateCcw size={16} />
+                                            가격대 초기화
                                         </button>
                                     </div>
                                     {isPriceInvalid && (

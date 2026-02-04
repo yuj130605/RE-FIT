@@ -28,7 +28,7 @@ interface CategoryFilters {
   priceBasis: 'PRICE' | 'BID';
   sort: 'LATEST' | 'POPULAR' | 'PRICE_ASC' | 'PRICE_DESC';
   myClosetOnly: boolean;
-  searchQuery?: string; // Added
+  searchQuery?: string;
 }
 
 
@@ -641,13 +641,13 @@ function MarketplaceListingContent() {
 
         if (category.filters.minPrice !== undefined) {
           params.minPrice = category.filters.minPrice;
-          // Ensure priceBasis is sent if filtering by price, though sort logic adds it
-          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
         }
         if (category.filters.maxPrice !== undefined) {
           params.maxPrice = category.filters.maxPrice;
-          if (!params.priceBasis) params.priceBasis = category.filters.priceBasis;
         }
+        
+        // Always send priceBasis to ensure Selling/Bid filter works even without range
+        params.priceBasis = category.filters.priceBasis;
 
         // Search Query
         if (category.filters.searchQuery) {

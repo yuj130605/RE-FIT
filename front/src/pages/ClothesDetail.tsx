@@ -782,9 +782,9 @@ export default function ClothesDetail() {
           )}
         </div>
 
-        <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
+        <div className="mb-4 grid grid-cols-[90px_1fr] gap-3 text-sm">
           <div className="text-gray-500">사이즈</div>
-          <div className="text-gray-900 text-right">{product.size || '정보 없음'}</div>
+          <div className="text-gray-900 text-right whitespace-normal break-words break-all">{product.size || '정보 없음'}</div>
 
           {isOwner && (
             <>
