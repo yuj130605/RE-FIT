@@ -42,6 +42,11 @@ export default function MyPurchaseRequests() {
         }
     }, [toastMessage]);
 
+    // Scroll to top on mount
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, []);
+
     const fetchAllRequests = async () => {
         try {
             setIsLoading(true);
