@@ -2,7 +2,46 @@
 
 .snap-card-row {
     width: 100%;
-    overflow: hidden;
+    position: relative;
+    /* 스크롤 버튼 오버레이 기준 */
+}
+
+/* 스크롤 버튼 (공통 스타일로 써도 됨) */
+.snap-card-row__scroll-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+    color: #495057;
+}
+
+.snap-card-row:hover .snap-card-row__scroll-btn {
+    opacity: 1;
+}
+
+.snap-card-row__scroll-btn:hover {
+    background: white;
+    transform: translateY(-50%) scale(1.1);
+}
+
+.snap-card-row__scroll-btn--left {
+    left: 4px;
+}
+
+.snap-card-row__scroll-btn--right {
+    right: 4px;
 }
 
 .snap-card-row__scroll-container {
@@ -10,7 +49,21 @@
     gap: 10px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 10px;
+
+    /* Hover transform 잘림 방지용 패딩 */
+    padding-top: 4px;
+    padding-bottom: 12px;
+    /* 패딩만큼 마진 조정하여 레이아웃 유지 */
+    margin-top: -4px;
+    margin-bottom: -12px;
+
+    /* 좌우 잘림 방지 패딩 확보 */
+    padding-left: 12px;
+    padding-right: 12px;
+    margin-left: -12px;
+    /* 상위 패딩 상쇄 */
+    margin-right: -12px;
+
     -webkit-overflow-scrolling: touch;
 
     /* 스크롤바 숨김 (선택적) */
@@ -25,27 +78,6 @@
     display: none;
 }
 
-/* 스크롤바 표시 버전 (주석 처리) */
-/*
-.snap-card-row__scroll-container::-webkit-scrollbar {
-  height: 6px;
-}
-
-.snap-card-row__scroll-container::-webkit-scrollbar-track {
-  background: #f8f9fa;
-  border-radius: 3px;
-}
-
-.snap-card-row__scroll-container::-webkit-scrollbar-thumb {
-  background: #dee2e6;
-  border-radius: 3px;
-}
-
-.snap-card-row__scroll-container::-webkit-scrollbar-thumb:hover {
-  background: #adb5bd;
-}
-*/
-
 .snap-card-row__empty {
     padding: 40px 16px;
     text-align: center;
@@ -55,8 +87,14 @@
 
 /* 반응형 */
 @media (max-width: 480px) {
+    .snap-card-row__scroll-btn {
+        display: none;
+        /* 모바일에서는 터치 스크롤이 더 편하므로 버튼 숨김 */
+    }
+
     .snap-card-row__scroll-container {
         gap: 8px;
-        padding-bottom: 8px;
+        padding-bottom: 10px;
+        margin-bottom: -10px;
     }
 }

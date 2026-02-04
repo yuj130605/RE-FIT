@@ -15,11 +15,17 @@
 .snap-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    border-color: #adb5bd;
+    /* border 대신 outline */
+    outline: 2px solid #adb5bd;
+    outline-offset: -1px;
+    border-color: transparent;
 }
 
 .snap-card--selected {
-    border-color: #54738C;
+    /* border 대신 outline */
+    outline: 2px solid #54738C;
+    outline-offset: -1px;
+    border-color: transparent;
     box-shadow: 0 4px 16px rgba(84, 115, 140, 0.25);
 }
 

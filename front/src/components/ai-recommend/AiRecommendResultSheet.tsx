@@ -1,10 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SnapCardRow } from "./SnapCardRow";
 import { UsedCategorySection } from "./UsedCategorySection";
 import "./AiRecommendResultSheet.css";
 import type { SnapInfo } from "@/api/snaps";
 import type { UsedNormalized } from "@/api/used";
+
+/**
+ * AI 추천 결과 상태 타입 (UI용)
+ */
+type RecommendStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 
 /**
  * AI 추천 결과 Bottom Sheet Props
@@ -25,6 +30,7 @@ type AiRecommendResultSheetProps = {
     used: UsedNormalized;
     isLoadingUsed: boolean;
     usedError: string | null;
+    usedStatus: RecommendStatus; // 추가
     onRetryUsed?: () => void;
     onClothesClick?: (clothesId: number) => void;
 };
@@ -46,15 +52,53 @@ export const AiRecommendResultSheet: React.FC<
     used,
     isLoadingUsed,
     usedError,
+    usedStatus,
     onRetryUsed,
     onClothesClick,
 }) => {
         const [isAnimating, setIsAnimating] = useState(false);
+        const panelRef = useRef<HTMLDivElement>(null);
+        const dragStartY = useRef<number | null>(null);
+        const currentY = useRef(0);
+
+        const handlePointerDown = (e: React.PointerEvent) => {
+            dragStartY.current = e.clientY;
+            if (panelRef.current) {
+                panelRef.current.style.transition = 'none';
+            }
+        };
+
+        const handlePointerMove = (e: React.PointerEvent) => {
+            if (dragStartY.current === null || !panelRef.current) return;
+
+            const deltaY = e.clientY - dragStartY.current;
+            if (deltaY < 0) return;
+
+            currentY.current = deltaY;
+            panelRef.current.style.transform = `translateX(-50%) translateY(${deltaY}px)`;
+        };
+
+        const handlePointerUp = () => {
+            if (dragStartY.current === null || !panelRef.current) return;
+            dragStartY.current = null;
+
+            panelRef.current.style.transition = 'transform 300ms cubic-bezier(0.16, 1, 0.3, 1)';
+
+            if (currentY.current > 80) {
+                onClose();
+                panelRef.current.style.transform = '';
+            } else {
+                panelRef.current.style.transform = '';
+                currentY.current = 0;
+            }
+        };
 
         // Body Scroll Lock + 스크롤바 너비 보정
         useEffect(() => {
             if (isOpen) {
-                // 스크롤바 너비 계산
+                currentY.current = 0;
+                dragStartY.current = null;
+
                 const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
 
                 // Body 스크롤 비활성화 + 스크롤바 보정
@@ -67,7 +111,6 @@ export const AiRecommendResultSheet: React.FC<
                 });
 
                 return () => {
-                    // 복원
                     document.body.style.overflow = '';
                     document.body.style.paddingRight = '';
                     setIsAnimating(false);
@@ -89,27 +132,35 @@ export const AiRecommendResultSheet: React.FC<
         return createPortal(
             <div className="aiSheetOverlay" onMouseDown={handleOverlayClick}>
                 <div
+                    ref={panelRef}
                     className="aiSheetPanel"
                     data-open={isAnimating}
-                    onMouseDown={(e) => e.stopPropagation()} // Panel 내부 클릭은 전파 차단
+                    onMouseDown={(e) => e.stopPropagation()}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="ai-sheet-title"
                 >
-                    {/* 드래그 핸들 */}
-                    <div className="aiSheetHandle" aria-hidden="true" />
-
-                    {/* 헤더 */}
-                    <header className="aiSheetHeader">
-                        <h1 id="ai-sheet-title">AI 추천 결과</h1>
-                        <button
-                            onClick={onClose}
-                            type="button"
-                            aria-label="닫기"
-                        >
-                            ✕
-                        </button>
-                    </header>
+                    {/* 드래그 영역 래퍼 */}
+                    <div
+                        onPointerDown={handlePointerDown}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerLeave={handlePointerUp}
+                        style={{ touchAction: 'none', cursor: 'grab' }}
+                    >
+                        <div className="aiSheetHandle" aria-hidden="true" />
+                        <header className="aiSheetHeader">
+                            <h1 id="ai-sheet-title">AI 추천 결과</h1>
+                            <button
+                                onClick={onClose}
+                                type="button"
+                                aria-label="닫기"
+                                onPointerDown={(e) => e.stopPropagation()}
+                            >
+                                ✕
+                            </button>
+                        </header>
+                    </div>
 
                     {/* Body (스크롤 영역) */}
                     <main className="aiSheetBody">
@@ -146,13 +197,14 @@ export const AiRecommendResultSheet: React.FC<
                         <section className="aiSheetSection">
                             <h3 className="aiSheetSectionTitle">추천 상품 (유저 옷)</h3>
 
-                            {isLoadingUsed ? (
+                            {/* ⚠️ usedStatus 기반 렌더링 */}
+                            {usedStatus === 'loading' ? (
                                 <div className="aiSheetLoading">
                                     추천 상품을 불러오는 중...
                                 </div>
-                            ) : usedError ? (
+                            ) : usedStatus === 'error' ? (
                                 <div className="aiSheetError">
-                                    <p>{usedError}</p>
+                                    <p>{usedError || "오류가 발생했습니다"}</p>
                                     {onRetryUsed && (
                                         <button
                                             className="aiSheetRetryBtn"
@@ -162,15 +214,11 @@ export const AiRecommendResultSheet: React.FC<
                                         </button>
                                     )}
                                 </div>
-                            ) : used.length === 0 ? (
+                            ) : usedStatus === 'empty' ? (
                                 <div className="aiSheetEmpty">
-                                    {selectedSnapId ? (
-                                        <>대체 가능한 유저 옷이 없습니다</>
-                                    ) : (
-                                        <>스냅을 선택하면 추천 상품이 표시됩니다</>
-                                    )}
+                                    대체 가능한 유저 옷이 없습니다
                                 </div>
-                            ) : (
+                            ) : usedStatus === 'success' ? (
                                 <div className="aiSheetCategories">
                                     {used.map((category) => (
                                         <UsedCategorySection
@@ -179,6 +227,15 @@ export const AiRecommendResultSheet: React.FC<
                                             onClothesClick={onClothesClick}
                                         />
                                     ))}
+                                </div>
+                            ) : (
+                                /* IDLE */
+                                <div className="aiSheetEmpty">
+                                    {selectedSnapId ? (
+                                        <>로딩 중...</>
+                                    ) : (
+                                        <>스냅을 선택하면 추천 상품이 표시됩니다</>
+                                    )}
                                 </div>
                             )}
                         </section>
