@@ -206,6 +206,7 @@ export default function VirtualFitting() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyItems, setHistoryItems] = useState<FittingJobResponse[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [showImagePreview, setShowImagePreview] = useState(false);
 
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
@@ -757,7 +758,10 @@ export default function VirtualFitting() {
 
           {/* Avatar Center */}
           <div className="flex-1 flex justify-center mx-6 h-[380px] relative">
-            <div className="h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm">
+            <div
+              className={`h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm ${(fittingResultUrl || avatarUrl) ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
+              onClick={() => (fittingResultUrl || avatarUrl) && setShowImagePreview(true)}
+            >
               {/* Loading Overlay - Avatar Area Only */}
               {isProcessing && jobStatus && <AvatarLoadingOverlay status={jobStatus} />}
 
@@ -927,6 +931,27 @@ export default function VirtualFitting() {
           }
         }}
       />
+
+      {/* Fullscreen Image Preview Modal */}
+      {showImagePreview && (fittingResultUrl || avatarUrl) && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-4"
+          onClick={() => setShowImagePreview(false)}
+        >
+          <button
+            className="absolute top-6 right-6 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
+            onClick={() => setShowImagePreview(false)}
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <img
+            src={fittingResultUrl || avatarUrl || ''}
+            alt={fittingResultUrl ? "Fitting Result" : "Avatar"}
+            className="max-w-full max-h-full object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
 
       {/* Toast Notification */}
       {
