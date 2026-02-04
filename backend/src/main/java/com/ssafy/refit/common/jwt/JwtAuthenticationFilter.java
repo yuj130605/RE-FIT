@@ -68,7 +68,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             
         } catch (ExpiredJwtException e) {
             // Access Token 만료 시
-            log.warn("만료된 JWT 토큰입니다.");
+            //log.warn("만료된 JWT 토큰입니다.");
 
             String requestURI = request.getRequestURI();
             String requestMethod = request.getMethod();
