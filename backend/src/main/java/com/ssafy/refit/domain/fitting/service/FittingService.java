@@ -158,20 +158,17 @@ public class FittingService {
                         AiFittingResponseDto aiResponse = aiClient.simulateFitting(aiRequest);
                         log.info("AI 서버 호출 완료 - jobId: {}", jobId);
 
-
                         // 4. 결과 저장
                         job.complete(aiResponse.getResultImageUrl());
                         fittingJobRepository.save(job);
 
                         // 5. 사용자에게 피팅 완료 알림 전송
                         notificationService.createNotification(
-                                job.getUser().getUserId(),
-                                NotificationType.FITTING_COMPLETE,
-                                "가상 피팅 완료",
-                                "가상 피팅이 완료되었습니다.",
-                                null
-                        );
-
+                                        job.getUser().getUserId(),
+                                        NotificationType.FITTING_COMPLETE,
+                                        "가상 피팅 완료",
+                                        "가상 피팅이 완료되었습니다.",
+                                        jobId);
 
                         log.info("피팅 작업 완료 - jobId: {}, resultUrl: {}", jobId, aiResponse.getResultImageUrl());
 

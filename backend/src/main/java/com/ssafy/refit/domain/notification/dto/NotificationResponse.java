@@ -22,7 +22,7 @@ public class NotificationResponse {
     private NotificationType type;
     private String title;
     private String message;
-    private Integer relatedId;
+    private Long relatedId;
     private Boolean isRead;
     private LocalDateTime createdAt;
 
