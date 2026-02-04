@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, UserX, AlertTriangle } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "@/store";
+import { logout } from "@/features/auth/authSlice";
+import { deleteAccountApi } from "@/api/user";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 
@@ -22,13 +26,32 @@ export default function Settings() {
     setShowDeleteConfirm(true);
   };
 
-  const confirmDeleteAccount = () => {
-    // 실제로는 여기서 계정 삭제 API 호출
-    // 실제로는 여기서 계정 삭제 API 호출
-    setToastMessage("계정이 삭제되었습니다.");
-    setTimeout(() => {
-      navigate("/login");
-    }, 1000);
+  // Redux
+  const dispatch = useDispatch();
+  const userId = useSelector((state: RootState) => state.auth.userId);
+
+  const confirmDeleteAccount = async () => {
+    if (!userId) {
+      setToastMessage("로그인 정보가 없습니다.");
+      return;
+    }
+
+    try {
+      await deleteAccountApi(userId, {});
+      setToastMessage("계정이 삭제되었습니다.");
+
+      // 로그아웃 처리 및 이동
+      dispatch(logout());
+      setShowDeleteConfirm(false);
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1000);
+    } catch (error) {
+      console.error("Failed to delete account", error);
+      setToastMessage("계정 삭제에 실패했습니다.");
+      setShowDeleteConfirm(false);
+    }
   };
 
   return (
@@ -78,7 +101,7 @@ export default function Settings() {
 
       {/* 회원 탈퇴 확인 모달 */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6">
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
