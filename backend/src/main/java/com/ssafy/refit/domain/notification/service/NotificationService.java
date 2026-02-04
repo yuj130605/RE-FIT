@@ -32,8 +32,21 @@ public class NotificationService {
     /**
      * 알림 생성 및 WebSocket으로 전송
      */
+    /**
+     * 알림 생성 및 WebSocket으로 전송 (Integer relatedId 호환용)
+     */
     @Transactional
-    public void createNotification(Integer userId, NotificationType type, String title, String message, Integer relatedId) {
+    public void createNotification(Integer userId, NotificationType type, String title, String message,
+            Integer relatedId) {
+        createNotification(userId, type, title, message, relatedId != null ? relatedId.longValue() : null);
+    }
+
+    /**
+     * 알림 생성 및 WebSocket으로 전송
+     */
+    @Transactional
+    public void createNotification(Integer userId, NotificationType type, String title, String message,
+            Long relatedId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
 

@@ -86,7 +86,8 @@ public class User {
         // 성별이 변경된 경우 체크
         if (gender != null && this.gender != gender) {
             this.gender = gender;
-            shouldResetAvatar = true;
+            // 성별이 변경되어도 아바타를 초기화하지 않음 (사용자 요청)
+            // shouldResetAvatar = true;
         }
 
         if (height != null) {
@@ -101,11 +102,12 @@ public class User {
         if (bodyType != null) {
             if (this.bodyType == null || !this.bodyType.getBodyTypeId().equals(bodyType.getBodyTypeId())) {
                 this.bodyType = bodyType;
-                shouldResetAvatar = true;
+                // 체형이 변경되어도 아바타를 초기화하지 않음 (사용자 요청)
+                // shouldResetAvatar = true;
             }
         }
 
-        // 성별이나 체형이 변경되었다면 아바타 이미지도 해당 기본값으로 변경
+        // 성별이 변경되었다면 아바타 이미지도 해당 기본값으로 변경
         if (shouldResetAvatar) {
             resetAvatarToDefault();
         }

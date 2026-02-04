@@ -39,15 +39,19 @@ public class UserProfileResponse {
                 .weight(user.getWeight())
                 .bodyTypeId(user.getBodyType() != null ? user.getBodyType().getBodyTypeId() : null)
                 .bodyTypeName(user.getBodyType() != null ? user.getBodyType().getBodyType() : null);
-        
+
         // 본인 프로필인 경우
         if (isOwnProfile) {
             builder.email(user.getEmail())
-                   .avatarUrl(user.getAvatarUrl())
-                   .provider(user.getProvider())
-                   .createdAt(user.getCreatedAt());
+                    .avatarUrl(user.getAvatarUrl() != null ? user.getAvatarUrl() + "?t=" + System.currentTimeMillis()
+                            : null)
+                    .provider(user.getProvider())
+                    .createdAt(user.getCreatedAt());
+        } else {
+            builder.avatarUrl(
+                    user.getAvatarUrl() != null ? user.getAvatarUrl() + "?t=" + System.currentTimeMillis() : null);
         }
-        
+
         return builder.build();
     }
 }

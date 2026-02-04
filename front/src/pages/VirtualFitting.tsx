@@ -302,7 +302,50 @@ export default function VirtualFitting() {
   // Load Initial State (Params > SessionStorage > Default)
   useEffect(() => {
     const loadState = async () => {
-      // 1. Check URL Params
+      // 0. Check jobId param (from notification)
+      const jobIdParam = searchParams.get('jobId');
+      if (jobIdParam) {
+        try {
+          const job = await getFittingJobStatusApi(Number(jobIdParam));
+          if (job && job.status === "COMPLETED" && job.resultImageUrl) {
+            // Set the result image
+            setFittingResultUrl(job.resultImageUrl);
+
+            // Populate selected clothes from job (same as history modal)
+            if (job.clothes && job.clothes.length > 0) {
+              const newSelected: Record<FittingPart, FittingProduct | null> = {
+                outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null
+              };
+              await Promise.all(job.clothes.map(async (c) => {
+                try {
+                  const detail = await getClothesDetailApi(c.clothesId);
+                  if (detail) {
+                    const part = mapCategoryToPart(detail.majorCategory);
+                    if (part) {
+                      newSelected[part] = {
+                        id: c.clothesId,
+                        name: detail.productName,
+                        imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                        price: detail.price ?? 0,
+                        categoryName: getCategoryName(part)
+                      };
+                    }
+                  }
+                } catch (e) {
+                  console.error(`Failed to load detail for clothesId: ${c.clothesId}`, e);
+                }
+              }));
+              setSelectedClothes(newSelected);
+            }
+            setIsInitialized(true);
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to load job from jobId param", e);
+        }
+      }
+
+      // 1. Check URL Params (clothes IDs)
       const paramIds: Partial<Record<FittingPart, string | null>> = {
         outer: searchParams.get('outerId'),
         top: searchParams.get('topId'),
@@ -916,7 +959,8 @@ export default function VirtualFitting() {
           </button>
           <button
             onClick={handleReset}
-            className="py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center hover:bg-gray-50 transition-colors"
+            disabled={isProcessing}
+            className={`py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center transition-colors ${!isProcessing ? 'hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'}`}
           >
             <RotateCcw size={18} />
           </button>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import { useSelector } from "react-redux";
 import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox, Trash2 } from "lucide-react";
 import Header from "@/components/Header";
@@ -18,6 +18,7 @@ import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 
 export default function MyPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const userId = useSelector((state: RootState) => state.auth.userId);
 
   const [userProfile, setUserProfile] = useState<UserProfileResponse | null>(null);
@@ -68,7 +69,7 @@ export default function MyPage() {
     };
 
     fetchData();
-  }, [userId, navigate]);
+  }, [userId, navigate, location.search]);
 
   const [showDeleteAvatarConfirm, setShowDeleteAvatarConfirm] = useState(false);
 

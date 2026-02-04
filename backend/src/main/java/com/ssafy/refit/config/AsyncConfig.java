@@ -34,14 +34,15 @@ public class AsyncConfig {
     /**
      * 아바타 생성용 Executor
      * - 사용처: AvatarService (사용자 아바타 생성)
-     * - 특징: 생성 시간이 길 수 있으므로 별도 풀로 분리하여 다른 작업에 영향 최소화
+     * - 특징: 외부 API(Gemini) 호출로 I/O 바운드 작업, 자원 제한 완화
+     * - Core=Max 동일 설정으로 요청 즉시 스레드 생성
      */
     @Bean(name = "avatarTaskExecutor")
     public Executor avatarTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2);
-        executor.setMaxPoolSize(5);
-        executor.setQueueCapacity(100);
+        executor.setCorePoolSize(50);
+        executor.setMaxPoolSize(50);
+        executor.setQueueCapacity(Integer.MAX_VALUE); // 요청 거부 없이 모두 수용
         executor.setThreadNamePrefix("Avatar-Async-");
         executor.initialize();
         return executor;
@@ -50,14 +51,15 @@ public class AsyncConfig {
     /**
      * 가상 피팅용 Executor
      * - 사용처: FittingService (가상 피팅 수행)
-     * - 특징: AI 서버 호출 등 시간이 소요됨
+     * - 특징: 외부 API(Gemini) 호출로 I/O 바운드 작업, 자원 제한 완화
+     * - Core=Max 동일 설정으로 요청 즉시 스레드 생성
      */
     @Bean(name = "fittingTaskExecutor")
     public Executor fittingTaskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2);
-        executor.setMaxPoolSize(5);
-        executor.setQueueCapacity(100);
+        executor.setCorePoolSize(50);
+        executor.setMaxPoolSize(50);
+        executor.setQueueCapacity(Integer.MAX_VALUE); // 요청 거부 없이 모두 수용
         executor.setThreadNamePrefix("Fitting-Async-");
         executor.initialize();
         return executor;

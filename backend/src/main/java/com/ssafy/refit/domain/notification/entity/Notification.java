@@ -54,7 +54,7 @@ public class Notification {
      * 알림 클릭 시 이동할 페이지 결정에 사용
      */
     @Column(name = "related_id")
-    private Integer relatedId;
+    private Long relatedId;
 
     /**
      * 읽음 여부
