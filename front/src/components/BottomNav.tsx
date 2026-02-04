@@ -119,7 +119,7 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
                   navigate(item.path);
                 }
               }}
-              className={`group flex flex-col items-center justify-center gap-1 min-w-0 transition-all active:scale-95 ${isFitting ? "relative -top-6" : "pb-2"
+              className={`group flex flex-col items-center justify-center gap-1 min-w-0 transition-all active:scale-95 ${isFitting ? "relative -top-6" : (navItems.length === 5 ? "pb-2" : "")
                 }`}
             >
               <div

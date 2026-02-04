@@ -711,6 +711,9 @@ export default function ClothesDetail() {
               if (displayPrice && displayPrice > 0) {
                 return (
                   <div>
+                    {product.price && (
+                      <div className="text-xs text-gray-500 mb-0.5">판매 희망 가격</div>
+                    )}
                     <div className="flex items-center gap-2 mb-1">
                       {product.isTrading && (
                         <span className="px-2 py-1 bg-gray-600 text-white text-xs font-semibold rounded shrink-0">
@@ -751,7 +754,7 @@ export default function ClothesDetail() {
           <div className="flex flex-wrap gap-2">
             {product.styles && product.styles.length > 0 ? (
               product.styles.map((style, idx) => (
-                <span key={idx} className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg text-sm font-medium">
+                <span key={idx} className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-sm font-medium">
                   #{style}
                 </span>
               ))

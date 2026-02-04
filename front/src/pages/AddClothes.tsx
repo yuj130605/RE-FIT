@@ -7,6 +7,7 @@ import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata
 import DatePicker from "@/components/DatePicker";
 import useImagePicker from "@/hooks/useImagePicker";
 import ImageActionSheet from "@/components/common/ImageActionSheet";
+import { Button } from "@/components/button";
 
 // Fallback data for UI rendering (will be used if API fails or for initial render)
 const initialCategoryData = {
@@ -457,16 +458,14 @@ export default function AddClothes() {
 
       {/* Bottom Button */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-4 max-w-md mx-auto">
-        <button
+        <Button
+          size="full"
+          variant={canComplete ? "primary" : "outline"}
           onClick={handleComplete}
           disabled={!canComplete}
-          className={`w-full py-4 rounded-xl font-semibold transition-colors ${canComplete
-            ? "bg-[#54738C] text-white hover:bg-[#435C70]"
-            : "bg-gray-100 text-gray-400 cursor-not-allowed"
-            }`}
         >
           {isSubmitting ? "등록 중..." : "완료"}
-        </button>
+        </Button>
       </div>
       <ImageActionSheet
         open={isActionSheetOpen}

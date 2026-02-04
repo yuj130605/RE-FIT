@@ -90,17 +90,17 @@ export interface ClothesDetailResponse {
 }
 
 // 옷 정보 수정
-export interface ClothesUpdateRequest {
-  categoryId?: number;
-  productName?: string;
-  purchasePrice?: number;
-  purchasedAt?: string;
-  price?: number;
-  description?: string;
-  image?: File;
-  styleId?: number[];
-  size?: string;
-}
+// export interface ClothesUpdateRequest {
+//   categoryId?: number;
+//   productName?: string;
+//   purchasePrice?: number;
+//   purchasedAt?: string;
+//   price?: number;
+//   description?: string;
+//   image?: File;
+//   styleId?: number[];
+//   size?: string;
+// }
 
 // 판매 정보 생성
 export interface SalesInfoCreateRequest {
@@ -116,6 +116,20 @@ export interface SalesInfoUpdateRequest {
   minimumBid?: number;
   auctionEndAt?: string;
 }
+
+// 옷 정보 수정
+export interface ClothesAndSalesInfoUpdateRequest {
+  categoryId?: number;
+  productName?: string;
+  purchasePrice?: number;
+  purchasedAt?: string;
+  salesPrice?: number;
+  salesDescription?: string;
+  image?: File;
+  styleId?: number[];
+  size?: string;
+}
+
 
 // 옷 이미지 추가 요청
 export interface ClothesAddImageRequest {

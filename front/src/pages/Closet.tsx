@@ -357,9 +357,7 @@ export default function Closet() {
                         <h3 className="text-[15px] font-semibold">{category}</h3>
                         <ChevronRight size={16} className="text-gray-400" />
                       </div>
-                      {filterCategory === "전체" && (
-                        <span className="text-[11px] text-gray-400">옆으로 드래그하여 더보기</span>
-                      )}
+                      {filterCategory === "전체"}
                     </div>
 
                     <div className="relative group/list">
