@@ -355,7 +355,7 @@ export default function Home() {
                                     </p>
                                     <div className="flex items-center gap-1 mt-1">
                                         <div className="w-1 h-1 bg-[#F57F7A] rounded-full"></div>
-                                        <p className="text-[10px] text-gray-400">{product.bidCount || 0}명 입찰중</p>
+                                        <p className="text-[10px] text-gray-400">{product.bidCount || 0}회 입찰중</p>
                                     </div>
                                 </div>
                             </div>
