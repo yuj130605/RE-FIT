@@ -5,7 +5,6 @@ import {
   getClothesDetailApi,
   updateClothesApi,
   deleteClothesApi,
-  registClothesApi,
   patchSalesInfoApi,
   toggleClothesVisibilityApi,
 } from "@/api/clothes";

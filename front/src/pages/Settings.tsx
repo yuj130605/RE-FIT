@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, UserX, AlertTriangle } from "lucide-react";
 import Header from "@/components/Header";
+import BottomNav from "@/components/BottomNav";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -33,9 +34,9 @@ export default function Settings() {
   return (
     <div className="min-h-screen bg-gray-50 max-w-md mx-auto">
       {/* Header */}
-      <Header 
-        title="설정" 
-        showBackButton={true} 
+      <Header
+        title="설정"
+        showBackButton={true}
         showLogo={false}
       />
 
@@ -65,7 +66,7 @@ export default function Settings() {
         {/* 앱 정보 섹션 */}
         <div className="bg-white px-6 py-4 mt-2">
           <h2 className="text-base font-bold text-gray-900 mb-4">앱 정보</h2>
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">버전</span>
@@ -116,6 +117,7 @@ export default function Settings() {
           </div>
         )
       }
+      <BottomNav />
     </div>
   );
 }

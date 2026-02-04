@@ -109,6 +109,34 @@ public class ClothesController {
     }
 
     /**
+     * 의류 정보와 판매 정보를 한 번에 수정
+     * @param clothesId 수정할 의류 ID
+     * @param request   통합 수정 요청 DTO
+     * @param userId    인증된 사용자 ID
+     * @return 성공 시 200 OK
+     */
+    @PutMapping(value = "/{clothesId}/full", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> updateClothesAndSalesInfo(@PathVariable Integer clothesId,
+                                                          @Valid @ModelAttribute ClothesAndSalesInfoUpdateRequest request,
+            BindingResult bindingResult,
+            @AuthenticationPrincipal String userId) {
+
+        if (bindingResult.hasErrors()) {
+            String errorMessage = bindingResult.getAllErrors().stream()
+                    .map(error -> {
+                        String fieldName = ((FieldError) error).getField();
+                        String message = error.getDefaultMessage();
+                        return fieldName + ": " + message;
+                    })
+                    .collect(Collectors.joining(", "));
+            throw new IllegalArgumentException(errorMessage);
+        }
+
+        clothesService.updateClothesAndSalesInfo(clothesId, request, getUserId(userId));
+        return ResponseEntity.ok().build();
+    }
+
+    /**
      * 의류의 공개 여부(Public/Private)를 전환합니다.
      *
      * @param clothesId 의류 ID

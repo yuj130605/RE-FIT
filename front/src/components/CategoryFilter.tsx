@@ -266,7 +266,7 @@ export default function CategoryFilter<T extends BaseFilters>({
                     {/* 4. SubCategory */}
                     {showSubCategory && subCategories.length > 0 && (
                         <div className={`rounded-xl border transition-all duration-200 ${isSubCatOpen ? 'border-gray-200 bg-white ring-2 ring-gray-50' : 'border-gray-200 bg-gray-50/50'}`}>
-                           <button
+                            <button
                                 onClick={() => setIsSubCatOpen(!isSubCatOpen)}
                                 className="w-full flex items-center justify-between px-4 py-3"
                             >
@@ -371,8 +371,21 @@ export default function CategoryFilter<T extends BaseFilters>({
                                                 type="number"
                                                 placeholder="0"
                                                 value={tempMinPrice}
-                                                onChange={(e) => setTempMinPrice(e.target.value)}
-                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val === '') {
+                                                        setTempMinPrice('');
+                                                        return;
+                                                    }
+                                                    const num = Number(val);
+                                                    if (num < 0) return;
+                                                    if (num > 2100000000) {
+                                                        setTempMinPrice('2100000000');
+                                                        return;
+                                                    }
+                                                    setTempMinPrice(val);
+                                                }}
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                             />
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MIN</span>
                                         </div>
@@ -382,8 +395,21 @@ export default function CategoryFilter<T extends BaseFilters>({
                                                 type="number"
                                                 placeholder="∞"
                                                 value={tempMaxPrice}
-                                                onChange={(e) => setTempMaxPrice(e.target.value)}
-                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right"
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val === '') {
+                                                        setTempMaxPrice('');
+                                                        return;
+                                                    }
+                                                    const num = Number(val);
+                                                    if (num < 0) return;
+                                                    if (num > 2100000000) {
+                                                        setTempMaxPrice('2100000000');
+                                                        return;
+                                                    }
+                                                    setTempMaxPrice(val);
+                                                }}
+                                                className="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:border-[#54738C] focus:ring-2 focus:ring-[#54738C]/10 outline-none transition-all text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                             />
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-medium">MAX</span>
                                         </div>

@@ -303,10 +303,6 @@ export default function Closet() {
           <div
             ref={scrollContainerRef}
             onWheel={handleWheel}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseLeave}
             className="flex-1 flex gap-2 overflow-x-auto scrollbar-hide cursor-grab active:cursor-grabbing"
           >
             {categories.map((category) => (
@@ -357,9 +353,7 @@ export default function Closet() {
                         <h3 className="text-[15px] font-semibold">{category}</h3>
                         <ChevronRight size={16} className="text-gray-400" />
                       </div>
-                      {filterCategory === "전체" && (
-                        <span className="text-[11px] text-gray-400">옆으로 드래그하여 더보기</span>
-                      )}
+                      {filterCategory === "전체"}
                     </div>
 
                     <div className="relative group/list">
@@ -373,19 +367,15 @@ export default function Closet() {
 
                       <div
                         ref={(el) => { scrollRefs.current[category] = el; }}
-                        onWheel={handleWheel}
+
                         onScroll={(e) => handleHorizontalScroll(e, category)}
-                        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing"
-                        onMouseDown={handleMouseDown}
-                        onMouseMove={handleMouseMove}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseLeave}
+                        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide cursor-grab active:cursor-grabbing snap-x snap-mandatory"
                       >
                         {categoryProducts.map((product) => (
                           <div
                             key={product.clothesId}
                             onClick={() => { if (dragDistanceRef.current < 5) navigate(`/product/${product.clothesId}`); }}
-                            className="flex-shrink-0 w-[120px] h-[120px] bg-gray-50 rounded-xl overflow-hidden shadow-sm"
+                            className="flex-shrink-0 w-[120px] h-[120px] bg-gray-50 rounded-xl overflow-hidden shadow-sm snap-center"
                           >
                             <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
                           </div>
