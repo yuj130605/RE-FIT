@@ -916,7 +916,8 @@ export default function VirtualFitting() {
           </button>
           <button
             onClick={handleReset}
-            className="py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center hover:bg-gray-50 transition-colors"
+            disabled={isProcessing}
+            className={`py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center transition-colors ${!isProcessing ? 'hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'}`}
           >
             <RotateCcw size={18} />
           </button>
