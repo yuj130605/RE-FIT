@@ -1,0 +1,96 @@
+/* 스냅 카드 스타일 */
+
+.snap-card {
+    flex: 0 0 160px;
+    /* ⚠️ 핵심: 고정 크기 */
+    width: 160px;
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.snap-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    border-color: #adb5bd;
+}
+
+.snap-card--selected {
+    border-color: #54738C;
+    box-shadow: 0 4px 16px rgba(84, 115, 140, 0.25);
+}
+
+.snap-card__image-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    /* ⚠️ 고정 비율 3:4 */
+    overflow: hidden;
+    background: #f8f9fa;
+}
+
+.snap-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.snap-card__selected-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(84, 115, 140, 0.15);
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 10px;
+}
+
+.snap-card__selected-badge {
+    padding: 5px 10px;
+    background: #54738C;
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.snap-card__info {
+    padding: 10px;
+    background: white;
+}
+
+.snap-card__item-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+    text-align: center;
+}
+
+/* 반응형 - 작은 모바일 */
+@media (max-width: 480px) {
+    .snap-card {
+        flex: 0 0 140px;
+        width: 140px;
+    }
+
+    .snap-card__info {
+        padding: 8px;
+    }
+
+    .snap-card__item-count {
+        font-size: 11px;
+    }
+
+    .snap-card__selected-badge {
+        padding: 4px 8px;
+        font-size: 10px;
+    }
+}
