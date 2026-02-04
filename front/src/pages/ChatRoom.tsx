@@ -517,7 +517,7 @@ export default function ChatRoom() {
                     : "bg-white text-gray-900"
                     } rounded-2xl px-4 py-3 shadow-sm`}
                 >
-                  <div className="text-sm whitespace-pre-wrap break-words">
+                  <div className="text-sm whitespace-pre-wrap break-all">
                     {renderMessageContent(msg.content)}
                   </div>
                   <div className="flex items-center justify-end gap-1 mt-1">

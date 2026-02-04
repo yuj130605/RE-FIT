@@ -117,7 +117,7 @@ export default function MyPurchaseRequests() {
                 onBack={() => navigate("/my-page")}
             />
 
-            <div className="pt-[60px] pb-20 max-w-md mx-auto w-full box-border flex flex-col h-screen">
+            <div className="pt-[64px] pb-20 max-w-md mx-auto w-full box-border flex flex-col h-[100dvh]">
                 {/* Tabs */}
                 <div className="flex border-b border-gray-200">
                     <button
@@ -188,7 +188,7 @@ export default function MyPurchaseRequests() {
                                         <p className="text-sm font-bold text-gray-900">
                                             제안가: {formatPrice(item.offerPrice)}원
                                         </p>
-                                        <p className="text-xs text-gray-500 mt-1 break-words">
+                                        <p className="text-xs text-gray-500 mt-1 break-all">
                                             {activeTab === "sent" ? "판매자: " : "제안자: "}
                                             {activeTab === "sent" ? item.receiverNickname : item.offererNickname}
                                         </p>

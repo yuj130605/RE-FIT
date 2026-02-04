@@ -101,7 +101,7 @@ export default function SalesHistory() {
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       <Header title="판매 내역" showBackButton={true} showLogo={false} />
 
-      <div className="pt-[60px]">
+      <div className="pt-[64px]">
         <div className="flex border-b border-gray-200">
           <button
             onClick={() => setActiveTab("TRADING")}

@@ -109,7 +109,7 @@ export default function PurchaseBids() {
     <div className="min-h-screen bg-white max-w-md mx-auto pb-20">
       <Header title="구매 내역" showBackButton={true} showLogo={false} />
 
-      <div className="pt-[60px]">
+      <div className="pt-[64px]">
         <div className="flex border-b border-gray-200">
           <button
             onClick={() => setActiveTab("TRADING")}
@@ -154,8 +154,8 @@ export default function PurchaseBids() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between mb-1">
-                      <h3 className="font-semibold text-gray-900 truncate pr-2 flex-1 min-w-0">
-                        {purchase.productName}
+                      <h3 className="font-semibold text-gray-900 break-words pr-2 flex-1 min-w-0">
+                        제품명: {purchase.productName}
                       </h3>
                       {purchase.status === "TRADING" && (
                         <span className="text-xs font-medium px-2 py-1 rounded-full bg-yellow-50 text-yellow-600 flex items-center gap-1">
