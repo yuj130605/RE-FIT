@@ -23,7 +23,7 @@ export default function DatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [prevValue, setPrevValue] = useState(value);
-  
+
   // 선택된 날짜 상태
   const [selectedDate, setSelectedDate] = useState<Date | null>(() => {
     if (value) {
@@ -31,7 +31,7 @@ export default function DatePicker({
     }
     return null;
   });
-  
+
   const [currentMonth, setCurrentMonth] = useState<Date>(() => {
     if (value) {
       return new Date(value);
@@ -112,13 +112,13 @@ export default function DatePicker({
   // 날짜 선택
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
-    
+
     // YYYY-MM-DD 형식으로 변환
     const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, "0");
     const day = date.getDate().toString().padStart(2, "0");
     const dateString = `${year}-${month}-${day}`;
-    
+
     onChange(dateString);
     setIsOpen(false);
   };
@@ -126,22 +126,22 @@ export default function DatePicker({
   // 날짜가 선택 가능한지 확인
   const isDateSelectable = (date: Date | null) => {
     if (!date) return false;
-    
+
     const checkDate = new Date(date);
     checkDate.setHours(0, 0, 0, 0);
-    
+
     if (minDate) {
       const minCheck = new Date(minDate);
       minCheck.setHours(0, 0, 0, 0);
       if (checkDate < minCheck) return false;
     }
-    
+
     if (maxDate) {
       const maxCheck = new Date(maxDate);
       maxCheck.setHours(0, 0, 0, 0);
       if (checkDate > maxCheck) return false;
     }
-    
+
     return true;
   };
 
@@ -179,18 +179,18 @@ export default function DatePicker({
   return (
     <div ref={dropdownRef} className="relative">
       {label && (
-        <label className="block text-sm font-medium text-gray-900 mb-2">
-          {label} {required && <span className="text-[#F57F7A]">*</span>}
+        <label className="block text-sm font-bold text-gray-800 mb-3">
+          {label} {required && <span className="text-red-500">*</span>}
         </label>
       )}
-      
+
       {/* Input Field */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent text-left flex items-center justify-between hover:border-[#54738C] transition-colors text-gray-700"
+        className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200"
       >
-        <span className={value ? "text-gray-900" : "text-gray-400"}>
+        <span className={`${value ? "text-gray-900" : "text-gray-400 font-normal"} font-medium`}>
           {value ? formatDisplayValue() : placeholder}
         </span>
         <Calendar className="w-5 h-5 text-gray-400" />
@@ -198,7 +198,7 @@ export default function DatePicker({
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 overflow-hidden">
+        <div className="absolute top-full left-0 right-0 mt-3 bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 overflow-hidden animate-fade-in-up">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
             <h3 className="text-lg font-bold text-gray-900">날짜 선택</h3>
@@ -258,14 +258,13 @@ export default function DatePicker({
                     className={`
                       aspect-square flex items-center justify-center rounded-lg text-sm font-medium transition-all
                       ${!day ? "invisible" : ""}
-                      ${
-                        selected
-                          ? "bg-[#54738C] text-white font-bold shadow-md"
-                          : today
+                      ${selected
+                        ? "bg-[#54738C] text-white font-bold shadow-md"
+                        : today
                           ? "bg-[#F57F7A]/10 text-[#F57F7A] font-semibold"
                           : selectable
-                          ? "hover:bg-gray-100 text-gray-900"
-                          : "text-gray-300 cursor-not-allowed"
+                            ? "hover:bg-gray-100 text-gray-900"
+                            : "text-gray-300 cursor-not-allowed"
                       }
                     `}
                   >
