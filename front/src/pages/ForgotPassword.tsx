@@ -71,6 +71,12 @@ export default function ForgotPassword() {
           {/* Buttons */}
           <div className="space-y-3">
             <button
+              onClick={() => navigate("/reset-password", { state: { email } })}
+              className="w-full py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors"
+            >
+              인증 코드 입력하기
+            </button>
+            <button
               onClick={() => {
                 setIsSubmitted(false);
                 setEmail("");
@@ -78,12 +84,6 @@ export default function ForgotPassword() {
               className="w-full py-3 border border-[#54738C] text-[#54738C] rounded-xl font-medium hover:bg-[#54738C]/5 transition-colors"
             >
               다시 보내기
-            </button>
-            <button
-              onClick={handleBack}
-              className="w-full py-3 bg-[#54738C] text-white rounded-xl font-medium hover:bg-[#54738C]/90 transition-colors"
-            >
-              로그인으로 돌아가기
             </button>
           </div>
         </div>

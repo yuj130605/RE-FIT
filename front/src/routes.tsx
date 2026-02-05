@@ -4,6 +4,7 @@ import RequireOnboarding from "@/components/auth/RequireOnboarding";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import CreateAvatar from "@/pages/onboarding/CreateAvatar";
 import BodyInfo from "@/pages/onboarding/BodyInfo";
 import StylePreference from "@/pages/onboarding/StylePreference";
@@ -41,6 +42,10 @@ export const router = createBrowserRouter([
     {
         path: "/forgot-password",
         element: <ForgotPassword />,
+    },
+    {
+        path: "/reset-password",
+        element: <ResetPassword />,
     },
     {
         path: "/signup",

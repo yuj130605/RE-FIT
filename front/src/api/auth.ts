@@ -141,6 +141,20 @@ export const sendPasswordResetCodeApi = async (
 };
 
 /**
+ * 비밀번호 재설정 인증 코드 확인
+ * POST /api/auth/password/verify-code
+ */
+export const verifyResetCodeApi = async (
+  payload: VerifyCodeRequest,
+): Promise<VerifyCodeResponse> => {
+  const { data } = await api.post<VerifyCodeResponse>(
+    "/auth/password/verify-code",
+    payload,
+  );
+  return data;
+};
+
+/**
  * 비밀번호 재설정
  * POST /api/auth/password/reset
  */
