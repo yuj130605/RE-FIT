@@ -103,8 +103,7 @@ interface UseImagePickerReturn {
     isLoading: boolean;
     selectCamera: () => void;
     selectGallery: () => void;
-    // This input element needs to be rendered in the component
-    renderInputs: () => React.ReactElement; // explicit type
+    renderInputs: () => React.ReactElement;
 }
 
 interface UseImagePickerProps {
@@ -124,7 +123,18 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         // 파일 형식 검증
         const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
         if (!ALLOWED_TYPES.includes(file.type)) {
-            alert(`지원하지 않는 파일 형식입니다.\n\n지원 형식: JPEG, PNG, WebP, HEIC\n선택한 파일: ${file.type || '알 수 없음'}`);
+            console.error('파일 형식 오류:', file.type);
+            alert('지원하지 않는 파일 형식입니다. jpg, png, webp, heic, heif 파일만 업로드 가능합니다.');
+            event.target.value = '';
+            return;
+        }
+
+        // 원본 파일 크기 검증 (50MB)
+        const MAX_ORIGINAL_SIZE_MB = 50;
+        const fileSizeMB = file.size / 1024 / 1024;
+        if (fileSizeMB > MAX_ORIGINAL_SIZE_MB) {
+            console.error('파일 크기 초과:', `${fileSizeMB.toFixed(2)}MB > ${MAX_ORIGINAL_SIZE_MB}MB`);
+            alert('파일 크기가 50MB를 초과합니다.');
             event.target.value = '';
             return;
         }
@@ -145,10 +155,8 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
             event.target.value = '';
 
         } catch (error) {
-            console.error('Image processing error:', error);
-            if (onError) onError(error);
-            else alert('이미지 처리 중 오류가 발생했습니다.');
-
+            console.error('이미지 처리 오류:', error);
+            alert('이미지를 불러오는데 실패했습니다.');
             event.target.value = '';
         } finally {
             setIsLoading(false);
