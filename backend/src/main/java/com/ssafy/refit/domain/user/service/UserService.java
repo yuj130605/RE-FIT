@@ -392,14 +392,17 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
         // 일반 계정인 경우 비밀번호 확인 필수 -> 통합 계정인 경우 일반 회원가입의 비밀번호 확인
-        if (user.getPassword() != null) {
-            if (request.getPassword() == null || request.getPassword().isBlank()) {
-                throw new IllegalArgumentException("비밀번호를 입력해주세요.");
-            }
-            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-                throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
-            }
-        }
+        /*
+         * [User Request]: Password check disabled for simplified UX.
+         * if (user.getPassword() != null) {
+         * if (request.getPassword() == null || request.getPassword().isBlank()) {
+         * throw new IllegalArgumentException("비밀번호를 입력해주세요.");
+         * }
+         * if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+         * throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+         * }
+         * }
+         */
 
         // Refresh Token 삭제
         refreshTokenService.deleteRefreshToken(userId.toString());
