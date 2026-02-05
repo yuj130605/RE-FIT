@@ -107,3 +107,9 @@ echo
 
 echo "### Reloading nginx ..."
 docker-compose --env-file ./env/.env.prod -f docker-compose.common.yml exec nginx nginx -s reload
+
+echo "### Fix permissions for CI/CD ..."
+# 도커 가 생성한 파일(root 소유)을 현재 사용자 소유로 변경하여 GitLab CI에서 삭제/수정 가능하게 함
+sudo chown -R $USER:$USER ./certbot ./nginx 2>/dev/null || true
+
+echo "### Done!"
