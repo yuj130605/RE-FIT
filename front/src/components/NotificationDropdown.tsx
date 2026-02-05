@@ -178,7 +178,7 @@ export default function NotificationDropdown({
   };
 
   return (
-    <div className="absolute right-0 top-12 w-[340px] bg-white rounded-2xl shadow-2xl border border-gray-100 max-h-[520px] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-4 duration-300 z-[100]">
+    <div className="fixed left-1/2 -translate-x-1/2 top-[60px] w-[calc(100%-32px)] sm:w-[360px] bg-white rounded-2xl shadow-2xl border border-gray-100 max-h-[520px] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-4 duration-300 z-[100]">
       {/* Header */}
       <div className="p-5 border-b border-gray-50 space-y-4">
         <div className="flex items-center justify-between">
@@ -197,7 +197,7 @@ export default function NotificationDropdown({
               onClick={onMarkAllAsRead}
               className="text-[13px] font-bold text-blue-600 hover:text-white hover:bg-blue-600 bg-blue-50 px-3.5 py-1.5 rounded-full transition-all active:scale-95"
             >
-              전체 읽음
+              전체 읽음 처리
             </button>
           )}
         </div>
@@ -278,11 +278,11 @@ export default function NotificationDropdown({
                   </div>
                 </div>
                 
-                {/* Delete Button - Optimized for Mobile & Desktop */}
-                <div className="absolute right-2 top-0 bottom-0 flex items-center">
+                {/* Delete Button - Always visible on all devices */}
+                <div className="absolute right-1 top-0 bottom-0 flex items-center">
                   <button
                     onClick={(e) => handleDelete(e, notification.notificationId)}
-                    className="p-3.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50/50 transition-all active:scale-95 group-hover:opacity-100 lg:opacity-0"
+                    className="p-4 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50/50 transition-all active:scale-95 opacity-100"
                     aria-label="삭제"
                   >
                     <Trash2 className="w-5 h-5" />
@@ -296,21 +296,21 @@ export default function NotificationDropdown({
 
       {/* Pagination Footer */}
       {filteredNotifications.length > 0 && totalPages > 1 && (
-        <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+        <div className="px-4 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
           <button
             onClick={handlePrevPage}
             disabled={currentPage === 0}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+            className="flex items-center justify-center p-2 text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-all active:scale-95 rounded-full"
+            aria-label="이전 페이지"
           >
-            <ChevronLeft className="w-4 h-4" />
-            이전
+            <ChevronLeft className="w-5 h-5" />
           </button>
-          <div className="flex gap-1.5">
+          <div className="flex gap-2 px-2">
             {[...Array(totalPages)].map((_, i) => (
               <div 
                 key={i} 
-                className={`w-1.5 h-1.5 rounded-full transition-all ${
-                  currentPage === i ? "bg-blue-600 w-4" : "bg-gray-300"
+                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                  currentPage === i ? "bg-blue-600 w-4 shadow-[0_0_8px_rgba(37,99,235,0.4)]" : "bg-gray-300"
                 }`}
               />
             ))}
@@ -318,10 +318,10 @@ export default function NotificationDropdown({
           <button
             onClick={handleNextPage}
             disabled={currentPage === totalPages - 1}
-            className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
+            className="flex items-center justify-center p-2 text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-all active:scale-95 rounded-full"
+            aria-label="다음 페이지"
           >
-            다음
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5" />
           </button>
         </div>
       )}

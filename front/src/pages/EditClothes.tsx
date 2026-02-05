@@ -586,15 +586,33 @@ export default function EditClothes() {
 
         {/* Privacy Toggle */}
         <section>
-          <div className="flex items-center justify-between p-5 bg-gray-50/50 rounded-2xl border border-gray-100 active:bg-gray-100 transition-colors cursor-pointer" onClick={() => setIsPrivate(!isPrivate)}>
-            <div>
-              <label className="text-sm font-bold text-gray-900 block mb-1">비공개로 등록</label>
-              <p className="text-xs text-gray-500">나만의 옷장에만 보관합니다</p>
-            </div>
-            <div className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 bg-gray-200 ${isPrivate ? '!bg-gray-800' : ''}`}>
-              <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 shadow-sm ml-1 ${isPrivate ? 'translate-x-5' : ''}`} />
-            </div>
-          </div>
+          {(() => {
+            const isAuction = Boolean(product?.isBidding ?? product?.is_bidding);
+            const isBlockedState = isAuction || product?.isTrading;
+
+            return (
+              <div 
+                className={`flex items-center justify-between p-5 bg-gray-50/50 rounded-2xl border border-gray-100 transition-colors ${
+                  isBlockedState ? 'cursor-not-allowed opacity-70' : 'active:bg-gray-100 cursor-pointer'
+                }`} 
+                onClick={() => {
+                  if (isBlockedState) {
+                    setToastMessage("경매 또는 거래 진행 중인 상품은 공개 상태를 변경할 수 없습니다");
+                    return;
+                  }
+                  setIsPrivate(!isPrivate);
+                }}
+              >
+                <div>
+                  <label className="text-sm font-bold text-gray-900 block mb-1">비공개로 등록</label>
+                  <p className="text-xs text-gray-500">나만의 옷장에만 보관합니다</p>
+                </div>
+                <div className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 bg-gray-200 ${isPrivate ? '!bg-gray-800' : ''}`}>
+                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 shadow-sm ml-1 ${isPrivate ? 'translate-x-5' : ''}`} />
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         <div className="h-px bg-gray-100 my-2" />
