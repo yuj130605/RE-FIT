@@ -18,9 +18,14 @@ public class WishlistSpecification {
             // 사용자 필터링
             predicates.add(criteriaBuilder.equal(root.get("user").get("userId"), userId));
 
+            // clothes에 대한 조인 생성
+            Join<Wishlist, Clothes> clothesJoin = root.join("clothes", JoinType.INNER);
+
+            // 비공개 의류 제외 (isPrivate = false)
+            predicates.add(criteriaBuilder.equal(clothesJoin.get("isPrivate"), false));
+
             // 카테고리 필터링 (type이 존재할 경우)
             if (type != null && !type.isEmpty()) {
-                Join<Wishlist, Clothes> clothesJoin = root.join("clothes", JoinType.INNER);
                 Join<Clothes, Category> categoryJoin = clothesJoin.join("category", JoinType.INNER);
                 Join<Category, Category> parentCategoryJoin = categoryJoin.join("parent", JoinType.LEFT);
 
