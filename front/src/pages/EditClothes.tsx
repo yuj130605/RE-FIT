@@ -613,24 +613,24 @@ export default function EditClothes() {
         );
       })()}
 
-      <div className="px-5 py-4 space-y-6">
+      <div className="px-5 py-6 space-y-8 bg-white">
 
         {/* Major Category */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">
-              카테고리 <span className="text-[#F57F7A]">*</span>
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <label className="text-sm font-bold text-gray-800">
+              카테고리 <span className="text-red-500">*</span>
             </label>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {apiCategories.length > 0 ? apiCategories.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => { setMajorCategory(c.name); setSubCategory(""); }}
-                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === c.name
-                  ? "bg-[#54738C] text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`px-4 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${majorCategory === c.name
+                  ? "bg-[#54738C] text-white border-[#54738C] shadow-md transform scale-[1.02]"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   }`}
               >
                 {c.name}
@@ -640,66 +640,63 @@ export default function EditClothes() {
                 key={cat}
                 type="button"
                 onClick={() => { setMajorCategory(cat); setSubCategory(""); }}
-                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === cat
-                  ? "bg-[#54738C] text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`px-4 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${majorCategory === cat
+                  ? "bg-[#54738C] text-white border-[#54738C] shadow-md transform scale-[1.02]"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   }`}
               >
                 {cat}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Sub Category */}
-        {
-          majorCategory && (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="text-base font-medium text-gray-900">세부 카테고리 <span className="text-[#F57F7A]">*</span></label>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() => setSubCategory(sub)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${subCategory === sub
-                      ? "bg-[#54738C] text-white shadow-md"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                      }`}
-                  >
-                    {sub}
-                  </button>
-                ))}
-              </div>
+        {majorCategory && (
+          <section className="animate-fade-in-down">
+            <div className="flex items-center justify-between mb-4">
+              <label className="text-sm font-bold text-gray-800">상세 카테고리 <span className="text-red-500">*</span></label>
             </div>
-          )
+            <div className="flex flex-wrap gap-2">
+              {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => setSubCategory(sub)}
+                  className={`px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${subCategory === sub
+                    ? "bg-[#54738C] text-white border-[#54738C] shadow-sm ring-1 ring-[#54738C]"
+                    : "bg-white text-gray-500 border-gray-100 hover:bg-gray-50 hover:border-gray-200"
+                    }`}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          </section>
+        )
         }
 
-        <div className="border-t border-gray-100"></div>
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Name */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">상품명</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">상품명</label>
           </div>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
-            placeholder="예: 오버핏 후드 집업"
-            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+            placeholder="상품명을 입력해주세요"
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200"
           />
-        </div>
+        </section>
 
         {/* Purchase Price */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">구매 가격</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">구매 가격</label>
           </div>
           <div className="relative">
             <input
@@ -715,97 +712,116 @@ export default function EditClothes() {
                   setPurchasePrice(parsedValue.toLocaleString());
                 }
               }}
-              placeholder="89,000"
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+              placeholder="0"
+              className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10"
             />
-            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
+            <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
           </div>
-        </div>
+        </section>
 
         {/* Purchase Date */}
-        <div>
-          <DatePicker label="구매 일시" value={purchaseDate} onChange={setPurchaseDate} maxDate={new Date()} placeholder="날짜를 선택하세요" />
-        </div>
+        <section>
+          <DatePicker label="구매 일시" value={purchaseDate} onChange={setPurchaseDate} maxDate={new Date()} placeholder="날짜 선택" />
+        </section>
+
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Style */}
-        {
-          apiStyles.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="text-base font-medium text-gray-900">스타일</label>
-                <span className="text-sm text-gray-400">선택 (복수 가능)</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {apiStyles.map((style) => (
-                  <button
-                    key={style.id}
-                    type="button"
-                    onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id) ? 'bg-[#54738C] text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                  >
-                    {style.name}
-                  </button>
-                ))}
-              </div>
+        {apiStyles.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <label className="text-sm font-bold text-gray-800">스타일 <span className="text-xs font-normal text-gray-400 ml-1">(다중 선택 가능)</span></label>
             </div>
-          )
+            <div className="flex flex-wrap gap-2">
+              {apiStyles.map((style) => (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border ${styleIds.includes(style.id)
+                    ? "bg-white text-[#54738C] border-[#54738C] shadow-sm ring-1 ring-[#54738C]"
+                    : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+                    }`}
+                >
+                  #{style.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        )
         }
 
         {/* Size */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">사이즈</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">사이즈</label>
           </div>
-          <input type="text" value={size} onChange={(e) => setSize(e.target.value)} maxLength={30} placeholder="예: M, 95, 270mm 등" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
-        </div>
+          <input
+            type="text"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            maxLength={30}
+            placeholder="예: M, 95, 270mm"
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200"
+          />
+        </section>
 
         {/* Privacy Toggle */}
-        <div>
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+        <section>
+          <div className="flex items-center justify-between p-5 bg-gray-50/50 rounded-2xl border border-gray-100 active:bg-gray-100 transition-colors cursor-pointer" onClick={() => setIsPrivate(!isPrivate)}>
             <div>
-              <label className="text-base font-medium text-gray-900 block mb-1">비공개로 등록</label>
-              <p className="text-xs text-gray-500">옷장에만 저장되고 다른 사용자에게 보이지 않습니다</p>
+              <label className="text-sm font-bold text-gray-900 block mb-1">비공개로 등록</label>
+              <p className="text-xs text-gray-500">나만의 옷장에만 보관합니다</p>
             </div>
-            <button type="button" onClick={() => setIsPrivate(!isPrivate)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? 'bg-[#54738C]' : 'bg-gray-300'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
+            <div className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 bg-gray-200 ${isPrivate ? '!bg-gray-800' : ''}`}>
+              <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 shadow-sm ml-1 ${isPrivate ? 'translate-x-5' : ''}`} />
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div className="border-t border-gray-100"></div>
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Sale Price */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">판매 희망 가격</label>
           </div>
           <div className="relative">
-            <input type="text" value={salePrice} onChange={(e) => {
-              const num = e.target.value.replace(/[^0-9]/g, '');
-              if (num === '') {
-                setSalePrice('');
-              } else {
-                let parsedValue = parseInt(num);
-                if (parsedValue > 2100000000) parsedValue = 2100000000;
-                setSalePrice(parsedValue.toLocaleString());
-              }
-            }} placeholder="65,000" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
-            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
+            <input
+              type="text"
+              value={salePrice}
+              onChange={(e) => {
+                const num = e.target.value.replace(/[^0-9]/g, '');
+                if (num === '') {
+                  setSalePrice('');
+                } else {
+                  let parsedValue = parseInt(num);
+                  if (parsedValue > 2100000000) parsedValue = 2100000000;
+                  setSalePrice(parsedValue.toLocaleString());
+                }
+              }}
+              placeholder="0"
+              className={`w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10 ${salePrice ? 'text-[#54738C] font-bold' : ''}`}
+            />
+            <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
           </div>
-        </div>
+        </section>
 
         {/* Description */}
-        <div>
+        <section className="pb-24">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">판매 설명</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">설명</label>
           </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
-        </div>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={1000}
+            placeholder="판매에 필요한 정보를 작성해주세요."
+            rows={4}
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 resize-none leading-relaxed"
+          />
+        </section>
 
-        {/* Delete Button removed per request */}
       </div >
 
       {/* Bottom save bar */}
