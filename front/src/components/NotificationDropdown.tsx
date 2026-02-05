@@ -105,16 +105,20 @@ export default function NotificationDropdown({
 
   const handleDelete = async (e: React.MouseEvent, notificationId: number) => {
     e.stopPropagation();
+
+    // 1. UI 먼저 삭제 (Optimistic Update)
+    onDelete(notificationId);
+
+    // 2. 페이지네이션 보정
+    const newFilteredLength = filteredNotifications.length - 1;
+    const newTotalPages = Math.ceil(newFilteredLength / ITEMS_PER_PAGE);
+    if (currentPage >= newTotalPages && currentPage > 0) {
+      setCurrentPage(currentPage - 1);
+    }
+
     try {
+      // 3. 백엔드 요청 (비동기)
       await deleteNotificationApi(notificationId);
-      onDelete(notificationId);
-      
-      // Adjust page if current page becomes empty
-      const newFilteredLength = filteredNotifications.length - 1;
-      const newTotalPages = Math.ceil(newFilteredLength / ITEMS_PER_PAGE);
-      if (currentPage >= newTotalPages && currentPage > 0) {
-        setCurrentPage(currentPage - 1);
-      }
     } catch (error) {
       console.error("Failed to delete notification:", error);
     }

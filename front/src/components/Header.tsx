@@ -58,6 +58,7 @@ export default function Header({
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [deletedIds, setDeletedIds] = useState<Set<number>>(new Set()); // 삭제된 알림 ID 추적
 
   // 초기 알림 로드
   useEffect(() => {
@@ -91,13 +92,13 @@ export default function Header({
     console.log("[Header] Live notifications update:", liveNotifications);
     setAllNotifications(prev => {
       const newNotifs = liveNotifications.filter(
-        n => !prev.some(p => p.notificationId === n.notificationId)
+        n => !prev.some(p => p.notificationId === n.notificationId) && !deletedIds.has(n.notificationId)
       );
       console.log("[Header] New notifications to add:", newNotifs);
       return [...newNotifs, ...prev];
     });
     setUnreadCountState(liveUnreadCount);
-  }, [liveNotifications, liveUnreadCount]);
+  }, [liveNotifications, liveUnreadCount, deletedIds]);
 
   // Debug: Log allNotifications whenever it changes
   useEffect(() => {
@@ -142,13 +143,18 @@ export default function Header({
   };
 
   const handleDelete = (notificationId: number) => {
-    setAllNotifications(prev => prev.filter(n => n.notificationId !== notificationId));
-    // If deleted notification was unread, decrease count
+    // 삭제된 ID 추적에 추가 (재등장 방지)
+    setDeletedIds(prev => new Set(prev).add(notificationId));
+    
+    // If deleted notification was unread, decrease count (먼저 찾기)
     const deletedNotification = allNotifications.find(n => n.notificationId === notificationId);
     if (deletedNotification && !deletedNotification.isRead) {
       setUnreadCountState(prev => Math.max(0, prev - 1));
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
+    
+    // UI에서 제거
+    setAllNotifications(prev => prev.filter(n => n.notificationId !== notificationId));
   };
 
   // 다음 페이지 로드
