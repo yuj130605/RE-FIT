@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
-import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import {
   getClothesDetailApi,
   updateClothesApi,
@@ -436,8 +436,62 @@ export default function EditClothes() {
               <div className="absolute inset-0">
                 <img src={currentImg?.url} alt="Preview" className="w-full h-full object-cover" />
 
+                {/* 상단 컨트롤 영역 (삭제) */}
+                <div className="absolute top-4 right-4 z-20">
+                  {/* 현재 보고 있는 이미지 삭제 버튼 */}
+                  {currentImg?.type !== 'main' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!currentImg) return;
+
+                        // 삭제 후 보여줄 이미지 계산
+                        let nextImageToPreview: typeof currentImg | null = null;
+
+                        if (currentIndex === allImages.length - 1) {
+                          // 마지막 이미지인 경우 이전 이미지 보여주기
+                          if (currentIndex > 0) {
+                            nextImageToPreview = allImages[currentIndex - 1];
+                          }
+                        } else {
+                          // 다음 이미지가 있는 경우
+                          const nextImg = allImages[currentIndex + 1];
+                          if (nextImg.type === currentImg.type) {
+                            // 같은 타입이면 인덱스가 당겨지므로 현재 인덱스(값) 유지
+                            // (삭제된 자리로 다음 이미지가 들어옴)
+                            nextImageToPreview = currentImg;
+                          } else {
+                            // 다른 타입이면 다음 이미지 정보 사용
+                            nextImageToPreview = nextImg;
+                          }
+                        }
+
+                        if (currentImg.type === 'new') {
+                          removeNewImage(currentImg.index);
+                        } else if (currentImg.type === 'existing') {
+                          const fullUrl = product?.images?.[currentImg.index];
+                          if (fullUrl) {
+                            const [, idParam] = fullUrl.split(':::');
+                            const id = idParam ? Number(idParam) : currentImg.index;
+                            handleDeleteExistingImage(id);
+                          }
+                        } else if (currentImg.type === 'demoted') {
+                          setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
+                        }
+
+                        setPreviewingImage(nextImageToPreview);
+                      }}
+                      className="p-3 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full text-white transition-all shadow-sm"
+                      title="삭제"
+                    >
+                      <Trash2 className="w-6 h-6" />
+                    </button>
+                  )}
+                </div>
+
                 {/* 이미지 카운터 */}
-                <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-xs font-medium z-10 backdrop-blur-sm">
+                <div className="absolute top-4 left-4 bg-black/40 text-white px-3 py-1 rounded-full text-xs font-medium z-10 backdrop-blur-md">
                   {currentIndex + 1} / {allImages.length}
                 </div>
 
@@ -451,7 +505,7 @@ export default function EditClothes() {
                           e.stopPropagation();
                           setPreviewingImage(allImages[currentIndex - 1]);
                         }}
-                        className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity"
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity z-20"
                       >
                         <ChevronLeft className="w-6 h-6 text-gray-800" />
                       </button>
@@ -464,7 +518,7 @@ export default function EditClothes() {
                           e.stopPropagation();
                           setPreviewingImage(allImages[currentIndex + 1]);
                         }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity z-20"
                       >
                         <ChevronRight className="w-6 h-6 text-gray-800" />
                       </button>
@@ -472,65 +526,36 @@ export default function EditClothes() {
                   </div>
                 )}
 
-                {/* 하단 컨트롤 영역 */}
-                <div className="absolute bottom-4 left-0 right-0 px-4 flex justify-between items-end">
-                  <div className="flex gap-2">
-                    {/* 대표 이미지가 아닐 때 대표 설정 버튼 표시 */}
-                    {currentImg?.type !== 'main' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!currentImg) return;
-                          if (currentImg.type === 'new') {
-                            handleSetMain(currentImg.index);
-                          } else if (currentImg.type === 'existing') {
-                            const fullUrl = product?.images?.[currentImg.index];
-                            if (fullUrl) {
-                              const [, idParam] = fullUrl.split(':::');
-                              const id = idParam ? Number(idParam) : currentImg.index;
-                              handleSetMainExisting(id);
-                            }
-                          } else if (currentImg.type === 'demoted') {
-                            setImagePreview(currentImg.url);
-                            setImage(null);
-                            setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
+                {/* 하단 컨트롤 영역 (대표 설정) */}
+                <div className="absolute bottom-4 right-4 z-20">
+                  {/* 대표 이미지가 아닐 때 대표 설정 버튼 */}
+                  {currentImg?.type !== 'main' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!currentImg) return;
+                        if (currentImg.type === 'new') {
+                          handleSetMain(currentImg.index);
+                        } else if (currentImg.type === 'existing') {
+                          const fullUrl = product?.images?.[currentImg.index];
+                          if (fullUrl) {
+                            const [, idParam] = fullUrl.split(':::');
+                            const id = idParam ? Number(idParam) : currentImg.index;
+                            handleSetMainExisting(id);
                           }
-                          setPreviewingImage(null); // 대표 설정 후 메인 뷰로 리셋
-                        }}
-                        className="text-white text-xs font-bold px-4 py-2 bg-[#54738C] rounded-full shadow-lg hover:bg-[#435c70] backdrop-blur-sm"
-                      >
-                        대표로 설정
-                      </button>
-                    )}
-
-                    {/* 현재 보고 있는 이미지 삭제 버튼 */}
-                    {currentImg?.type !== 'main' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!currentImg) return;
-                          if (currentImg.type === 'new') {
-                            removeNewImage(currentImg.index);
-                          } else if (currentImg.type === 'existing') {
-                            const fullUrl = product?.images?.[currentImg.index];
-                            if (fullUrl) {
-                              const [, idParam] = fullUrl.split(':::');
-                              const id = idParam ? Number(idParam) : currentImg.index;
-                              handleDeleteExistingImage(id);
-                            }
-                          } else if (currentImg.type === 'demoted') {
-                            setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
-                          }
-
-                          // 삭제 후 처리: 미리보기 상태 해제
-                          setPreviewingImage(null);
-                        }}
-                        className="text-white text-xs font-bold px-4 py-2 bg-red-500 rounded-full shadow-lg hover:bg-red-600 backdrop-blur-sm"
-                      >
-                        삭제
-                      </button>
-                    )}
-                  </div>
+                        } else if (currentImg.type === 'demoted') {
+                          setImagePreview(currentImg.url);
+                          setImage(null);
+                          setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
+                        }
+                        setPreviewingImage(null);
+                      }}
+                      className="px-6 py-2.5 bg-[#54738C] hover:bg-[#435c70] backdrop-blur-md rounded-full text-white text-base font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2"
+                    >
+                      대표로 설정
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -540,18 +565,18 @@ export default function EditClothes() {
               <button
                 type="button"
                 onClick={scrollLeft}
-                className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-opacity opacity-0 group-hover:opacity-100"
+                className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 rounded-full p-1.5 shadow-lg hover:bg-white transition-opacity opacity-0 group-hover:opacity-100 border border-gray-100"
               >
-                <ChevronLeft className="w-5 h-5 text-gray-600" />
+                <ChevronLeft className="w-5 h-5 text-gray-700" />
               </button>
               <button
                 type="button"
                 onClick={scrollRight}
-                className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-opacity opacity-0 group-hover:opacity-100"
+                className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 rounded-full p-1.5 shadow-lg hover:bg-white transition-opacity opacity-0 group-hover:opacity-100 border border-gray-100"
               >
-                <ChevronRight className="w-5 h-5 text-gray-600" />
+                <ChevronRight className="w-5 h-5 text-gray-700" />
               </button>
-              <div ref={scrollRef} className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x">
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x" ref={scrollRef}>
                 {/* 사진 추가 버튼 */}
                 <label className="flex-shrink-0 w-16 h-16 bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors snap-start">
                   <input
@@ -791,15 +816,6 @@ export default function EditClothes() {
           </Button>
         </div>
       </div >
-
-      {/* Floating Chat Button */}
-      < button
-        onClick={() => navigate("/chat")
-        }
-        className="fixed bottom-20 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button >
 
       {/* Toast Notification */}
       {
