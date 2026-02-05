@@ -118,17 +118,24 @@ export const UsedCategorySection: React.FC<UsedCategorySectionProps> = ({
                             <UsedClothesCard
                                 key={cloth.clothesId}
                                 cloth={cloth}
-                                onClick={
-                                    onClothesClick
-                                        ? () => onClothesClick(cloth.clothesId)
-                                        : undefined
+                                // 카드 전체 클릭 = 선택 (onPinClick 로직 재사용)
+                                onClick={onPinClick
+                                    ? () => onPinClick(category.categoryName, cloth.clothesId)
+                                    : undefined
                                 }
+                                // 핀 버튼 클릭 = 선택
                                 onPinClick={onPinClick
                                     ? (e) => {
                                         e.stopPropagation();
                                         onPinClick(category.categoryName, cloth.clothesId);
                                     }
                                     : undefined
+                                }
+                                // 상세보기 버튼 클릭 = 상세 페이지 이동
+                                onDetailClick={
+                                    onClothesClick
+                                        ? () => onClothesClick(cloth.clothesId)
+                                        : undefined
                                 }
                                 isPinned={isPinned}
                                 isSeedItem={isSeed}
