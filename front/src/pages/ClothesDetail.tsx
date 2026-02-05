@@ -686,13 +686,17 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
               <>
                 <button
                   onClick={() => {
-                    if (isAuction) {
-                      setToastMessage("경매 진행 중인 상품은 비공개할 수 없습니다");
+                    if (isAuction || product?.isTrading) {
+                      setToastMessage("경매 또는 거래 진행 중인 상품은 공개 상태를 변경할 수 없습니다");
                       return;
                     }
                     handleTogglePrivacy();
                   }}
-                  className={`w-10 h-10 flex items-center justify-center rounded-full ${isAuction ? 'text-gray-300 cursor-not-allowed' : 'hover:bg-gray-50 text-gray-600'}`}
+                  className={`w-10 h-10 flex items-center justify-center rounded-full ${
+                    isAuction || product?.isTrading 
+                      ? 'text-gray-300 cursor-not-allowed' 
+                      : 'hover:bg-gray-50 text-gray-600'
+                  }`}
                 >
                   {isPrivate ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -876,8 +880,8 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
 
           {(ownerHeight || ownerWeight) && (
             <div className="flex flex-col items-end justify-center">
-              <div className="bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                <span className="text-sm font-semibold text-gray-700">
+              <div className="bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
+                <span className="text-[13px] font-bold text-[#54738C]">
                   {ownerHeight ? `${ownerHeight}cm` : ''}
                   {ownerHeight && ownerWeight ? ' · ' : ''}
                   {ownerWeight ? `${ownerWeight}kg` : ''}
@@ -993,17 +997,7 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
           </div>
         )}
 
-        {isOwner && !isAuction && receivedRequests.length > 0 && (
-          <div className="mt-2">
-            <button onClick={() => setShowOffersListModal(true)} className="w-full p-3 bg-[#54738C]/5 rounded-lg flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-[#F57F7A]" />
-                <span className="text-sm font-medium text-gray-900">구매 요청 {receivedRequests.length}개</span>
-              </div>
-              <ChevronDown className="w-5 h-5 text-gray-400" />
-            </button>
-          </div>
-        )}
+
       </div>
 
       {/* Bottom Actions */}
@@ -1043,7 +1037,21 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
               )}
             </>
           ) : (
-            <div className="w-full h-12" />
+            <div className="w-full">
+              {!isAuction && receivedRequests.length > 0 ? (
+                <button 
+                  onClick={() => setShowOffersListModal(true)} 
+                  className="w-full py-3 bg-[#F57F7A] text-white rounded-full font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all animate-bounce-subtle"
+                >
+                  <Bell className="w-5 h-5" />
+                  <span>구매 요청 확인 ({receivedRequests.length})</span>
+                </button>
+              ) : (
+                <div className="w-full py-3 bg-gray-50 text-gray-400 rounded-full font-medium text-center text-sm border border-gray-100">
+                  받은 제안이 없습니다
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
