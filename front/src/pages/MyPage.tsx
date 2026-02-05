@@ -270,24 +270,24 @@ export default function MyPage() {
               <div className="mt-auto flex flex-col gap-2">
                 <button
                   onClick={() => navigate("/edit-profile")}
-                  className="w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                  className="w-full py-2.5 border border-gray-200 rounded-2xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  <Settings size={14} />
+                  <Settings size={16} />
                   프로필 수정
                 </button>
                 <button
                   onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
-                  className="w-full py-2 border border-gray-200 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                  className="w-full py-2.5 border border-gray-200 rounded-2xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
                 >
-                  <User size={14} />
+                  <User size={16} />
                   아바타 수정
                 </button>
                 {avatarImage && (
                   <button
                     onClick={handleDeleteAvatarClick}
-                    className="w-full py-2 border border-red-100 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center gap-1"
+                    className="w-full py-2.5 border border-red-100 rounded-2xl text-sm font-medium text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center gap-2"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={16} />
                     아바타 삭제
                   </button>
                 )}
