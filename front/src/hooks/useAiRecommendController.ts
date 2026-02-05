@@ -51,6 +51,7 @@ export type AiRecommendState = {
 const aiRecommendCache = {
     snaps: new Map<number, SnapsResponse>(),
     used: new Map<string, UsedNormalized>(),
+    selections: new Map<number, Map<string, number>>(),
 };
 
 /**
@@ -297,10 +298,12 @@ export const useAiRecommendController = (currentUserId?: number) => {
                                 seedClothesId: clothesId,
                                 seedMajorCategory,
                                 seedItemData,
-                                // Seed 아이템 기본 선택
-                                selectedByCategory: seedMajorCategory
-                                    ? new Map([[seedMajorCategory, clothesId]])
-                                    : new Map()
+                                // 캐시된 선택 상태 복원 또는 Seed 아이템 기본 선택
+                                selectedByCategory: (aiRecommendCache.selections.get(clothesId))
+                                    ? new Map(aiRecommendCache.selections.get(clothesId))
+                                    : (seedMajorCategory
+                                        ? new Map([[seedMajorCategory, clothesId]])
+                                        : new Map())
                             };
                         });
                     }).catch(err => console.error("[AI] Failed to fetch seed info", err));
@@ -550,6 +553,11 @@ export const useAiRecommendController = (currentUserId?: number) => {
             } else {
                 // 다른 아이템 선택 (기존 선택 덮어쓰기)
                 newSelection.set(category, clothesId);
+            }
+
+            // 캐시 업데이트
+            if (prev.selectedClothesId) {
+                aiRecommendCache.selections.set(prev.selectedClothesId, newSelection);
             }
 
             return {
