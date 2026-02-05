@@ -41,7 +41,7 @@ export const UsedClothesCard: React.FC<UsedClothesCardProps> = ({
 
     return (
         <div
-            className={`used-clothes-card ${isPinned && !isSeedItem ? 'used-clothes-card--pinned' : ''}`}
+            className={`used-clothes-card ${isPinned ? 'used-clothes-card--pinned' : ''}`}
             onClick={onClick} // 카드 전체 클릭 = 선택
             role="button"
             tabIndex={0}
