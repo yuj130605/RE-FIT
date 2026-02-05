@@ -4,6 +4,7 @@ import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.repository.ClothesRepository;
+import com.ssafy.refit.domain.clothes.repository.WishlistRepository;
 import com.ssafy.refit.domain.notification.entity.NotificationType;
 import com.ssafy.refit.domain.notification.service.NotificationService;
 import com.ssafy.refit.domain.trade.entity.Trade;
@@ -24,6 +25,7 @@ public class TradeService {
     private final TradeRepository tradeRepository;
     private final ClothesRepository clothesRepository;
     private final NotificationService notificationService;
+    private final WishlistRepository wishlistRepository;
 
     // 판매자 거래 확정
     @Transactional
@@ -51,9 +53,8 @@ public class TradeService {
                 NotificationType.TRADE_SELLER_CONFIRMED,
                 "판매자 거래 확정",
                 "판매자가 거래를 확정했습니다.",
-                trade.getClothesId()
-        );
-        
+                trade.getClothesId());
+
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
             completeTrade(trade);
@@ -86,9 +87,8 @@ public class TradeService {
                 NotificationType.TRADE_BUYER_CONFIRMED,
                 "구매자 거래 확정",
                 "구매자가 거래를 확정했습니다.",
-                trade.getClothesId()
-        );
-        
+                trade.getClothesId());
+
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
             completeTrade(trade);
@@ -133,8 +133,7 @@ public class TradeService {
                 NotificationType.TRADE_CANCELLED,
                 "거래가 취소되었습니다",
                 String.format("%s님이 거래를 취소했습니다.", cancellerName),
-                trade.getClothesId()
-        );
+                trade.getClothesId());
 
         log.debug("거래 취소 완료 - tradeId: {}, clothesId: {}, 판매자: {} → 구매자: {}",
                 trade.getTradeId(),
@@ -163,11 +162,22 @@ public class TradeService {
         if (clothes != null) {
             User oldOwner = clothes.getOwner();
             User newOwner = trade.getBuyer();
-            
-            // 소유권 이전
+
+            // 1. 구매자의 관심상품에서 해당 의류 삭제 (반환값: 삭제된 수)
+            int deletedCount = wishlistRepository.deleteByUserIdAndClothesId(newOwner.getUserId(),
+                    clothes.getClothesId());
+
+            // 2. 소유권 이전
             clothes.changeOwner(newOwner);
+
+            // 3. 찜 개수 감소
+            if (deletedCount > 0) {
+                clothes.decreaseWishlistCount();
+            }
+
+            // 4. 저장 (소유권 변경 + 찜 개수 변경)
             clothesRepository.save(clothes);
-            
+
             // 로깅
             log.info("거래 완료 및 소유권 이전 - tradeId: {}, clothesId: {}, 이전 소유자: {} → 새 소유자: {}",
                     trade.getTradeId(),
@@ -181,16 +191,14 @@ public class TradeService {
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId()
-            );
-            
+                    clothes.getClothesId());
+
             notificationService.createNotification(
                     newOwner.getUserId(),
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId()
-            );
+                    clothes.getClothesId());
         } else {
             log.warn("거래 완료되었으나 의류를 찾을 수 없음 - tradeId: {}, clothesId: {}",
                     trade.getTradeId(),
