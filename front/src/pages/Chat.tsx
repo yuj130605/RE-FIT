@@ -142,7 +142,7 @@ export default function Chat() {
 
                     {room.lastMessage ? (
                       <p className="text-sm text-gray-600 truncate">
-                        {room.lastMessage.message.replace(/\[@(.*?)\]\(item:.*?\)/g, (_, name) => name ? `옷: ${name}]` : '[옷 바로가기]')}
+                        {room.lastMessage.message.replace(/\[@(.*?)\]\(item:.*?\)/g, (_, name) => name ? `[옷 바로가기]` : '[옷 바로가기]')}
                       </p>
                     ) : (
                       <p className="text-sm text-gray-400 italic">
