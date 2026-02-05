@@ -120,4 +120,34 @@ public class NotificationService {
 
         return notificationRepository.countUnreadByRecipient(user);
     }
+
+    /**
+     * 사용자의 모든 알림 목록 조회 (읽음/안읽음 포함)
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<NotificationResponse> getAllNotifications(Integer userId, Pageable pageable) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+
+        Page<NotificationResponse> notifications = notificationRepository
+                .findAllByRecipientOrderByCreatedAtDesc(user, pageable)
+                .map(NotificationResponse::from);
+
+        return PageResponse.of(notifications);
+    }
+
+    /**
+     * 알림 삭제
+     */
+    @Transactional
+    public void deleteNotification(Long notificationId, Integer userId) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new ResourceNotFoundException("알림을 찾을 수 없습니다."));
+
+        if (!notification.getRecipient().getUserId().equals(userId)) {
+            throw new ForbiddenException("해당 알림에 접근할 권한이 없습니다.");
+        }
+
+        notificationRepository.delete(notification);
+    }
 }

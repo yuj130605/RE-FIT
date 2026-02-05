@@ -123,6 +123,24 @@ public class TradeService {
         }
 
         trade.cancelTrade();
+
+        // 상대방에게 거래 취소 알림
+        Integer targetUserId = isSeller ? trade.getBuyer().getUserId() : trade.getSeller().getUserId();
+        String cancellerName = isSeller ? trade.getSeller().getNickname() : trade.getBuyer().getNickname();
+
+        notificationService.createNotification(
+                targetUserId,
+                NotificationType.TRADE_CANCELLED,
+                "거래가 취소되었습니다",
+                String.format("%s님이 거래를 취소했습니다.", cancellerName),
+                trade.getClothesId()
+        );
+
+        log.debug("거래 취소 완료 - tradeId: {}, clothesId: {}, 판매자: {} → 구매자: {}",
+                trade.getTradeId(),
+                trade.getClothesId(),
+                trade.getSeller().getUserId(),
+                trade.getBuyer().getUserId());
     }
 
     /**
