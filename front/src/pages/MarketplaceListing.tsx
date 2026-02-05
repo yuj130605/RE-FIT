@@ -10,6 +10,8 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
+import ClothesDetail from './ClothesDetail';
+
 
 // AI 추천 관련 import
 import { useAiRecommendController } from '@/hooks/useAiRecommendController';
@@ -397,7 +399,7 @@ function MarketplaceListingContent() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [mode, setMode] = useState<MarketplaceMode>('NONE');
   const [toastMessage, setToastMessage] = useState("");
-  // viewingProductId removed
+  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
 
   // AI 추천 컨트롤러
   const {
@@ -455,6 +457,16 @@ function MarketplaceListingContent() {
       setSearchParams(nextParams, { replace: true });
     }
   }, [styleParam]);
+
+  // Handle URL persistence for product detail modal
+  useEffect(() => {
+    const pid = searchParams.get('productId');
+    if (pid) {
+      setViewingProductId(Number(pid));
+    } else {
+      setViewingProductId(null);
+    }
+  }, [searchParams]);
 
 
   // 카테고리 상태 변경 시 세션 스토리지 저장
@@ -1101,7 +1113,11 @@ function MarketplaceListingContent() {
                   apiCategories={apiCategories ?? undefined}
                   apiStyles={apiStyles}
                   currentMode={mode}
-                  onDetail={(id) => navigate(`/product/${id}`)}
+                  onDetail={(id) => {
+                    const nextParams = new URLSearchParams(searchParams);
+                    nextParams.set('productId', id);
+                    setSearchParams(nextParams);
+                  }}
                 />
               </div>
             );
@@ -1124,7 +1140,18 @@ function MarketplaceListingContent() {
       <FloatingChatButton />
 
       {/* Product Detail Modal / Overlay */}
-      {/* Product Detail Modal / Overlay Removed */}
+      {viewingProductId && (
+        <div className="fixed inset-0 z-[100] bg-white">
+          <ClothesDetail
+            clothesId={viewingProductId}
+            onClose={() => {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete('productId');
+              setSearchParams(nextParams);
+            }}
+          />
+        </div>
+      )}
 
 
       {showAddCategoryModal && (
