@@ -3,7 +3,6 @@ import { Heart } from "lucide-react";
 import { useNavigate } from "react-router";
 import BottomNav from "@/components/BottomNav";
 import Header from "@/components/Header";
-import FloatingChatButton from "@/components/FloatingChatButton";
 import { getWishlistApi, removeWishlistApi } from "@/api/wishlist";
 import type { WishlistItemResponse } from "@/types/wishlist";
 
@@ -21,11 +20,16 @@ const categoryAspectRatios: Record<string, string> = {
   "신발": "aspect-[4/3]",
 };
 
+const PAGE_SIZE = 20;
+
 export default function Wishlist() {
   const navigate = useNavigate();
   const [wishlistItems, setWishlistItems] = useState<WishlistItemResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
     if (toastMessage) {
@@ -37,23 +41,31 @@ export default function Wishlist() {
   }, [toastMessage]);
 
   useEffect(() => {
-    fetchData();
+    fetchPage(1);
   }, []);
 
-  const fetchData = async () => {
+  const fetchPage = async (targetPage: number) => {
     try {
       setLoading(true);
-      const wishlistRes = await getWishlistApi({ page: 1, size: 20 });
-      console.log("Wishlist API Response:", wishlistRes);
+      const wishlistRes = await getWishlistApi({ page: targetPage, size: PAGE_SIZE });
       const wishlistContent = wishlistRes?.items ?? [];
-      console.log("Wishlist Items:", wishlistContent);
+      const total = wishlistRes?.totalItems ?? 0;
+      const pages = wishlistRes?.totalPages ?? 1;
       setWishlistItems(Array.isArray(wishlistContent) ? wishlistContent : []);
-
+      setTotalCount(total);
+      setTotalPages(pages);
+      setPage(targetPage);
     } catch (error) {
       console.error("Failed to fetch data:", error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const goToPage = (targetPage: number) => {
+    if (targetPage < 1 || targetPage > totalPages || loading) return;
+    fetchPage(targetPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleRemoveWishlist = async (e: React.MouseEvent, clothesId: number) => {
@@ -62,8 +74,8 @@ export default function Wishlist() {
 
     try {
       await removeWishlistApi(clothesId);
-      // 목록에서 제거
       setWishlistItems((prev) => prev.filter((item) => item.clothesId !== clothesId));
+      setTotalCount((prev) => prev - 1);
     } catch (error) {
       console.error("Failed to remove wishlist item:", error);
       setToastMessage("삭제에 실패했습니다.");
@@ -90,7 +102,7 @@ export default function Wishlist() {
             {/* Count */}
             <div className="mb-4">
               <p className="text-sm text-[#54738C]">
-                총 {wishlistItems.length}개의 상품
+                총 {totalCount}개의 상품
               </p>
             </div>
 
@@ -125,6 +137,38 @@ export default function Wishlist() {
                 );
               })}
             </div>
+
+            {/* 페이지네이션 버튼 */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 py-6">
+                <button
+                  onClick={() => goToPage(page - 1)}
+                  disabled={page === 1}
+                  className="px-3 py-1 text-sm text-[#54738C] disabled:text-gray-300"
+                >
+                  〈
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    onClick={() => goToPage(pageNum)}
+                    className={`w-8 h-8 rounded-full text-sm font-medium transition-colors ${pageNum === page
+                        ? 'bg-[#54738C] text-white'
+                        : 'text-[#54738C] hover:bg-gray-100'
+                      }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+                <button
+                  onClick={() => goToPage(page + 1)}
+                  disabled={page === totalPages}
+                  className="px-3 py-1 text-sm text-[#54738C] disabled:text-gray-300"
+                >
+                  〉
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           // Empty State
@@ -149,13 +193,11 @@ export default function Wishlist() {
       <BottomNav currentPage="myPage" />
 
       {/* Toast Notification */}
-      {
-        toastMessage && (
-          <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
-            {toastMessage}
-          </div>
-        )
-      }
+      {toastMessage && (
+        <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }
