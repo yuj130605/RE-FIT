@@ -53,5 +53,5 @@ public interface FittingJobRepository extends JpaRepository<FittingJob, Long> {
                         "AND j.status IN (com.ssafy.refit.domain.fitting.entity.FittingJobStatus.PENDING, " +
                         "com.ssafy.refit.domain.fitting.entity.FittingJobStatus.PROCESSING) " +
                         "ORDER BY j.createdAt DESC")
-        Optional<FittingJob> findActiveJobByUserId(@Param("userId") Integer userId);
+        List<FittingJob> findActiveJobByUserId(@Param("userId") Integer userId);
 }
