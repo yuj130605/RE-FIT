@@ -134,3 +134,4 @@ volumes:
   gradle-cache:
   backend-build:
   ai_cache:
+  frontend-node-modules:  # Frontend node_modules 캐시

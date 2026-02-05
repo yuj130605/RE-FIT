@@ -8,6 +8,8 @@ import { getStylesApi } from "@/api/metadata";
 import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import { getLocalDate } from "@/utils/dateUtils";
+import { useHomeDiscoverController } from "@/hooks/useHomeDiscoverController";
+import { AiRecommendResultSheet } from "@/components/ai-recommend/AiRecommendResultSheet";
 import heroImage from "@/assets/hero.png";
 
 import casualImg from "@/assets/style/casual.jpg";
@@ -50,6 +52,7 @@ interface StyleWithImage extends StyleOrBodyTypeResponse {
 
 export default function Home() {
     const navigate = useNavigate();
+    const aiController = useHomeDiscoverController(); // AI Discover Controller
     const [newProducts, setNewProducts] = useState<any[]>([]);
     const [deadlineProducts, setDeadlineProducts] = useState<any[]>([]);
     const [styleList, setStyleList] = useState<StyleWithImage[]>([]);
@@ -263,7 +266,7 @@ export default function Home() {
                                     단 한사람을 위한 맞춤 스타일
                                 </p>
                                 <button
-                                    onClick={() => navigate('/marketplace')}
+                                    onClick={aiController.openModal}
                                     className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm cursor-pointer z-10"
                                 >
                                     자세히 보기
@@ -434,6 +437,27 @@ export default function Home() {
 
             {/* Bottom Navigation */}
             <BottomNav currentPage="home" />
+
+            {/* AI Recommend Modal (Home Discover) */}
+            <AiRecommendResultSheet
+                isOpen={aiController.isModalOpen}
+                onClose={aiController.onClose}
+                snaps={aiController.snaps}
+                selectedSnapId={aiController.selectedSnapId}
+                onSnapSelect={aiController.onSnapSelect}
+                isLoadingSnaps={aiController.isLoadingSnaps}
+                snapsError={aiController.snapsError}
+                onRetrySnaps={aiController.onRetrySnaps}
+                used={aiController.used}
+                isLoadingUsed={aiController.isLoadingUsed}
+                usedStatus={aiController.usedStatus}
+                usedError={aiController.usedError}
+                onPinClick={aiController.onPinClick}
+                isSelected={aiController.isSelected}
+                selectedCount={aiController.selectedCount}
+                onStartVirtualFitting={aiController.onStartVirtualFitting}
+                onClothesClick={(clothesId) => navigate(`/product/${clothesId}`)}
+            />
 
             {/* Floating Chat Button */}
             <FloatingChatButton />

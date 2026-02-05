@@ -14,6 +14,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,7 +31,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleIllegalArgumentException(
                         IllegalArgumentException ex,
                         HttpServletRequest request) {
-                log.warn("Request Validation Failed: {}", ex.getMessage());
+                log.warn("[User: {}] Request Validation Failed: {}", getCurrentUserId(), ex.getMessage());
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.BAD_REQUEST.value(),
@@ -45,7 +47,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleIllegalStateException(
                         IllegalStateException ex,
                         HttpServletRequest request) {
-                log.warn("Invalid State: {}", ex.getMessage());
+                log.warn("[User: {}] Invalid State: {}", getCurrentUserId(), ex.getMessage());
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.BAD_REQUEST.value(),
@@ -61,7 +63,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleResourceNotFoundException(
                         ResourceNotFoundException ex,
                         HttpServletRequest request) {
-                log.warn("Resource Not Found: {}", ex.getMessage());
+                log.warn("[User: {}] Resource Not Found: {}", getCurrentUserId(), ex.getMessage());
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.NOT_FOUND.value(),
@@ -77,7 +79,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleUnauthorizedException(
                         UnauthorizedException ex,
                         HttpServletRequest request) {
-                log.warn("Unauthorized: {}", ex.getMessage());
+                log.warn("[User: {}] Unauthorized: {}", getCurrentUserId(), ex.getMessage());
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.UNAUTHORIZED.value(),
@@ -93,7 +95,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleForbiddenException(
                         ForbiddenException ex,
                         HttpServletRequest request) {
-                log.warn("Forbidden: {}", ex.getMessage());
+                log.warn("[User: {}] Forbidden: {}", getCurrentUserId(), ex.getMessage());
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.FORBIDDEN.value(),
@@ -119,7 +121,7 @@ public class GlobalExceptionHandler {
                                 })
                                 .collect(Collectors.joining(", "));
 
-                log.warn("Validation Error: {}", errorMessage);
+                log.warn("[User: {}] Validation Error: {}", getCurrentUserId(), errorMessage);
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.BAD_REQUEST.value(),
@@ -135,7 +137,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleDBException(
                         DataIntegrityViolationException ex,
                         HttpServletRequest request) {
-                log.error("SQL Error: {}", ex.getMessage());
+                log.error("[User: {}] SQL Error: {}", getCurrentUserId(), ex.getMessage());
 
                 HttpStatus status;
                 String message;
@@ -162,7 +164,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleExternalApiException(
                         ExternalApiException ex,
                         HttpServletRequest request) {
-                log.error("External API Error: {}", ex.getMessage(), ex);
+                log.error("[User: {}] External API Error: {}", getCurrentUserId(), ex.getMessage(), ex);
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.BAD_GATEWAY.value(),
@@ -178,7 +180,7 @@ public class GlobalExceptionHandler {
         public ResponseEntity<ErrorResponse> handleException(
                         Exception ex,
                         HttpServletRequest request) {
-                log.error("Unexpected Error: ", ex);
+                log.error("[User: {}] Unexpected Error: ", getCurrentUserId(), ex);
 
                 ErrorResponse errorResponse = ErrorResponse.of(
                                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -187,5 +189,17 @@ public class GlobalExceptionHandler {
                                 request.getRequestURI());
 
                 return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+
+        private String getCurrentUserId() {
+                try {
+                        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                        if (authentication != null && authentication.getPrincipal() instanceof String) {
+                                return (String) authentication.getPrincipal();
+                        }
+                } catch (Exception e) {
+                        // ignore
+                }
+                return "anonymous";
         }
 }

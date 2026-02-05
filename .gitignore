@@ -58,3 +58,10 @@ infra/backup/
 .vscode/
 .idea/
 .DS_Store
+
+####################
+# Infra / Docker Generated (Server-only)
+####################
+infra/certbot/
+infra/nginx/conf.d/
+infra/nginx/service-url.inc

@@ -7,6 +7,13 @@ import "./AiRecommendResultSheet.css";
 import type { SnapInfo } from "@/api/snaps";
 import type { UsedNormalized } from "@/api/used";
 
+const LOADING_MESSAGES = [
+    "추천 상품을 불러오는 중...",
+    "유저님의 옷장을 분석하고 있어요...",
+    "어울리는 코디를 찾고 있습니다...",
+    "잠시만 기다려주세요..."
+];
+
 /**
  * AI 추천 결과 상태 타입 (UI용)
  */
@@ -70,6 +77,7 @@ export const AiRecommendResultSheet: React.FC<
     seedClothesId,
 }) => {
         const [isAnimating, setIsAnimating] = useState(false);
+        const [loadingMessage, setLoadingMessage] = useState(LOADING_MESSAGES[0]);
         const panelRef = useRef<HTMLDivElement>(null);
         const dragStartY = useRef<number | null>(null);
         const currentY = useRef(0);
@@ -130,6 +138,24 @@ export const AiRecommendResultSheet: React.FC<
                 };
             }
         }, [isOpen]);
+
+        // Loading Message Rotation
+        useEffect(() => {
+            let intervalId: ReturnType<typeof setInterval>;
+
+            if (usedStatus === 'loading') {
+                setLoadingMessage(LOADING_MESSAGES[0]); // Reset to first message
+                let index = 0;
+                intervalId = setInterval(() => {
+                    index = (index + 1) % LOADING_MESSAGES.length;
+                    setLoadingMessage(LOADING_MESSAGES[index]);
+                }, 3000);
+            }
+
+            return () => {
+                if (intervalId) clearInterval(intervalId);
+            };
+        }, [usedStatus]);
 
         // Overlay 클릭으로 닫기
         const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -213,7 +239,10 @@ export const AiRecommendResultSheet: React.FC<
                             {/* ⚠️ usedStatus 기반 렌더링 */}
                             {usedStatus === 'loading' ? (
                                 <div className="aiSheetLoading">
-                                    추천 상품을 불러오는 중...
+                                    <span key={loadingMessage} className="aiSheetLoadingText">
+                                        {loadingMessage}
+                                    </span>
+                                    <div className="aiSheetLoadingSpinner" />
                                 </div>
                             ) : usedStatus === 'error' ? (
                                 <div className="aiSheetError">
