@@ -649,8 +649,13 @@ function MarketplaceListingContent() {
           params.maxPrice = category.filters.maxPrice;
         }
 
-        // Always send priceBasis to ensure Selling/Bid filter works even without range
-        params.priceBasis = category.filters.priceBasis;
+        // priceBasis는 가격 필터 또는 가격 정렬이 활성화될 때만 전송
+        // 기본 목록에서는 판매가 없는 옷도 표시되어야 함
+        const hasPriceFilter = category.filters.minPrice !== undefined || category.filters.maxPrice !== undefined;
+        const hasPriceSort = category.filters.sort === 'PRICE_ASC' || category.filters.sort === 'PRICE_DESC';
+        if (hasPriceFilter || hasPriceSort) {
+          params.priceBasis = category.filters.priceBasis;
+        }
 
         // Search Query
         if (category.filters.searchQuery) {
