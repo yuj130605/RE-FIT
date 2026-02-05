@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { Ruler, Weight } from "lucide-react";
-import { updateUserProfileApi } from "@/api/user";
+import { updateUserProfileApi, deleteUserAvatarApi } from "@/api/user";
 import { checkNicknameApi } from "@/api/auth";
 import { getBodyTypesApi } from "@/api/metadata";
 import type { Gender } from "@/types/domain/userTypes";
@@ -89,6 +89,9 @@ export default function BodyInfo() {
         bodyTypeId: selectedBodyType?.id || 1,
         nickname: nickname,
       });
+
+      // 온보딩 1단계 완료 시 선택한 성별/체형에 맞는 기본 아바타로 설정
+      await deleteUserAvatarApi(userId);
 
       navigate("/onboarding/style-preference");
     } catch (error: any) {
