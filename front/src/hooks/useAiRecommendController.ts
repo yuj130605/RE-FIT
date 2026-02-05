@@ -272,6 +272,39 @@ export const useAiRecommendController = (currentUserId?: number) => {
                     // 캐시 있으면 즉시 로드, 없으면 초기화
                     const cachedSnaps = aiRecommendCache.snaps.get(clothesId);
 
+                    // 비동기로 Seed 정보 로드
+                    getClothesDetailApi(clothesId).then(clothesDetail => {
+                        const seedMajorCategory = clothesDetail.majorCategory;
+                        const seedItemData = {
+                            clothesId: clothesId,
+                            ownerId: clothesDetail.ownerId || 0,
+                            similarityScore: 1.0,
+                            price: clothesDetail.price || null,
+                            imageUrl: clothesDetail.thumbnail,
+                            productName: clothesDetail.productName,
+                            majorCategoryId: 0,
+                            majorCategoryName: clothesDetail.majorCategory,
+                            isMine: currentUserId ? clothesDetail.ownerId === currentUserId : false,
+                        };
+                        console.log(`[AI] Seed Info Loaded (Init): ${clothesId}`, seedMajorCategory);
+
+                        setState(curr => {
+                            // 만약 그 사이 다른 옷으로 바뀌었다면 무시
+                            if (curr.selectedClothesId !== clothesId) return curr;
+
+                            return {
+                                ...curr,
+                                seedClothesId: clothesId,
+                                seedMajorCategory,
+                                seedItemData,
+                                // Seed 아이템 기본 선택
+                                selectedByCategory: seedMajorCategory
+                                    ? new Map([[seedMajorCategory, clothesId]])
+                                    : new Map()
+                            };
+                        });
+                    }).catch(err => console.error("[AI] Failed to fetch seed info", err));
+
                     return {
                         ...prev,
                         isModalOpen: true,
@@ -285,14 +318,47 @@ export const useAiRecommendController = (currentUserId?: number) => {
                         usedStatus: 'idle',
                         isLoadingUsed: false,
 
-                        // 캐시가 없으면 로딩중으로 표시
                         isLoadingSnaps: !cachedSnaps,
                         snapsError: null,
+
+                        // Seed 정보는 비동기 로드 후 업데이트되므로 초기엔 null
+                        seedClothesId: null,
+                        seedMajorCategory: null,
+                        seedItemData: null,
                     };
                 }
 
                 // 옷이 같은 경우
                 if (prev.isModalOpen && prev.selectedSnapId === (paramSnapId || prev.selectedSnapId)) {
+                    // Seed 정보가 유실된 경우 복구 시도 (뒤로가기 시)
+                    if (!prev.seedClothesId) {
+                        getClothesDetailApi(clothesId).then(clothesDetail => {
+                            const seedMajorCategory = clothesDetail.majorCategory;
+                            const seedItemData = {
+                                clothesId: clothesId,
+                                ownerId: clothesDetail.ownerId || 0,
+                                similarityScore: 1.0,
+                                price: clothesDetail.price || null,
+                                imageUrl: clothesDetail.thumbnail,
+                                productName: clothesDetail.productName,
+                                majorCategoryId: 0,
+                                majorCategoryName: clothesDetail.majorCategory,
+                                isMine: currentUserId ? clothesDetail.ownerId === currentUserId : false,
+                            };
+                            console.log(`[AI] Seed Info Restored (Back Nav): ${clothesId}`, seedMajorCategory);
+
+                            setState(curr => ({
+                                ...curr,
+                                seedClothesId: clothesId,
+                                seedMajorCategory,
+                                seedItemData,
+                                // Seed 아이템 기본 선택 (이미 선택된 게 없으면)
+                                selectedByCategory: curr.selectedByCategory.size === 0 && seedMajorCategory
+                                    ? new Map([[seedMajorCategory, clothesId]])
+                                    : curr.selectedByCategory
+                            }));
+                        }).catch(err => console.error("[AI] Failed to restore seed info", err));
+                    }
                     return prev;
                 }
 
@@ -342,6 +408,31 @@ export const useAiRecommendController = (currentUserId?: number) => {
             loadUsedMapping(state.selectedSnapId);
         }
     }, [state.isModalOpen, state.selectedSnapId, loadUsedMapping]);
+
+    /**
+     * Seed 정보가 뒤늦게 로드되었을 때, 현재 표시 중인 used 목록에 Seed 재정렬 적용
+     */
+    useEffect(() => {
+        if (state.used.length > 0 && state.seedClothesId && state.seedMajorCategory && state.seedItemData) {
+            // 이미 정렬되어 있는지 확인 (첫 번째 아이템이 seed인지)
+            const firstItem = state.used[0]?.clothes[0];
+            const isAlreadySeeded = firstItem && String(firstItem.clothesId) === String(state.seedClothesId);
+
+            if (!isAlreadySeeded) {
+                console.log("[AI] Re-applying Seed reordering (Late Load)");
+                const reordered = processSeedItemReordering(
+                    state.used,
+                    state.seedClothesId,
+                    state.seedMajorCategory,
+                    state.seedItemData
+                );
+                setState(prev => ({
+                    ...prev,
+                    used: reordered
+                }));
+            }
+        }
+    }, [state.seedClothesId, state.seedMajorCategory, state.seedItemData, state.used]);
 
 
     /**
