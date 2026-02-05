@@ -565,7 +565,7 @@ public class UserService {
 
         Page<Trade> tradePage;
         if (status != null) {
-            tradePage = tradeRepository.findByBuyerIdAndStatusOrderByCreatedAtDesc(userId, status.name(), pageable);
+            tradePage = tradeRepository.findByBuyerIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
         } else {
             tradePage = tradeRepository.findByBuyerIdOrderByCreatedAtDesc(userId, pageable);
         }
@@ -595,7 +595,7 @@ public class UserService {
 
         Page<Trade> tradePage;
         if (status != null) {
-            tradePage = tradeRepository.findBySellerIdAndStatusOrderByCreatedAtDesc(userId, status.name(), pageable);
+            tradePage = tradeRepository.findBySellerIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
         } else {
             tradePage = tradeRepository.findBySellerIdOrderByCreatedAtDesc(userId, pageable);
         }
