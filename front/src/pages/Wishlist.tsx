@@ -153,8 +153,8 @@ export default function Wishlist() {
                     key={pageNum}
                     onClick={() => goToPage(pageNum)}
                     className={`w-8 h-8 rounded-full text-sm font-medium transition-colors ${pageNum === page
-                        ? 'bg-[#54738C] text-white'
-                        : 'text-[#54738C] hover:bg-gray-100'
+                      ? 'bg-[#54738C] text-white'
+                      : 'text-[#54738C] hover:bg-gray-100'
                       }`}
                   >
                     {pageNum}

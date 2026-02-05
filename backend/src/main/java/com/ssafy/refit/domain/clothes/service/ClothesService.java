@@ -274,25 +274,24 @@ public class ClothesService {
          * @param userId    인증된 사용자 ID
          */
         @Transactional
-        public void updateClothesAndSalesInfo(Integer clothesId, ClothesAndSalesInfoUpdateRequest request, Integer userId) {
+        public void updateClothesAndSalesInfo(Integer clothesId, ClothesAndSalesInfoUpdateRequest request,
+                        Integer userId) {
                 // 1. 의류 정보 수정
                 ClothesUpdateRequest clothesUpdate = new ClothesUpdateRequest(
-                        request.getCategoryId(),
-                        request.getImage(),
-                        request.getProductName(),
-                        request.getStyleId(),
-                        request.getPurchasePrice(),
-                        request.getPurchasedAt(),
-                        request.getSize()
-                );
+                                request.getCategoryId(),
+                                request.getImage(),
+                                request.getProductName(),
+                                request.getStyleId(),
+                                request.getPurchasePrice(),
+                                request.getPurchasedAt(),
+                                request.getSize());
                 updateClothes(clothesId, clothesUpdate, userId);
 
                 // 2. 판매 정보 수정 (있는 경우만)
                 if (request.getSalesPrice() != null || request.getSalesDescription() != null) {
                         SalesInfoUpdateRequest salesUpdate = new SalesInfoUpdateRequest(
-                                request.getSalesPrice(),
-                                request.getSalesDescription()
-                        );
+                                        request.getSalesPrice(),
+                                        request.getSalesDescription());
                         updateSalesInfo(clothesId, userId, salesUpdate);
                 }
         }
@@ -351,34 +350,34 @@ public class ClothesService {
 
                 log.info("====== 정렬 결과 TOP10 Clothes ======");
                 log.info("검색 파라미터 → keyword={}, majorCategory={}, subCategory={}, sort={}, priceBasis={}, priceOrder={}",
-                        keyword, majorCategory, subCategory, sort, priceBasis, priceOrder);
+                                keyword, majorCategory, subCategory, sort, priceBasis, priceOrder);
 
                 List<Clothes> topList = clothesPage.getContent()
-                        .stream()
-                        .limit(10)
-                        .toList();
+                                .stream()
+                                .limit(10)
+                                .toList();
 
                 IntStream.range(0, topList.size())
-                        .forEach(i -> {
-                                Clothes c = topList.get(i);
+                                .forEach(i -> {
+                                        Clothes c = topList.get(i);
 
-                                Integer majorId = null;
-                                Integer subId = null;
+                                        Integer majorId = null;
+                                        Integer subId = null;
 
-                                if (c.getCategory() != null) {
-                                        subId = c.getCategory().getCategoryId().intValue();
-                                        if (c.getCategory().getParent() != null) {
-                                                majorId = c.getCategory().getParent().getCategoryId().intValue();
+                                        if (c.getCategory() != null) {
+                                                subId = c.getCategory().getCategoryId().intValue();
+                                                if (c.getCategory().getParent() != null) {
+                                                        majorId = c.getCategory().getParent().getCategoryId()
+                                                                        .intValue();
+                                                }
                                         }
-                                }
 
-                                log.info("count={}, clothesId={}, majorCategoryId={}, subCategoryId={}",
-                                        i + 1,
-                                        c.getClothesId(),
-                                        majorId,
-                                        subId);
-                        });
-
+                                        log.info("count={}, clothesId={}, majorCategoryId={}, subCategoryId={}",
+                                                        i + 1,
+                                                        c.getClothesId(),
+                                                        majorId,
+                                                        subId);
+                                });
 
                 log.info("====================================");
 
@@ -475,6 +474,15 @@ public class ClothesService {
                 Clothes clothes = clothesRepository.findById(clothesId)
                                 .orElseThrow(() -> new ResourceNotFoundException("존재하지 않는 옷입니다."));
 
+                // 비공개 의류 접근 제어: 소유자가 아닌 경우 접근 차단
+                if (Boolean.TRUE.equals(clothes.getIsPrivate())) {
+                        boolean isOwner = userId != null && clothes.getOwner() != null
+                                        && clothes.getOwner().getUserId().equals(userId);
+                        if (!isOwner) {
+                                throw new ForbiddenException("비공개 의류입니다.");
+                        }
+                }
+
                 // 현재 거래 중인지 확인 (For UI Badge & Button Disable)
                 boolean isTrading = validateNoActiveTrade(clothesId);
 
@@ -503,9 +511,9 @@ public class ClothesService {
                                 .findAllByClothes_ClothesIdOrderByImageIdAsc(clothesId)
                                 .stream()
                                 .map(img -> AddedImageDto.builder()
-                                        .imageId(img.getImageId())
-                                        .imageUrl(img.getImageUrl())
-                                        .build())
+                                                .imageId(img.getImageId())
+                                                .imageUrl(img.getImageUrl())
+                                                .build())
                                 .toList();
                 if (images.isEmpty())
                         images = null;
