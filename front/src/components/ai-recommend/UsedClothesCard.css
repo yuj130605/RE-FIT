@@ -12,13 +12,16 @@
     transition: all 0.2s ease;
 }
 
-.used-clothes-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-    /* border 대신 outline 사용 (레이아웃 밀림 방지) */
-    outline: 2px solid #54738C;
-    outline-offset: -1px;
-    border-color: transparent;
+/* 데스크탑(마우스 환경)에서만 hover 효과 적용 */
+@media (hover: hover) and (pointer: fine) {
+    .used-clothes-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        /* border 대신 outline 사용 (레이아웃 밀림 방지) */
+        outline: 2px solid #54738C;
+        outline-offset: -1px;
+        border-color: transparent;
+    }
 }
 
 /* 가상피팅 선택 상태 */
@@ -105,21 +108,23 @@
     z-index: 10;
 }
 
-.used-clothes-card__pin-btn:hover {
-    background: white;
-    transform: scale(1.1);
-    color: #868e96;
-}
-
 .used-clothes-card__pin-btn--active {
     background: #54738C;
     color: white;
     box-shadow: 0 2px 6px rgba(84, 115, 140, 0.4);
 }
 
-.used-clothes-card__pin-btn--active:hover {
-    background: #466075;
-    color: white;
+@media (hover: hover) and (pointer: fine) {
+    .used-clothes-card__pin-btn:hover {
+        background: white;
+        transform: scale(1.1);
+        color: #868e96;
+    }
+
+    .used-clothes-card__pin-btn--active:hover {
+        background: #466075;
+        color: white;
+    }
 }
 
 
@@ -165,10 +170,12 @@
     transition: all 0.2s;
 }
 
-.used-clothes-card__detail-btn:hover {
-    background: #f8f9fa;
-    border-color: #ced4da;
-    color: #212529;
+@media (hover: hover) and (pointer: fine) {
+    .used-clothes-card__detail-btn:hover {
+        background: #f8f9fa;
+        border-color: #ced4da;
+        color: #212529;
+    }
 }
 
 /* 반응형 - 작은 모바일 */
