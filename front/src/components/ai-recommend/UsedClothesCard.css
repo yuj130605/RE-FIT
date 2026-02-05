@@ -48,40 +48,41 @@
     top: 6px;
     left: 6px;
     padding: 4px 8px;
-    background: rgba(84, 115, 140, 0.95);
+    background: rgba(0, 0, 0, 0.6);
     color: white;
     font-size: 10px;
     font-weight: 600;
     border-radius: 4px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(4px);
     z-index: 2;
 }
 
-/* Seed item 배지 */
 .used-clothes-card__seed-badge {
     position: absolute;
     top: 6px;
     left: 6px;
-    padding: 4px 10px;
-    background: linear-gradient(135deg, #F57F7A 0%, #FF6B6B 100%);
+    padding: 4px 8px;
+    background: #F57F7A;
+    /* 포인트 컬러 */
     color: white;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
-    border-radius: 5px;
-    box-shadow: 0 2px 6px rgba(245, 127, 122, 0.4);
-    z-index: 2;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    z-index: 3;
 }
 
 .used-clothes-card__similarity {
     position: absolute;
     bottom: 6px;
-    right: 6px;
-    padding: 4px 8px;
-    background: rgba(0, 0, 0, 0.75);
-    color: white;
+    left: 6px;
+    padding: 3px 6px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #54738C;
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 700;
     border-radius: 4px;
+    z-index: 2;
 }
 
 /* 핀 버튼 */
@@ -91,22 +92,23 @@
     right: 6px;
     width: 28px;
     height: 28px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.95);
     border: none;
-    border-radius: 50%;
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    z-index: 3;
+    transition: all 0.2s;
+    /* 아이콘 색상 */
+    color: #adb5bd;
+    z-index: 10;
 }
 
 .used-clothes-card__pin-btn:hover {
     background: white;
     transform: scale(1.1);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    color: #868e96;
 }
 
 .used-clothes-card__pin-btn--active {
@@ -116,8 +118,10 @@
 }
 
 .used-clothes-card__pin-btn--active:hover {
-    background: #3d5366;
+    background: #466075;
+    color: white;
 }
+
 
 .used-clothes-card__info {
     padding: 10px;
@@ -142,6 +146,29 @@
     font-size: 13px;
     font-weight: 700;
     color: #54738C;
+}
+
+/* 상세보기 버튼 (New) */
+.used-clothes-card__detail-btn {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 6px 0;
+    background: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    color: #495057;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.used-clothes-card__detail-btn:hover {
+    background: #f8f9fa;
+    border-color: #ced4da;
+    color: #212529;
 }
 
 /* 반응형 - 작은 모바일 */
