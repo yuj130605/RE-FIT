@@ -116,7 +116,7 @@ public class AvatarService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
         user.updateAvatarImg(avatarUrl);
-        // userRepository.save(user); // Dirty Checking으로 자동 저장됨
+        userRepository.save(user); // 명시적 저장
     }
 
     private String resizeAndEncodeImage(MultipartFile image) throws IOException {
