@@ -176,3 +176,12 @@ docker compose -p "refit-$STOP_COLOR" --env-file "$LOCAL_ENV_PATH" -f $STOP_COMP
 docker image prune -f
 
 echo "deploy finished: $(date)"
+
+# [추가] GitLab CI 권한 문제 해결을 위해 생성된 파일 소유권 변경 (Docker가 만든 파일 권한 해제)
+if [ -d "./certbot" ]; then
+    # sudo를 사용하여 현재 사용자로 소유권 변경 (비밀번호 없이 sudo 가능해야 함)
+    sudo chown -R $USER:$USER ./certbot 2>/dev/null || true
+fi
+if [ -d "./nginx" ]; then
+    sudo chown -R $USER:$USER ./nginx 2>/dev/null || true
+fi

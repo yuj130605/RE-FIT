@@ -91,7 +91,14 @@ export function processSeedItemReordering(
         otherSections = normalized.filter((_, idx) => idx !== seedSectionIndex);
     }
 
-    // 3) Seed item 중복 제거
+    // 3) Seed item 중복 제거 (모든 섹션 대상)
+    // Seed가 다른 카테고리에 잘못 들어가 있거나, 같은 카테고리에 중복된 경우 제거
+    const cleanedOtherSections = otherSections.map(section => ({
+        ...section,
+        clothes: section.clothes.filter(c => c.clothesId !== seedClothesId)
+    }));
+
+    // Seed 카테고리 내부에서도 중복 제거
     seedSection.clothes = seedSection.clothes.filter(
         (cloth) => cloth.clothesId !== seedClothesId
     );
@@ -107,5 +114,5 @@ export function processSeedItemReordering(
     }
 
     // 5) Seed 카테고리 섹션을 최상단으로, 나머지는 기존 순서 유지
-    return [seedSection, ...otherSections];
+    return [seedSection, ...cleanedOtherSections];
 }

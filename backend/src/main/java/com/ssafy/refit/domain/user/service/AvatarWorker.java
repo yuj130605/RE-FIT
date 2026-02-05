@@ -110,7 +110,7 @@ public class AvatarWorker implements ApplicationRunner {
 
     @PreDestroy
     public void shutdown() {
-        poller.shutdown();
+        poller.shutdownNow();
         workers.shutdown();
         try {
             if (!workers.awaitTermination(10, TimeUnit.SECONDS)) {

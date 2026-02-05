@@ -62,22 +62,26 @@ const HistoryModal = ({
   const startYRef = useRef(0);
   const startExpandedRef = useRef(false);
 
-  const handleDragStart = (clientY: number) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     setIsDragging(true);
-    startYRef.current = clientY;
+    startYRef.current = e.clientY;
     startExpandedRef.current = isExpanded;
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handleDragEnd = (clientY: number) => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
     setIsDragging(false);
-    const diff = startYRef.current - clientY;
+    const diff = startYRef.current - e.clientY;
+
     // Drag up (diff > 50) = expand, Drag down (diff < -50) = collapse
     if (diff > 50 && !startExpandedRef.current) {
       setIsExpanded(true);
     } else if (diff < -50 && startExpandedRef.current) {
       setIsExpanded(false);
     }
+
+    e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
   if (!isOpen) return null;
@@ -94,11 +98,8 @@ const HistoryModal = ({
         {/* Draggable Handle */}
         <div
           className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
-          onMouseDown={(e) => handleDragStart(e.clientY)}
-          onMouseUp={(e) => handleDragEnd(e.clientY)}
-          onMouseLeave={(e) => isDragging && handleDragEnd(e.clientY)}
-          onTouchStart={(e) => handleDragStart(e.touches[0].clientY)}
-          onTouchEnd={(e) => handleDragEnd(e.changedTouches[0].clientY)}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
         >
           <div className="w-10 h-1 bg-gray-300 rounded-full" />
         </div>
