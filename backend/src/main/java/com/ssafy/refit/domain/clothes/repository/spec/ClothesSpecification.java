@@ -3,6 +3,7 @@ package com.ssafy.refit.domain.clothes.repository.spec;
 import com.ssafy.refit.domain.clothes.entity.Clothes;
 import com.ssafy.refit.domain.clothes.entity.ClothesStyle;
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 public class ClothesSpecification {
 
     public static Specification<Clothes> searchPublicClothes(
@@ -112,6 +114,7 @@ public class ClothesSpecification {
 
             // 가격 필터 적용 (Price Mode 일 때만)
             // min, max가 없더라도 "Basis에 해당하는 값이 IS NOT NULL"이어야 함이 전제
+            log.debug("isPriceMode: {}", isPriceMode);
             if (isPriceMode) {
                 if ("BID".equals(effectiveBasis)) {
                     // BID 기준: currentBid 존재 + 경매 진행중(isBidding=true)
@@ -141,6 +144,7 @@ public class ClothesSpecification {
 
             // 정렬 적용
             String s = (sort == null || sort.isBlank()) ? "LATEST" : sort;
+            log.debug("정렬기준: {}", s);
 
             switch (s) {
                 case "DEADLINE" -> {
@@ -154,14 +158,14 @@ public class ClothesSpecification {
 
                     query.orderBy(
                             cb.asc(salesJoin.get("auctionEndAt")),
-                            cb.desc(root.get("createdAt")));
+                            cb.desc(root.get("clothesId")));
                 }
 
                 case "POPULAR" -> {
                     // 인기 아이템: wishlist_count 내림차순
                     query.orderBy(
                             cb.desc(root.get("wishlistCount")),
-                            cb.desc(root.get("createdAt")));
+                            cb.desc(root.get("clothesId")));
                 }
 
                 default -> {
@@ -172,18 +176,24 @@ public class ClothesSpecification {
                                 ? salesJoin.get("currentBid")
                                 : salesJoin.get("price");
 
+                        log.info("[정렬 적용] PRICE MODE 활성화");
+                        log.info("[정렬 기준] basis={}, order={}", effectiveBasis, effectiveOrder);
+                        log.info("[보조 정렬] clothesId DESC 적용됨");
+
                         if ("DESC".equals(effectiveOrder)) {
                             query.orderBy(
                                     cb.desc(sortExpression),
-                                    cb.desc(root.get("createdAt")));
+                                    cb.desc(root.get("clothesId")));
                         } else {
                             query.orderBy(
                                     cb.asc(sortExpression),
-                                    cb.desc(root.get("createdAt")));
+                                    cb.desc(root.get("clothesId")));
                         }
                     } else {
                         // 가격 모드 비활성 -> 최신순
-                        query.orderBy(cb.desc(root.get("createdAt")));
+                        log.info("[정렬 적용] LATEST MODE");
+                        log.info("[정렬 기준] clothesId DESC (최신순)");
+                        query.orderBy(cb.desc(root.get("clothesId")));
                     }
                 }
             }
@@ -209,7 +219,7 @@ public class ClothesSpecification {
             }
 
             // 정렬
-            query.orderBy(cb.desc(root.get("createdAt")));
+            query.orderBy(cb.desc(root.get("clothesId")));
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }

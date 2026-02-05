@@ -42,6 +42,7 @@ import org.springframework.util.unit.DataSize;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * 의류 서비스 구현 클래스입니다.
@@ -347,6 +348,39 @@ public class ClothesService {
                                 minPrice, maxPrice, myClothes, userId, sort, priceBasis, priceOrder);
 
                 Page<Clothes> clothesPage = clothesRepository.findAll(spec, pageable);
+
+                log.info("====== 정렬 결과 TOP10 Clothes ======");
+                log.info("검색 파라미터 → keyword={}, majorCategory={}, subCategory={}, sort={}, priceBasis={}, priceOrder={}",
+                        keyword, majorCategory, subCategory, sort, priceBasis, priceOrder);
+
+                List<Clothes> topList = clothesPage.getContent()
+                        .stream()
+                        .limit(10)
+                        .toList();
+
+                IntStream.range(0, topList.size())
+                        .forEach(i -> {
+                                Clothes c = topList.get(i);
+
+                                Integer majorId = null;
+                                Integer subId = null;
+
+                                if (c.getCategory() != null) {
+                                        subId = c.getCategory().getCategoryId().intValue();
+                                        if (c.getCategory().getParent() != null) {
+                                                majorId = c.getCategory().getParent().getCategoryId().intValue();
+                                        }
+                                }
+
+                                log.info("count={}, clothesId={}, majorCategoryId={}, subCategoryId={}",
+                                        i + 1,
+                                        c.getClothesId(),
+                                        majorId,
+                                        subId);
+                        });
+
+
+                log.info("====================================");
 
                 Page<ClothesFindAllResponse.ClothesItemResponse> itemPage = clothesPage.map(this::toClothesItem);
 
