@@ -47,17 +47,21 @@ export const UsedClothesCard: React.FC<UsedClothesCardProps> = ({
             tabIndex={0}
         >
             <div className="used-clothes-card__image-wrapper">
-                <img
-                    src={cloth.imageUrl}
-                    alt={cloth.productName}
-                    className="used-clothes-card__image"
-                />
-                {/* 좌측 상단: isMine 또는 Seed 배지 (우선순위: Seed > isMine) */}
-                {isSeedItem ? (
-                    <div className="used-clothes-card__seed-badge">추천 기준</div>
-                ) : cloth.isMine ? (
-                    <div className="used-clothes-card__mine-badge">내 옷</div>
-                ) : null}
+                <>
+                    <img
+                        src={cloth.imageUrl}
+                        alt={cloth.productName}
+                        className="used-clothes-card__image"
+                    />
+                    {/* 좌측 상단: isMine 또는 Seed 배지 (우선순위: Seed > isMine) */}
+                    {isSeedItem ? (
+                        <div className="used-clothes-card__seed-badge">추천 기준</div>
+                    ) : cloth.isMine ? (
+                        <div className="used-clothes-card__mine-badge">내 옷</div>
+                    ) : null}
+
+                </>
+
                 {cloth.similarityScore !== undefined && !isSeedItem && (
                     <div className="used-clothes-card__similarity">
                         {Math.round(cloth.similarityScore * 100)}% 유사
@@ -78,7 +82,7 @@ export const UsedClothesCard: React.FC<UsedClothesCardProps> = ({
             </div>
             <div className="used-clothes-card__info">
                 <div className="used-clothes-card__name">{cloth.productName}</div>
-                {cloth.price !== null && (
+                {cloth.price != null && (
                     <div className="used-clothes-card__price">
                         {cloth.price.toLocaleString()}원
                     </div>
