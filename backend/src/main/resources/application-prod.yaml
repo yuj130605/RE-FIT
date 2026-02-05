@@ -5,9 +5,26 @@ logging:
   file:
     name: /var/log/refit/backend.log
   level:
-    root: INFO
+    root: WARN
+
+    # 애플리케이션 코드
+    com.ssafy.refit: WARN
+
+    # Spring Framework
+    org.springframework: WARN
+
+    # HTTP 요청/응답 로그 (서버 통신)
     org.springframework.web: INFO
-    com.ssafy.refit: INFO
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: INFO
+
+    # JPA / Hibernate
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+
+    # HikariCP 커넥션 풀
+    com.zaxxer.hikari: INFO
+    # 30초마다 풀 상태(Total, Active, Idle, Waiting)를 로그로 남김
+    com.zaxxer.hikari.HikariPool: DEBUG
 
 spring:
   flyway:
