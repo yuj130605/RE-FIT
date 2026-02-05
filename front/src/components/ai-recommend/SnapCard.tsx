@@ -19,7 +19,7 @@ export const SnapCard: React.FC<SnapCardProps> = ({
     isSelected,
     onClick,
 }) => {
-    const itemCount = snap.musinsaProducts?.length || 0;
+    const itemCount = snap.totalItemCount ?? snap.musinsaProducts?.length ?? 0;
 
     return (
         <div
