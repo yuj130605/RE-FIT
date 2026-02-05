@@ -273,7 +273,7 @@ export default function SalesHistory() {
               <span className="font-semibold">{selectedSale.productName}</span> 판매를 확정하시겠습니까?
             </p>
             <p className="text-xs text-gray-500 mb-6">
-              확정 후 구매자는 거래를 취소할 수 없습니다.
+              확정 후에는 거래를 취소할 수 없습니다.
             </p>
             <div className="flex gap-3">
               <Button

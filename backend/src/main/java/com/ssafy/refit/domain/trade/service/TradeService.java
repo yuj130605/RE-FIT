@@ -80,7 +80,7 @@ public class TradeService {
         }
 
         trade.confirmBuyer();
-        
+
         // 판매자에게 구매자 확정 알림
         notificationService.createNotification(
                 trade.getSeller().getUserId(),
@@ -133,7 +133,8 @@ public class TradeService {
                 NotificationType.TRADE_CANCELLED,
                 "거래가 취소되었습니다",
                 String.format("%s님이 거래를 취소했습니다.", cancellerName),
-                trade.getClothesId());
+                trade.getClothesId()
+        );
 
         log.debug("거래 취소 완료 - tradeId: {}, clothesId: {}, 판매자: {} → 구매자: {}",
                 trade.getTradeId(),
@@ -177,7 +178,7 @@ public class TradeService {
 
             // 4. 저장 (소유권 변경 + 찜 개수 변경)
             clothesRepository.save(clothes);
-
+            
             // 로깅
             log.info("거래 완료 및 소유권 이전 - tradeId: {}, clothesId: {}, 이전 소유자: {} → 새 소유자: {}",
                     trade.getTradeId(),
@@ -191,14 +192,16 @@ public class TradeService {
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId());
-
+                    clothes.getClothesId()
+            );
+            
             notificationService.createNotification(
                     newOwner.getUserId(),
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId());
+                    clothes.getClothesId()
+            );
         } else {
             log.warn("거래 완료되었으나 의류를 찾을 수 없음 - tradeId: {}, clothesId: {}",
                     trade.getTradeId(),

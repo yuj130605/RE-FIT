@@ -345,39 +345,34 @@ export default function ClothingSelectModal({
                             {items.map((item, idx) => (
                                 <div
                                     key={`${item.id}-${idx}`}
-                                    className="relative flex flex-col bg-white rounded-xl overflow-hidden cursor-pointer border border-transparent transition-colors"
+                                    className="relative flex flex-col bg-white rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-gray-100 transition-all hover:shadow-md"
                                     onClick={() => onSelect(activePart, item)}
                                 >
-                                    {/* Image Wrapper */}
-                                    <div className="relative aspect-[3/4] bg-gray-50 rounded-xl overflow-hidden mb-2">
+                                    {/* Image - Clean, no badges */}
+                                    <div className="aspect-[3/4] bg-gray-50 overflow-hidden">
                                         <img
                                             src={item.imageUrl}
                                             alt={item.name}
                                             className="w-full h-full object-cover"
                                         />
-
-                                        {/* My Clothes Badge if from My Closet */}
-                                        {filters.myClosetOnly && (
-                                            <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded-full font-medium">
-                                                내 옷
-                                            </div>
-                                        )}
                                     </div>
 
-                                    {/* Detail Button */}
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (onDetail) {
-                                                onDetail(item.id);
-                                            } else {
-                                                navigate(`/product/${item.id}`);
-                                            }
-                                        }}
-                                        className="w-full h-10 flex items-center justify-center bg-gray-100 active:bg-gray-200 text-sm font-bold text-gray-700 rounded-lg transition-colors"
-                                    >
-                                        상세보기
-                                    </button>
+                                    {/* Detail Button - Outlined style */}
+                                    <div className="p-2">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (onDetail) {
+                                                    onDetail(item.id);
+                                                } else {
+                                                    navigate(`/product/${item.id}`);
+                                                }
+                                            }}
+                                            className="w-full py-2 flex items-center justify-center text-sm font-medium text-gray-500 rounded-lg hover:text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-colors"
+                                        >
+                                            상세보기
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
 
