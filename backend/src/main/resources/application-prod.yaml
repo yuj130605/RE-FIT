@@ -1,6 +1,14 @@
 server:
   port: ${BACKEND_SERVER_PORT}
 
+logging:
+  file:
+    name: /var/log/refit/backend.log
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    com.ssafy.refit: INFO
+
 spring:
   flyway:
     baseline-on-migrate: false

@@ -79,7 +79,7 @@ jwt:
 
 logging:
   level:
-    org.springframework.security: INFO
+    org.springframework.security: ERROR
     #org.springframework.boot.context.config: DEBUG
   charset:
     console: UTF-8

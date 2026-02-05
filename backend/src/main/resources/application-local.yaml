@@ -65,17 +65,27 @@ spring:
 
 logging:
   level:
-    root: INFO
+    root: WARN
 
     # 애플리케이션 코드
-    com.ssafy.refit: DEBUG
+    com.ssafy.refit: WARN
 
     # Spring Framework
-    org.springframework: INFO
+    org.springframework: WARN
+
+    # HTTP 요청/응답 로그 (서버 통신)
+    org.springframework.web: INFO
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: INFO
 
     # JPA / Hibernate
-    org.hibernate.SQL: INFO
-    org.hibernate.type.descriptor.sql: INFO
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+
+    # HikariCP 커넥션 풀
+    com.zaxxer.hikari: DEBUG
+    com.zaxxer.hikari.HikariConfig: DEBUG
+    com.zaxxer.hikari.HikariDataSource: DEBUG
+    com.zaxxer.hikari.pool: DEBUG
 
 jwt:
   secret: ${JWT_SECRET}
