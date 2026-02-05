@@ -12,13 +12,11 @@ import MarketplaceListing from "@/pages/MarketplaceListing";
 import ClothesDetail from "@/pages/ClothesDetail";
 import LookDetail from "@/pages/LookDetail";
 import VirtualFitting from "@/pages/VirtualFitting";
-
 import MyPage from "@/pages/MyPage";
 import Chat from "@/pages/Chat";
 import ChatRoom from "@/pages/ChatRoom";
 import Wishlist from "@/pages/Wishlist";
 import EditProfile from "@/pages/EditProfile";
-import Settings from "@/pages/Settings";
 import PurchaseBids from "@/pages/PurchaseBids";
 import SalesHistory from "@/pages/SalesHistory";
 import Closet from "@/pages/Closet";
@@ -128,10 +126,6 @@ export const router = createBrowserRouter([
             {
                 path: "edit-profile",
                 element: <EditProfile />,
-            },
-            {
-                path: "settings",
-                element: <Settings />,
             },
             {
                 path: "purchase-bids",

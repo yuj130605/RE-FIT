@@ -252,16 +252,6 @@ export default function Header({
           판매 내역
         </button>
 
-        <button
-          onClick={() => {
-            navigate("/settings");
-            setIsMenuOpen(false);
-          }}
-          className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-        >
-          <Settings className="w-4 h-4" />
-          설정
-        </button>
 
         <button
           onClick={handleLogout}

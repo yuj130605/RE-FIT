@@ -1,7 +1,7 @@
 import CategoryFilter from "@/components/CategoryFilter";
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Plus, X, GripVertical, Filter, Pin, Check, ChevronLeft, ChevronRight, Sparkles, Shirt } from 'lucide-react';
+import { Plus, X, GripVertical, Filter, Pin, Check, ChevronLeft, ChevronRight, Sparkles, Shirt, RotateCcw } from 'lucide-react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { getEmptyImage } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
@@ -10,6 +10,7 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
+import ClothesDetail from './ClothesDetail';
 
 // AI 추천 관련 import
 import { useAiRecommendController } from '@/hooks/useAiRecommendController';
@@ -96,6 +97,7 @@ interface DraggableCategoryProps {
   // New Mode Props
 
   currentMode?: MarketplaceMode;
+  onDetail?: (productId: string) => void;
 }
 
 
@@ -115,6 +117,7 @@ function DraggableCategory({
   apiStyles,
   currentMode = 'NONE',
   toggleProductPin,
+  onDetail,
 }: DraggableCategoryProps) {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -317,6 +320,8 @@ function DraggableCategory({
                     onClick={() => {
                       if (currentMode !== 'NONE') {
                         toggleProductPin(category.id, product.id);
+                      } else if (onDetail) {
+                        onDetail(product.id);
                       } else {
                         navigate(`/product/${product.id}`);
                       }
@@ -393,6 +398,7 @@ function MarketplaceListingContent() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [mode, setMode] = useState<MarketplaceMode>('NONE');
   const [toastMessage, setToastMessage] = useState("");
+  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
 
   // AI 추천 컨트롤러
   const {
@@ -795,6 +801,25 @@ function MarketplaceListingContent() {
     ));
   };
 
+  const resetAllFilters = () => {
+    const defaultFilters: CategoryFilters = {
+      styles: [],
+      subCategory: '',
+      sort: 'LATEST',
+      myClosetOnly: false,
+      priceBasis: 'PRICE',
+      searchQuery: '',
+    };
+    setCategories(prevCategories => prevCategories.map(cat => ({
+      ...cat,
+      filters: defaultFilters,
+      page: 0,
+      items: [],
+      hasMore: true,
+      isLoading: false
+    })));
+  };
+
   const addCategoryWithSelection = (majorCategory: string) => {
     // TOGGLE Logic
     const existingIndex = categories.findIndex(cat => cat.name === majorCategory);
@@ -965,7 +990,7 @@ function MarketplaceListingContent() {
 
       <div className="pt-[60px]">
         {/* Mode Slot - AI 추천 모드 바 / 안내 영역이 동일한 슬롯을 공유 */}
-        <div className="sticky top-[60px] z-20 overflow-hidden transition-all duration-300 ease-out">
+        <div className="overflow-hidden transition-all duration-300 ease-out">
           {mode !== 'NONE' ? (
             /* 실행 중심형 모드 바 */
             <div className="bg-[#2F3541] text-white px-4 py-3.5 shadow-md animate-mode-bar-enter">
@@ -1022,28 +1047,36 @@ function MarketplaceListingContent() {
             </div>
           ) : (
             /* 일반 탐색 안내 영역 */
-            <div className="bg-white/95 backdrop-blur-sm px-4 pt-4 pb-2 border-b border-gray-100 animate-guide-enter">
-              <div className="flex items-center justify-between">
-                <div className="flex flex-col">
-                  <h2 className="text-sm font-bold text-gray-800">마켓플레이스 탐색 중</h2>
-                  <p className="text-[10px] text-gray-500">카테고리별 상품을 둘러보세요</p>
-                </div>
+            <div className="px-4 pt-4 pb-3">
+              {/* 상단: 타이틀 + 초기화 */}
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-[15px] font-bold text-gray-900">카테고리별 둘러보기</h2>
+                <button
+                  onClick={resetAllFilters}
+                  className="flex items-center gap-1 px-3 py-2 rounded-full bg-gray-100 text-gray-500 text-xs font-medium active:bg-gray-200 transition-colors"
+                >
+                  <RotateCcw size={14} />
+                  초기화
+                </button>
+              </div>
 
-                <div className="flex items-center gap-1.5">
+              {/* AI 기능 안내 */}
+              <div className="flex items-center justify-between bg-gray-50 rounded-xl p-3">
+                <p className="text-xs text-gray-600">나만의 스타일을 찾아보세요</p>
+                <div className="flex gap-2">
                   <button
                     onClick={handleAIRecClick}
-                    className="h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white bg-[#54738C] hover:bg-[#435c70]"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
                   >
                     <Sparkles size={14} />
-                    <span className="text-xs font-bold whitespace-nowrap">AI 추천</span>
+                    AI 추천
                   </button>
-
                   <button
                     onClick={handleFittingClick}
-                    className="h-9 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5 text-white bg-[#54738C] hover:bg-[#435c70]"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
                   >
                     <Shirt size={14} />
-                    <span className="text-xs font-bold whitespace-nowrap">가상 피팅</span>
+                    가상 피팅
                   </button>
                 </div>
               </div>
@@ -1051,7 +1084,7 @@ function MarketplaceListingContent() {
           )}
         </div>
 
-        <div className="pt-4">
+        <div className="pt-2">
           {categories.map((category, index) => {
             const apiCat = apiCategories?.find(c => c.name === category.name);
             const subCats = apiCat?.children?.map(child => child.name) || [];
@@ -1070,6 +1103,7 @@ function MarketplaceListingContent() {
                   apiCategories={apiCategories ?? undefined}
                   apiStyles={apiStyles}
                   currentMode={mode}
+                  onDetail={(id) => setViewingProductId(Number(id))}
                 />
               </div>
             );
@@ -1090,6 +1124,16 @@ function MarketplaceListingContent() {
       <CustomDragLayer />
       {/* Floating Chat Button */}
       <FloatingChatButton />
+
+      {/* Product Detail Modal / Overlay */}
+      {viewingProductId && (
+        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
+            <ClothesDetail 
+                clothesId={viewingProductId} 
+                onClose={() => setViewingProductId(null)} 
+            />
+        </div>
+      )}
 
 
       {showAddCategoryModal && (
@@ -1140,8 +1184,8 @@ function MarketplaceListingContent() {
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {
-          // 추천 상품 클릭 시 상세 페이지로 이동
-          navigate(`/product/${clothesId}`);
+          // 추천 상품 클릭 시 상세 오버레이 띄우기
+          setViewingProductId(Number(clothesId));
         }}
         onPinClick={(category, clothesId) => {
           toggleVirtualFittingSelection(category, clothesId);

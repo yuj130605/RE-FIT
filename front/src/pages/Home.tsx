@@ -65,7 +65,6 @@ export default function Home() {
     // Refs
     const styleScrollRef = useRef<HTMLDivElement>(null);
     const newItemsRow1Ref = useRef<HTMLDivElement>(null);
-    const newItemsRow2Ref = useRef<HTMLDivElement>(null);
 
     // Drag Interaction handlers
     const isDraggingRef = useRef(false);
@@ -127,13 +126,11 @@ export default function Home() {
                 ]);
 
                 if (!mounted) return;
-
-                // Process New Products - Duplicate for seamless infinite scroll
+                
+                // Process New Products
                 const newContent = newProductsRes?.items ?? [];
-                const processedProducts = Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : [];
-                // Duplicate the array for infinite scroll
-                setNewProducts([...processedProducts, ...processedProducts]);
-
+                setNewProducts(Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
+                
                 // Process Deadline Products
                 const deadlineContent = deadlineProductsRes?.items ?? [];
                 setDeadlineProducts(Array.isArray(deadlineContent) ? deadlineContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
@@ -152,8 +149,6 @@ export default function Home() {
         })();
         return () => { mounted = false; };
     }, []);
-
-
 
     // Auto-snap for style categories (5 items at a time)
     useEffect(() => {
@@ -179,41 +174,6 @@ export default function Home() {
             behavior: 'smooth'
         });
     }, [currentStylePage]);
-
-    // Auto-scroll for new items (both rows) - Infinite loop
-    useEffect(() => {
-        const row1Container = newItemsRow1Ref.current;
-        const row2Container = newItemsRow2Ref.current;
-        if (!row1Container || !row2Container || newProducts.length === 0) return;
-
-        let scrollPosition = 0;
-        const scrollSpeed = 0.5; // pixels per frame
-
-        const autoScroll = () => {
-            if (row1Container && row2Container) {
-                const maxScroll = row1Container.scrollWidth - row1Container.clientWidth;
-                const halfScroll = maxScroll / 2; // Reset point (middle of duplicated content)
-
-                if (maxScroll <= 0) return;
-
-                scrollPosition += scrollSpeed;
-
-                // Seamless reset when reaching the middle (end of first set)
-                if (scrollPosition >= halfScroll) {
-                    scrollPosition = 0;
-                    row1Container.scrollLeft = 0;
-                    row2Container.scrollLeft = 0;
-                } else {
-                    row1Container.scrollLeft = scrollPosition;
-                    row2Container.scrollLeft = scrollPosition;
-                }
-            }
-        };
-
-        const intervalId = setInterval(autoScroll, 30);
-
-        return () => clearInterval(intervalId);
-    }, [newProducts]);
 
     const getRemainingTime = (auctionEndAt: string) => {
         if (!auctionEndAt) return "";
@@ -370,7 +330,7 @@ export default function Home() {
                 </div>
 
                 {/* 새로 올라온 RE:FIT 아이템 */}
-                <div className="px-6 py-6 bg-white">
+                <div className="px-6 py-6 bg-white relative group">
                     <div className="mb-5 flex items-center gap-2">
                         <div className="w-1 h-5 bg-gradient-to-b from-[#2281B9] to-[#2281B9]/50 rounded-full"></div>
                         <h3 className="text-[20px] font-semibold text-[#11181c]">새로 올라온 RE:FIT 아이템</h3>
@@ -379,18 +339,42 @@ export default function Home() {
                         </div>
                     </div>
 
-                    {/* First Row */}
+                    {/* Navigation Arrows for Web */}
+                    <div className="hidden md:block">
+                        <button 
+                            onClick={() => {
+                                if (newItemsRow1Ref.current) {
+                                    newItemsRow1Ref.current.scrollBy({ left: -300, behavior: 'smooth' });
+                                }
+                            }}
+                            className="absolute left-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button 
+                            onClick={() => {
+                                if (newItemsRow1Ref.current) {
+                                    newItemsRow1Ref.current.scrollBy({ left: 300, behavior: 'smooth' });
+                                }
+                            }}
+                            className="absolute right-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                    </div>
+
+                    {/* Scrollable Row */}
                     <div
                         ref={newItemsRow1Ref}
-                        className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 mb-4"
+                        className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide -mx-6 px-6 snap-x snap-mandatory"
                     >
-                        {newProducts.slice(0, 10).map((product: any, index: number) => (
+                        {newProducts.map((product: any, index: number) => (
                             <div
-                                key={`row1-${product.clothesId}-${index}`}
+                                key={`new-${product.clothesId}-${index}`}
                                 onClick={() => navigate(`/product/${product.clothesId}`)}
-                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow border border-gray-100"
+                                className="flex-shrink-0 w-[140px] bg-white rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-all hover:-translate-y-1 border border-gray-100 snap-start"
                             >
-                                {/* Product Image - Fixed 1:1 Ratio */}
+                                {/* Product Image */}
                                 <div className="relative w-[140px] h-[140px] bg-gray-50">
                                     <img
                                         src={product.imageUrl}
@@ -398,28 +382,12 @@ export default function Home() {
                                         className="absolute inset-0 w-full h-full object-cover"
                                     />
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Second Row - Zigzag offset */}
-                    <div
-                        ref={newItemsRow2Ref}
-                        className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6 pl-[88px]"
-                    >
-                        {newProducts.slice(10, 20).map((product: any, index: number) => (
-                            <div
-                                key={`row2-${product.clothesId}-${index}`}
-                                onClick={() => navigate(`/product/${product.clothesId}`)}
-                                className="flex-shrink-0 w-[140px] bg-white rounded-lg overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow border border-gray-100"
-                            >
-                                {/* Product Image - Fixed 1:1 Ratio */}
-                                <div className="relative w-[140px] h-[140px] bg-gray-50">
-                                    <img
-                                        src={product.imageUrl}
-                                        alt={product.productName || "Product"}
-                                        className="absolute inset-0 w-full h-full object-cover"
-                                    />
+                                {/* Product Info */}
+                                <div className="p-3">
+                                    <p className="text-xs text-gray-900 font-medium truncate mb-1">{product.productName || "상품명 없음"}</p>
+                                    <p className="text-sm font-bold text-[#11181c]">
+                                        {(product.price || product.salesPrice || 0).toLocaleString()}원
+                                    </p>
                                 </div>
                             </div>
                         ))}

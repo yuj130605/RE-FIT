@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart, Flame } from "lucide-react";
+import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart, Flame, Camera } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/store";
 
 import {
   getClothesDetailApi,
   deleteClothesApi,
-  toggleClothesVisibilityApi
+  toggleClothesVisibilityApi,
+  addClothesImagesApi,
+  deleteAddedImageApi
 } from "@/api/clothes";
 
 import {
@@ -44,16 +46,17 @@ import TradeTypeModal from "@/components/TradeTypeModal";
 import BidModal from "@/components/BidModal";
 import AuctionRegisterModal from "@/components/AuctionRegisterModal";
 import BidHistoryModal from "@/components/BidHistoryModal";
-import FloatingChatButton from "@/components/FloatingChatButton";
+import useImagePicker from "@/hooks/useImagePicker";
+import ImageActionSheet from "@/components/common/ImageActionSheet";
 
 // import type { PurchaseRequestDto } from "@/types/purchase";
 // import type { BidDto } from "@/types/auction";
 // import BottomNav from "@/components/BottomNav";
 
-export default function ClothesDetail() {
+export default function ClothesDetail({ clothesId: propId, onClose }: { clothesId?: number; onClose?: () => void } = {}) {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const clothesId = Number(id);
+  const clothesId = propId ?? Number(id);
 
   // Redux: Get current user info
   const userId = useSelector((state: RootState) => state.auth.userId);
@@ -111,6 +114,35 @@ export default function ClothesDetail() {
   // Simple Toast State
   const [toastMessage, setToastMessage] = useState("");
   const [timeRemaining, setTimeRemaining] = useState<string>("");
+
+  // Image Picker Logic
+  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
+  const { renderInputs, selectCamera, selectGallery, isLoading: isImageLoading } = useImagePicker({
+    onImageSelected: async (file) => {
+      // Direct upload upon selection
+      if (!clothesId) return;
+
+      const currentCount = (product?.images?.length || 0) + (product?.thumbnail ? 1 : 0);
+      if (currentCount >= 10) {
+        setToastMessage("이미지는 최대 10장까지만 등록 가능합니다.");
+        return;
+      }
+
+      try {
+        // Wrap file in array for API
+        await addClothesImagesApi(clothesId, [file]);
+        setToastMessage("이미지가 추가되었습니다");
+        loadProduct(); // Refresh
+      } catch (error) {
+        console.error("Failed to upload image", error);
+        setToastMessage("이미지 업로드 실패");
+      }
+    },
+    onError: (error) => {
+      setToastMessage("이미지를 불러오는데 실패했습니다.");
+      console.error(error);
+    }
+  });
 
   useEffect(() => {
     if (toastMessage) {
@@ -411,8 +443,8 @@ export default function ClothesDetail() {
       });
       setToastMessage("경매가 시작되었습니다!");
       setShowAuctionModal(false);
-      // Refresh product to show auction status
-      window.location.reload();
+      // REFRESH: Instead of reload, just load product
+      loadProduct();
     } catch (error: any) {
       console.error("Failed to start auction", error, error.response?.data ?? error.message);
       setToastMessage("경매 시작 실패");
@@ -455,10 +487,9 @@ export default function ClothesDetail() {
 
 
 
+
   const fetchBidHistory = async () => {
     if (isNaN(clothesId)) return;
-
-
 
     try {
       const res = await getBidHistoryApi(clothesId, { size: 100 });
@@ -476,10 +507,38 @@ export default function ClothesDetail() {
 
   // Derived states
   const isOwner = product?.isOwner;
-  const productImages = [
-    product?.thumbnail || "",
-    ...(product?.images?.map(img => img.imageUrl) || [])
-  ].filter(Boolean);
+
+  const productImages = (() => {
+    if (!product) return [];
+    const result: { url: string; id?: number }[] = [];
+    if (product.thumbnail) {
+      result.push({ url: product.thumbnail, id: undefined });
+    }
+    if (product.images) {
+      product.images.forEach(img => {
+        if (img.imageUrl !== product.thumbnail) {
+          result.push({ url: img.imageUrl, id: img.imageId });
+        }
+      });
+    }
+    return result;
+  })();
+
+  const handleDeleteImage = async (imageId: number) => {
+    if (!confirm("정말 삭제하시겠습니까?")) return;
+    try {
+      await deleteAddedImageApi(clothesId, imageId);
+      setToastMessage("이미지가 삭제되었습니다");
+      loadProduct();
+      // Adjust index if we deleted the last or current image
+      if (currentImageIndex >= productImages.length - 1) {
+        setCurrentImageIndex(Math.max(0, productImages.length - 2));
+      }
+    } catch (error) {
+      console.error("Failed to delete image", error);
+      setToastMessage("이미지 삭제 실패");
+    }
+  };
   // Normalize various possible backend representations (isBidding, is_bidding)
   const isAuction = Boolean(product?.isBidding ?? product?.is_bidding);
 
@@ -573,6 +632,26 @@ export default function ClothesDetail() {
     return diff > 0 && diff <= oneHourMs;
   };
 
+  const handleBack = () => {
+    if (onClose) {
+      onClose();
+    } else if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/home", { replace: true });
+    }
+  };
+
+  // Prevent scroll when in modal mode
+  useEffect(() => {
+    if (onClose) {
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = "auto";
+      };
+    }
+  }, [onClose]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -589,14 +668,6 @@ export default function ClothesDetail() {
       </div>
     );
   }
-
-  const handleBack = () => {
-    if (window.history.state && window.history.state.idx > 0) {
-      navigate(-1);
-    } else {
-      navigate("/home", { replace: true });
-    }
-  };
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
@@ -681,7 +752,7 @@ export default function ClothesDetail() {
           }}
         >
           <div className="absolute inset-0">
-            <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover transition-transform" />
+            <img src={productImages[currentImageIndex]?.url} alt="Product" className="w-full h-full object-cover transition-transform" />
 
             {/* Image Counter */}
             {productImages.length > 1 && (
@@ -720,20 +791,40 @@ export default function ClothesDetail() {
             )}
           </div>
         </div>
-        {productImages.length > 1 && (
+        {(productImages.length > 1 || isOwner) && (
           <div className="relative group/thumbs px-4 mt-3">
             <div
               ref={thumbnailScrollRef}
               className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1"
             >
-              {productImages.map((img, idx) => (
+              {isOwner && (
                 <button
-                  key={idx}
-                  onClick={() => setCurrentImageIndex(idx)}
-                  className={`w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border-2 snap-start transition-all ${currentImageIndex === idx ? "border-[#54738C] ring-2 ring-[#54738C]/20" : "border-gray-200 opacity-70 hover:opacity-100"}`}
+                  onClick={() => setIsActionSheetOpen(true)}
+                  className="w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200 border-dashed flex items-center justify-center cursor-pointer hover:bg-gray-50 snap-start transition-colors"
                 >
-                  <img src={img} alt="thumb" className="w-full h-full object-cover" />
+                  <Camera className="w-6 h-6 text-gray-400" />
                 </button>
+              )}
+              {productImages.map((img, idx) => (
+                <div key={idx} className="relative group/thumb-item flex-shrink-0">
+                  <button
+                    onClick={() => setCurrentImageIndex(idx)}
+                    className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${currentImageIndex === idx ? "border-[#54738C] ring-2 ring-[#54738C]/20" : "border-gray-200 opacity-70 hover:opacity-100"}`}
+                  >
+                    <img src={img.url} alt="thumb" className="w-full h-full object-cover" />
+                  </button>
+                  {isOwner && img.id && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteImage(img.id!);
+                      }}
+                      className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white shadow-sm hover:bg-red-600 transition-colors z-10"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
 
@@ -836,7 +927,7 @@ export default function ClothesDetail() {
           ) : (
             // Prefer displayPrice: sale price first, else purchased price
             (() => {
-              const displayPrice = product.price ?? product.purchasePrice;
+              const displayPrice = product.price ?? product.price;
               if (displayPrice && displayPrice > 0) {
                 return (
                   <div>
@@ -1084,6 +1175,16 @@ export default function ClothesDetail() {
           </div>
         )
       }
+      <ImageActionSheet
+        open={isActionSheetOpen}
+        onClose={() => setIsActionSheetOpen(false)}
+        onSelectCamera={selectCamera}
+        onSelectGallery={selectGallery}
+      />
+
+      {/* Hidden Inputs */}
+      {renderInputs()}
+
     </div>
   );
 }

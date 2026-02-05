@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox, Trash2 } from "lucide-react";
+import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox, Trash2, UserX, AlertTriangle } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -9,8 +9,11 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import {
   getUserProfileApi,
   getUserPreferenceStylesApi,
-  deleteUserAvatarApi
+  deleteUserAvatarApi,
+  deleteAccountApi
 } from "@/api/user";
+import { useDispatch } from "react-redux";
+import { logout } from "@/features/auth/authSlice";
 import { getStylesApi } from "@/api/metadata";
 import type { UserProfileResponse } from "@/types/user";
 import type { RootState } from "@/store";
@@ -19,6 +22,7 @@ import type { StyleOrBodyTypeResponse } from "@/types/metadata";
 export default function MyPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const userId = useSelector((state: RootState) => state.auth.userId);
 
   const [userProfile, setUserProfile] = useState<UserProfileResponse | null>(null);
@@ -72,6 +76,17 @@ export default function MyPage() {
   }, [userId, navigate, location.search]);
 
   const [showDeleteAvatarConfirm, setShowDeleteAvatarConfirm] = useState(false);
+  const [showWithdrawalConfirm, setShowWithdrawalConfirm] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
+
+  useEffect(() => {
+    if (toastMessage) {
+      const timer = setTimeout(() => {
+        setToastMessage("");
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [toastMessage]);
 
   const handleDeleteAvatarClick = () => {
     if (!userId || !avatarImage) return;
@@ -93,6 +108,30 @@ export default function MyPage() {
     } finally {
       setLoading(false);
       setShowDeleteAvatarConfirm(false);
+    }
+  };
+
+  const confirmWithdrawal = async () => {
+    if (!userId) return;
+
+    try {
+      setLoading(true);
+      await deleteAccountApi(userId, {});
+      setToastMessage("계정이 삭제되었습니다.");
+
+      // 로그아웃 처리 및 이동
+      dispatch(logout());
+      setShowWithdrawalConfirm(false);
+
+      setTimeout(() => {
+        navigate("/login");
+      }, 1000);
+    } catch (error) {
+      console.error("Failed to delete account", error);
+      setToastMessage("계정 삭제에 실패했습니다.");
+      setShowWithdrawalConfirm(false);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -124,6 +163,39 @@ export default function MyPage() {
         confirmLabel="삭제"
         variant="danger"
       />
+
+      {/* Withdrawal Confirmation Modal */}
+      {showWithdrawalConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
+                <AlertTriangle className="w-8 h-8 text-red-600" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">정말 탈퇴하시겠어요?</h3>
+              <p className="text-sm text-gray-600 mb-6">
+                탈퇴하시면 모든 데이터가 삭제되며,
+                <br />
+                복구할 수 없습니다.
+              </p>
+              <div className="flex gap-3 w-full">
+                <button
+                  onClick={() => setShowWithdrawalConfirm(false)}
+                  className="flex-1 py-3 border border-gray-300 rounded-xl font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={confirmWithdrawal}
+                  className="flex-1 py-3 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700"
+                >
+                  탈퇴하기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="pt-[60px]">
@@ -280,19 +352,28 @@ export default function MyPage() {
             </button>
 
             <button
-              onClick={() => navigate("/settings")}
+              onClick={() => setShowWithdrawalConfirm(true)}
               className="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
-                  <Settings size={18} />
+                <div className="w-9 h-9 bg-red-50 rounded-full flex items-center justify-center text-red-500">
+                  <UserX size={18} />
                 </div>
-                <span className="text-sm font-medium text-gray-900">설정</span>
+                <span className="text-sm font-medium text-red-600">회원 탈퇴</span>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
             </button>
           </div>
         </div>
+
+        {/* Toast Notification */}
+        {
+          toastMessage && (
+            <div className="fixed bottom-24 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-gray-800/90 text-white rounded-full text-sm font-medium shadow-lg z-50 animate-fade-in-up transition-opacity duration-300">
+              {toastMessage}
+            </div>
+          )
+        }
 
         {/* Bottom Navigation */}
         <BottomNav currentPage="myPage" />
