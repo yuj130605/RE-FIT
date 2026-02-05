@@ -54,7 +54,9 @@ export type UsedNormalized = CategorySection[];
 export const getUsed = async (snapId: string): Promise<UsedApiResponse> => {
     // snapId를 안전하게 URL 인코딩
     const encodedSnapId = encodeURIComponent(snapId);
-    const { data } = await api.get<UsedApiResponse>(`/used/${encodedSnapId}`);
+    const { data } = await api.get<UsedApiResponse>(`/used/${encodedSnapId}`, {
+        timeout: 60000, // AI 추천은 오래 걸릴 수 있으므로 60초 대기
+    });
 
     // 응답 데이터의 snapId를 string으로 강제 변환
     const normalizedData: UsedApiResponse = {
