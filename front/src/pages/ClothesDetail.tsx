@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ChevronLeft, ChevronDown, ChevronRight, X, Bell, Edit, Trash2, Eye, EyeOff, Heart, Flame } from "lucide-react";
 import { useSelector } from "react-redux";
@@ -67,7 +67,11 @@ export default function ClothesDetail() {
   const [ownerWeight, setOwnerWeight] = useState<number | undefined>(undefined);
 
   // UI States
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const thumbnailScrollRef = useRef<HTMLDivElement>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
   const [isWishlisted, setIsWishlisted] = useState(false);
   // Description is always visible in ProductDetail style
   const [isPrivate, setIsPrivate] = useState(false);
@@ -653,24 +657,99 @@ export default function ClothesDetail() {
 
       {/* Image area */}
       <div className="pt-14">
-        <div className="bg-white relative w-full overflow-hidden" style={{ paddingBottom: '100%' }}>
+        <div
+          className="bg-white relative w-full overflow-hidden group/image"
+          style={{ paddingBottom: '100%' }}
+          onTouchStart={(e) => setTouchStart(e.targetTouches[0].clientX)}
+          onTouchMove={(e) => setTouchEnd(e.targetTouches[0].clientX)}
+          onTouchEnd={() => {
+            if (!touchStart || !touchEnd) return;
+            const distance = touchStart - touchEnd;
+            const isLeftSwipe = distance > 50;
+            const isRightSwipe = distance < -50;
+
+            if (isLeftSwipe && currentImageIndex < productImages.length - 1) {
+              setCurrentImageIndex(prev => prev + 1);
+            }
+            if (isRightSwipe && currentImageIndex > 0) {
+              setCurrentImageIndex(prev => prev - 1);
+            }
+
+            // Reset
+            setTouchStart(0);
+            setTouchEnd(0);
+          }}
+        >
           <div className="absolute inset-0">
-            <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover" />
+            <img src={productImages[currentImageIndex]} alt="Product" className="w-full h-full object-cover transition-transform" />
+
+            {/* Image Counter */}
             {productImages.length > 1 && (
-              <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+              <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-medium z-10">
                 {currentImageIndex + 1} / {productImages.length}
               </div>
+            )}
+
+            {/* Navigation Arrows - Web Only (Hidden on mobile by default, shown on hover) */}
+            {productImages.length > 1 && (
+              <>
+                {currentImageIndex > 0 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentImageIndex(prev => prev - 1);
+                    }}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md backdrop-blur-sm opacity-0 group-hover/image:opacity-100 transition-opacity md:opacity-0 md:group-hover/image:opacity-100 hidden md:flex"
+                  >
+                    <ChevronLeft className="w-6 h-6 text-gray-800" />
+                  </button>
+                )}
+
+                {currentImageIndex < productImages.length - 1 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentImageIndex(prev => prev + 1);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md backdrop-blur-sm opacity-0 group-hover/image:opacity-100 transition-opacity md:opacity-0 md:group-hover/image:opacity-100 hidden md:flex"
+                  >
+                    <ChevronRight className="w-6 h-6 text-gray-800" />
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
         {productImages.length > 1 && (
-          <div className="flex gap-2 px-4 mt-3 overflow-x-auto">
-            {productImages.map((img, idx) => (
-              <button key={idx} onClick={() => setCurrentImageIndex(idx)}
-                className={`w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden border-2 ${currentImageIndex === idx ? "border-[#54738C]" : "border-gray-200"}`}>
-                <img src={img} alt="thumb" className="w-full h-full object-cover" />
-              </button>
-            ))}
+          <div className="relative group/thumbs px-4 mt-3">
+            <div
+              ref={thumbnailScrollRef}
+              className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1"
+            >
+              {productImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setCurrentImageIndex(idx)}
+                  className={`w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border-2 snap-start transition-all ${currentImageIndex === idx ? "border-[#54738C] ring-2 ring-[#54738C]/20" : "border-gray-200 opacity-70 hover:opacity-100"}`}
+                >
+                  <img src={img} alt="thumb" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+
+            {/* Thumbnail Navigation Arrows - Web Only */}
+            <button
+              onClick={() => thumbnailScrollRef.current?.scrollBy({ left: -200, behavior: 'smooth' })}
+              className="absolute left-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/thumbs:opacity-100 transition-opacity hidden md:flex"
+            >
+              <ChevronLeft className="w-5 h-5 text-gray-700" />
+            </button>
+            <button
+              onClick={() => thumbnailScrollRef.current?.scrollBy({ left: 200, behavior: 'smooth' })}
+              className="absolute right-0 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/thumbs:opacity-100 transition-opacity hidden md:flex"
+            >
+              <ChevronRight className="w-5 h-5 text-gray-700" />
+            </button>
           </div>
         )}
       </div>
