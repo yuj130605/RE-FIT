@@ -2,16 +2,15 @@ import React, { useRef, useState } from 'react';
 
 /**
  * Canvas API를 사용한 이미지 처리
- * 1. JPEG 품질 압축 시도
- * 2. 10MB 초과 시 리사이즈 적용
+ * 1. 먼저 2000px 이하로 리사이즈 (속도 개선)
+ * 2. WebP quality 1.0로 변환 (무손실 수준)
+ * 3. 10MB 초과 시 추가 리사이즈
  * @param file 원본 이미지 파일
- * @param quality JPEG 품질 (기본: 0.9)
  * @param maxSizeMB 최대 파일 크기 (기본: 10MB)
  * @returns 처리된 Blob과 DataURL
  */
 const processImage = (
     file: File,
-    quality = 0.9,
     maxSizeMB = 10
 ): Promise<{ blob: Blob; dataUrl: string }> => {
     return new Promise((resolve, reject) => {
@@ -25,7 +24,19 @@ const processImage = (
             URL.revokeObjectURL(objectUrl);
             console.log(`이미지 해상도: ${img.width}x${img.height}px`);
 
-            const processWithSize = (targetWidth: number, targetHeight: number, currentQuality: number) => {
+            // 초기 리사이즈: 2000px 이하로 (속도 개선)
+            const MAX_INITIAL_SIZE = 2000;
+            let initialWidth = img.width;
+            let initialHeight = img.height;
+
+            if (initialWidth > MAX_INITIAL_SIZE || initialHeight > MAX_INITIAL_SIZE) {
+                const ratio = Math.min(MAX_INITIAL_SIZE / initialWidth, MAX_INITIAL_SIZE / initialHeight);
+                initialWidth = Math.floor(initialWidth * ratio);
+                initialHeight = Math.floor(initialHeight * ratio);
+                console.log(`초기 리사이즈: ${initialWidth}x${initialHeight}px`);
+            }
+
+            const processWithSize = (targetWidth: number, targetHeight: number) => {
                 try {
                     const canvas = document.createElement('canvas');
                     canvas.width = targetWidth;
@@ -39,6 +50,7 @@ const processImage = (
 
                     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
+                    // WebP quality 1.0 (무손실 수준)
                     canvas.toBlob(
                         (blob) => {
                             if (blob) {
@@ -60,22 +72,22 @@ const processImage = (
                                     const newWidth = Math.floor(targetWidth * 0.8);
                                     const newHeight = Math.floor(targetHeight * 0.8);
                                     console.log(`파일 크기 ${fileSizeMB.toFixed(2)}MB 초과, 리사이즈 재시도: ${newWidth}x${newHeight}px`);
-                                    processWithSize(newWidth, newHeight, currentQuality);
+                                    processWithSize(newWidth, newHeight);
                                 }
                             } else {
                                 reject(new Error('이미지 변환에 실패했습니다.'));
                             }
                         },
                         'image/webp',
-                        currentQuality
+                        1.0  // 무손실 수준
                     );
                 } catch (error) {
                     reject(error);
                 }
             };
 
-            // 원본 크기로 시작
-            processWithSize(img.width, img.height, quality);
+            // 초기 리사이즈된 크기로 시작
+            processWithSize(initialWidth, initialHeight);
         };
 
         img.onerror = () => {
@@ -110,9 +122,9 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         if (!file) return;
 
         // 파일 형식 검증
-        const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
         if (!ALLOWED_TYPES.includes(file.type)) {
-            alert(`지원하지 않는 파일 형식입니다.\n\n지원 형식: JPEG, PNG, WebP\n선택한 파일: ${file.type || '알 수 없음'}`);
+            alert(`지원하지 않는 파일 형식입니다.\n\n지원 형식: JPEG, PNG, WebP, HEIC\n선택한 파일: ${file.type || '알 수 없음'}`);
             event.target.value = '';
             return;
         }
@@ -155,7 +167,7 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         <>
             <input
                 type="file"
-                accept="image/jpeg, image/png, image/webp"
+                accept="image/jpeg, image/png, image/webp, image/heic, image/heif"
                 capture="environment"
                 className="hidden"
                 ref={cameraInputRef}
@@ -163,7 +175,7 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
             />
             <input
                 type="file"
-                accept="image/jpeg, image/png, image/webp"
+                accept="image/jpeg, image/png, image/webp, image/heic, image/heif"
                 className="hidden"
                 ref={galleryInputRef}
                 onChange={handleFileChange}
