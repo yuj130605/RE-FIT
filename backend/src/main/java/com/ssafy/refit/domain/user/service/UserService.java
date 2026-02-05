@@ -565,13 +565,19 @@ public class UserService {
 
         Page<Trade> tradePage;
         if (status != null) {
-            tradePage = tradeRepository.findByBuyer_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+            tradePage = tradeRepository.findByBuyerIdAndStatusOrderByCreatedAtDesc(userId, status.name(), pageable);
         } else {
-            tradePage = tradeRepository.findByBuyer_UserIdOrderByCreatedAtDesc(userId, pageable);
+            tradePage = tradeRepository.findByBuyerIdOrderByCreatedAtDesc(userId, pageable);
         }
 
         List<TradeHistoryResponse> content = tradePage.getContent().stream()
-                .map(trade -> TradeHistoryResponse.from(trade, trade.getSeller().getNickname()))
+                .map(trade -> {
+                    // 탈퇴한 판매자 처리
+                    String sellerNickname = trade.getSeller() != null 
+                        ? trade.getSeller().getNickname() 
+                        : "탈퇴한 회원";
+                    return TradeHistoryResponse.from(trade, sellerNickname);
+                })
                 .collect(Collectors.toList());
 
         return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
@@ -589,13 +595,19 @@ public class UserService {
 
         Page<Trade> tradePage;
         if (status != null) {
-            tradePage = tradeRepository.findBySeller_UserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+            tradePage = tradeRepository.findBySellerIdAndStatusOrderByCreatedAtDesc(userId, status.name(), pageable);
         } else {
-            tradePage = tradeRepository.findBySeller_UserIdOrderByCreatedAtDesc(userId, pageable);
+            tradePage = tradeRepository.findBySellerIdOrderByCreatedAtDesc(userId, pageable);
         }
 
         List<TradeHistoryResponse> content = tradePage.getContent().stream()
-                .map(trade -> TradeHistoryResponse.from(trade, trade.getBuyer().getNickname()))
+                .map(trade -> {
+                    // 탈퇴한 구매자 처리
+                    String buyerNickname = trade.getBuyer() != null 
+                        ? trade.getBuyer().getNickname() 
+                        : "탈퇴한 회원";
+                    return TradeHistoryResponse.from(trade, buyerNickname);
+                })
                 .collect(Collectors.toList());
 
         return PageResponse.of(new PageImpl<>(content, pageable, tradePage.getTotalElements()));
