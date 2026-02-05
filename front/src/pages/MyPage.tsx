@@ -270,14 +270,14 @@ export default function MyPage() {
               <div className="mt-auto flex flex-col gap-2">
                 <button
                   onClick={() => navigate("/edit-profile")}
-                  className="w-full py-2 border border-gray-200 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                  className="w-full py-2.5 border border-gray-200 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
                 >
                   <Settings size={14} />
                   프로필 수정
                 </button>
                 <button
                   onClick={() => navigate("/onboarding/create-avatar", { state: { isEditMode: true } })}
-                  className="w-full py-2 border border-gray-200 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
+                  className="w-full py-2.5 border border-gray-200 rounded-full text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors flex items-center justify-center gap-1"
                 >
                   <User size={14} />
                   아바타 수정
@@ -285,7 +285,7 @@ export default function MyPage() {
                 {avatarImage && (
                   <button
                     onClick={handleDeleteAvatarClick}
-                    className="w-full py-2 border border-red-100 rounded-full text-xs font-medium text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center gap-1"
+                    className="w-full py-2.5 border border-red-100 rounded-full text-xs font-medium text-red-500 hover:bg-red-50 transition-colors flex items-center justify-center gap-1"
                   >
                     <Trash2 size={14} />
                     아바타 삭제
