@@ -44,16 +44,15 @@ public class TradeService {
         }
 
         trade.confirmSeller();
-        
+
         // 구매자에게 판매자 확정 알림
         notificationService.createNotification(
                 trade.getBuyer().getUserId(),
                 NotificationType.TRADE_SELLER_CONFIRMED,
                 "판매자 거래 확정",
                 "판매자가 거래를 확정했습니다.",
-                trade.getClothesId()
-        );
-        
+                trade.getClothesId());
+
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
             completeTrade(trade);
@@ -79,16 +78,15 @@ public class TradeService {
         }
 
         trade.confirmBuyer();
-        
+
         // 판매자에게 구매자 확정 알림
         notificationService.createNotification(
                 trade.getSeller().getUserId(),
                 NotificationType.TRADE_BUYER_CONFIRMED,
                 "구매자 거래 확정",
                 "구매자가 거래를 확정했습니다.",
-                trade.getClothesId()
-        );
-        
+                trade.getClothesId());
+
         // 양쪽 모두 확인 시 거래 완료 및 소유권 이전
         if (trade.isCompleted()) {
             completeTrade(trade);
@@ -114,12 +112,12 @@ public class TradeService {
 
         // 판매자가 확정했으면 판매자는 취소 불가
         if (isSeller && Boolean.TRUE.equals(trade.getSellerConfirm())) {
-            throw new IllegalStateException("판매 확정 후에는 판매자는 거래를 취소할 수 없습니다.");
+            throw new IllegalStateException("확정 후 거래를 취소할 수 없습니다.");
         }
 
         // 구매자가 확정했으면 구매자는 취소 불가
         if (isBuyer && Boolean.TRUE.equals(trade.getBuyerConfirm())) {
-            throw new IllegalStateException("구매 확정 후에는 구매자는 거래를 취소할 수 없습니다.");
+            throw new IllegalStateException("확정 후 거래를 취소할 수 없습니다.");
         }
 
         trade.cancelTrade();
@@ -133,8 +131,7 @@ public class TradeService {
                 NotificationType.TRADE_CANCELLED,
                 "거래가 취소되었습니다",
                 String.format("%s님이 거래를 취소했습니다.", cancellerName),
-                trade.getClothesId()
-        );
+                trade.getClothesId());
 
         log.debug("거래 취소 완료 - tradeId: {}, clothesId: {}, 판매자: {} → 구매자: {}",
                 trade.getTradeId(),
@@ -150,47 +147,45 @@ public class TradeService {
     private void completeTrade(Trade trade) {
         // 거래 완료 상태로 변경
         trade.complete();
-        
+
         // 의류 조회
         if (trade.getClothesId() == null) {
             log.warn("거래에 clothesId가 없음 - tradeId: {}", trade.getTradeId());
             return;
         }
-        
+
         Clothes clothes = clothesRepository.findById(trade.getClothesId())
                 .orElse(null);
-        
+
         if (clothes != null) {
             User oldOwner = clothes.getOwner();
             User newOwner = trade.getBuyer();
-            
+
             // 소유권 이전
             clothes.changeOwner(newOwner);
             clothesRepository.save(clothes);
-            
+
             // 로깅
             log.info("거래 완료 및 소유권 이전 - tradeId: {}, clothesId: {}, 이전 소유자: {} → 새 소유자: {}",
                     trade.getTradeId(),
                     clothes.getClothesId(),
                     oldOwner.getUserId(),
                     newOwner.getUserId());
-            
+
             // 양쪽 모두에게 거래 완료 알림
             notificationService.createNotification(
                     oldOwner.getUserId(),
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId()
-            );
-            
+                    clothes.getClothesId());
+
             notificationService.createNotification(
                     newOwner.getUserId(),
                     NotificationType.TRADE_COMPLETED,
                     "거래 완료",
                     "완료된 거래가 있습니다.",
-                    clothes.getClothesId()
-            );
+                    clothes.getClothesId());
         } else {
             log.warn("거래 완료되었으나 의류를 찾을 수 없음 - tradeId: {}, clothesId: {}",
                     trade.getTradeId(),
