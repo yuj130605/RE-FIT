@@ -10,7 +10,7 @@ stages:
 # ============================================================
 
 variables:
-  # Git Checkout 시 권한 문제 발생하는 폴더 및 로그 폴더 제외
+  # Git Checkout 시 권한 문제 발생하는 폴더 및 로그 폴더 제외,
   GIT_CLEAN_FLAGS: -ffdx -e ai/chromadb_bgrm/ -e infra/logs/
 
 .default-gradle:
