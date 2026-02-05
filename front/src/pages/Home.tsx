@@ -382,13 +382,7 @@ export default function Home() {
                                         className="absolute inset-0 w-full h-full object-cover"
                                     />
                                 </div>
-                                {/* Product Info */}
-                                <div className="p-3">
-                                    <p className="text-xs text-gray-900 font-medium truncate mb-1">{product.productName || "상품명 없음"}</p>
-                                    <p className="text-sm font-bold text-[#11181c]">
-                                        {(product.price || product.salesPrice || 0).toLocaleString()}원
-                                    </p>
-                                </div>
+
                             </div>
                         ))}
                     </div>
