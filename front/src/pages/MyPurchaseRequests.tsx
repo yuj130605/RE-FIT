@@ -203,9 +203,9 @@ export default function MyPurchaseRequests() {
                                     {activeTab === "sent" && (
                                         <button
                                             onClick={(e) => handleDeleteClick(e, item.requestId)}
-                                            className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors active:scale-90"
                                         >
-                                            <Trash2 size={16} />
+                                            <Trash2 size={20} />
                                         </button>
                                     )}
                                 </div>
