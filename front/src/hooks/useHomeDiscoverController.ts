@@ -1,5 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useSelector } from 'react-redux';
+import type { RootState } from '@/store';
 import { getUsed } from '@/api/used';
 import { getDiscoverOutfits } from '@/api/snaps';
 import { getCategoriesApi } from '@/api/metadata';
@@ -39,6 +41,7 @@ const serializeSelectionToUrl = (map: Map<string, number>, categoryNameToId: Rec
 export const useHomeDiscoverController = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+    const currentUserId = useSelector((state: RootState) => state.auth.userId);
 
     // UI State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -107,9 +110,9 @@ export const useHomeDiscoverController = () => {
 
             const group = groups.get(catId)!;
 
-            const cloth: RecommendedClothes = {
+            const cloth: RecommendedClothes & { isMine?: boolean } = {
                 clothesId: item.matchedClothes!.clothesId,
-                ownerId: 0,
+                ownerId: item.matchedClothes!.ownerId,
                 similarityScore: item.matchedClothes!.similarityScore,
                 price: item.matchedClothes!.price,
                 imageUrl: item.matchedClothes!.imageUrl, // 유저 옷 이미지
@@ -121,7 +124,8 @@ export const useHomeDiscoverController = () => {
                     productName: item.musinsaProductName,
                     brand: item.musinsaBrand,
                     price: item.musinsaPrice
-                }
+                },
+                isMine: currentUserId ? (item.matchedClothes!.ownerId === currentUserId) : false
             };
 
             group.clothes.push(cloth);
@@ -154,7 +158,7 @@ export const useHomeDiscoverController = () => {
                 return a.categoryId - b.categoryId;
             });
         setUsed(normalized);
-    }, []);
+    }, [currentUserId]);
 
     const applyResponse = useCallback((response: DiscoverResponse, paramId: string | null, currentCategoryMap: Record<number, string>) => {
         discoverDataRef.current = response;
@@ -240,6 +244,7 @@ export const useHomeDiscoverController = () => {
 
                             targetItem.matchedClothes = {
                                 clothesId: bestMatch.clothesId,
+                                ownerId: bestMatch.ownerId,
                                 imageUrl: bestMatch.imageUrl,
                                 productName: bestMatch.productName,
                                 price: bestMatch.price || 0,

@@ -64,6 +64,7 @@ export interface DiscoverOutfitItem {
     parentCategoryId: number; // 그룹핑 기준
     matchedClothes: {
         clothesId: number;
+        ownerId: number; // Added: 소유자 ID
         imageUrl: string;
         productName: string; // Added: 내 옷 이름
         price: number; // Added: 내 옷 가격
