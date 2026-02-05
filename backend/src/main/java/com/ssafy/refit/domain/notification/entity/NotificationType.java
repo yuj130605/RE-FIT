@@ -42,5 +42,25 @@ public enum NotificationType {
     /**
      * 경매 낙찰
      */
-    AUCTION_WON
+    AUCTION_WON,
+
+    /**
+     * 거래 취소됨
+     */
+    TRADE_CANCELLED,
+
+    /**
+     * 구매요청 취소됨 (판매자에게)
+     */
+    PURCHASE_REQUEST_CANCELLED,
+
+    /**
+     * 경매 종료됨 (판매자에게)
+     */
+    AUCTION_ENDED_SELLER,
+
+    /**
+     * 구매요청 거절됨 (구매자에게)
+     */
+    PURCHASE_REQUEST_REJECTED
 }
