@@ -30,13 +30,13 @@ export default function BottomNav({ currentPage }: { currentPage?: string }) {
 
   const navItems = isAuthenticated ? [
     { id: "home", label: "홈", icon: Home, path: "/home" },
-    { id: "marketplace", label: "스타일", icon: Shirt, path: "/marketplace" },
+    { id: "marketplace", label: "둘러보기", icon: Shirt, path: "/marketplace" },
     { id: "virtualFitting", label: "가상 피팅", icon: Sparkles, path: "/virtual-fitting" },
     { id: "closet", label: "내 옷장", icon: ShoppingBag, path: "/my-closet" },
     { id: "myPage", label: "내 정보", icon: User, path: "/my-page" },
   ] : [
     { id: "home", label: "홈", icon: Home, path: "/home" },
-    { id: "marketplace", label: "스타일", icon: Shirt, path: "/marketplace" },
+    { id: "marketplace", label: "둘러보기", icon: Shirt, path: "/marketplace" },
     { id: "login", label: "로그인", icon: LogIn, path: "/login" },
   ];
 
