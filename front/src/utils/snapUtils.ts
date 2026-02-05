@@ -41,8 +41,25 @@ export function normalizeUsedResponse(
         })
     );
 
-    // 카테고리 ID 순으로 정렬 (옵션)
-    result.sort((a, b) => a.categoryId - b.categoryId);
+    // 카테고리 우선순위 정렬 (아우터 -> 상의 -> 원피스/스커트 -> 바지 -> 신발)
+    const DISPLAY_ORDER: Record<number, number> = {
+        6: 1, // 아우터
+        3: 2, // 상의
+        7: 3, // 원피스/스커트
+        2: 4, // 바지
+        5: 5, // 신발
+    };
+
+    result.sort((a, b) => {
+        const orderA = DISPLAY_ORDER[a.categoryId] || 99;
+        const orderB = DISPLAY_ORDER[b.categoryId] || 99;
+
+        if (orderA !== orderB) {
+            return orderA - orderB;
+        }
+        // Secondary sort: Category ID ascending
+        return a.categoryId - b.categoryId;
+    });
 
     return result;
 }
