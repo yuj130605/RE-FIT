@@ -374,9 +374,9 @@ export default function ChatRoom() {
         <span
           key={`link-${match.index}`}
           onClick={() => navigate(`/product/${itemId}`)}
-          className="text-blue-500 hover:underline cursor-pointer font-medium"
+          className="text-[#212E38] hover:underline cursor-pointer font-medium"
         >
-          @{name}
+          {name && name !== 'null' ? `@${name}` : '@'}
         </span>
       );
 
@@ -405,8 +405,8 @@ export default function ChatRoom() {
                 <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-gray-500 mb-0.5">상품 바로가기</p>
-                <p className="text-sm font-medium text-gray-900 truncate">{img.name}</p>
+                <p className="text-xs text-gray-500 mb-0.5">옷 바로가기</p>
+                <p className="text-sm font-medium text-gray-900 truncate">{img.name && img.name !== 'null' ? img.name : '옷'}</p>
               </div>
             </div>
           ))}
@@ -452,13 +452,13 @@ export default function ChatRoom() {
 
             <div className="w-10 h-10 bg-gradient-to-br from-[#54738C] to-[#2281B9] rounded-full flex items-center justify-center flex-shrink-0">
               <span className="text-lg font-semibold text-white">
-                {otherUserName[0]}
+                {otherUserName && otherUserName !== 'null' ? otherUserName[0] : '?'}
               </span>
             </div>
 
             <div>
               <h1 className="text-base font-semibold text-gray-900">
-                {otherUserName}
+                {otherUserName && otherUserName !== 'null' ? otherUserName : '채팅 상대'}
               </h1>
             </div>
           </div>
@@ -504,34 +504,40 @@ export default function ChatRoom() {
               <div className="w-5 h-5 border-2 border-gray-300 border-t-[#54738C] rounded-full animate-spin" />
             </div>
           )}
-          {messages.map((msg) => {
+          {messages.map((msg, index) => {
             const isMyMessage = msg.isMine;
+
             return (
               <div
                 key={msg.messageId}
-                className={`flex ${isMyMessage ? "justify-end" : "justify-start"}`}
+                className={`flex items-end gap-2 mb-4 ${isMyMessage ? "justify-end" : "justify-start"}`}
               >
-                <div
-                  className={`max-w-[85%] ${isMyMessage
-                    ? "bg-[#54738C] text-white"
-                    : "bg-white text-gray-900"
-                    } rounded-2xl px-4 py-3 shadow-sm`}
-                >
-                  <div className="text-sm whitespace-pre-wrap break-all">
-                    {renderMessageContent(msg.content)}
-                  </div>
-                  <div className="flex items-center justify-end gap-1 mt-1">
-                    <span
-                      className={`text-xs ${isMyMessage ? "text-white/70" : "text-gray-500"
-                        }`}
-                    >
-                      {formatMessageTime(msg.sentAt)}
-                    </span>
-                    {isMyMessage && !msg.isRead && (
-                      <span className="text-[10px] text-[#F57F7A] font-bold ml-1">1</span>
-                    )}
-                  </div>
-                </div>
+                {isMyMessage ? (
+                  <>
+                    <div className="flex flex-col items-end justify-end pb-0.5 gap-0.5">
+                      {!msg.isRead && (
+                        <span className="text-[10px] text-[#FACC15] font-bold leading-none">1</span>
+                      )}
+                      <span className="text-[10px] text-gray-400 leading-none whitespace-nowrap">
+                        {formatMessageTime(msg.sentAt)}
+                      </span>
+                    </div>
+                    <div className="bg-[#7691A3] text-white rounded-[20px] rounded-tr-[4px] px-4 py-2.5 shadow-sm text-[15px] max-w-[70%] break-all">
+                      {renderMessageContent(msg.content)}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="bg-white text-gray-900 border border-gray-200 rounded-[20px] rounded-tl-[4px] px-4 py-2.5 shadow-sm text-[15px] max-w-[70%] break-all">
+                      {renderMessageContent(msg.content)}
+                    </div>
+                    <div className="flex flex-col items-start justify-end pb-0.5 gap-0.5">
+                      <span className="text-[10px] text-gray-400 leading-none whitespace-nowrap">
+                        {formatMessageTime(msg.sentAt)}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
             );
           })}
@@ -541,13 +547,13 @@ export default function ChatRoom() {
 
       {/* Input Area */}
       <div className="flex-none bg-white border-t border-gray-200 p-4 z-10">
-        <div className="flex items-end gap-2">
+        <div className="flex items-center gap-2">
 
           <div className="flex-1 relative">
             {showItemSelector && filteredItems.length > 0 && (
               <div className="absolute bottom-full left-0 right-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200 max-h-48 overflow-y-auto z-50">
                 <div className="p-2 text-xs text-gray-500 border-b border-gray-100">
-                  {otherUserName}님의 아이템 선택
+                  {otherUserName && otherUserName !== 'null' ? otherUserName : '상대방'}님의 아이템 선택
                 </div>
                 {filteredItems.map(item => (
                   <button
@@ -556,7 +562,8 @@ export default function ChatRoom() {
                       const lastAt = newMessage.lastIndexOf('@');
                       const prefix = newMessage.slice(0, lastAt);
                       // Add image URL to the payload
-                      setNewMessage(`${prefix}[@${item.productName}](item:${item.clothesId}__IMG__${item.imageUrl}) `);
+                      const pName = item.productName || '';
+                      setNewMessage(`${prefix}[@${pName}](item:${item.clothesId}__IMG__${item.imageUrl}) `);
                       setShowItemSelector(false);
                       setMentionQuery("");
                     }}
@@ -565,7 +572,7 @@ export default function ChatRoom() {
                     <div className="w-8 h-8 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0">
                       <img src={item.imageUrl} alt="" className="w-full h-full object-cover" />
                     </div>
-                    <span className="text-sm text-gray-900 truncate">{item.productName}</span>
+                    <span className="text-sm text-gray-900 truncate">{item.productName || '상품명 없음'}</span>
                   </button>
                 ))}
               </div>
@@ -594,8 +601,8 @@ export default function ChatRoom() {
                 }
               }}
               onKeyPress={handleKeyPress}
-              placeholder="메시지를 입력하세요..."
-              className="w-full px-4 py-3 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-[#54738C] max-h-24"
+              placeholder="내용을 입력하세요 (@로 상대의 옷을 가져올 수 있어요)"
+              className="w-full px-4 py-[10px] border border-gray-300 rounded-[24px] resize-none focus:outline-none focus:ring-2 focus:ring-[#7691A3] max-h-24 bg-gray-50 text-sm"
               rows={1}
               style={{
                 minHeight: "44px",
@@ -614,8 +621,8 @@ export default function ChatRoom() {
           <button
             onClick={handleSendMessage}
             disabled={!newMessage.trim()}
-            className={`w-10 h-10 flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${newMessage.trim()
-              ? "bg-[#54738C] text-white hover:bg-[#435c70]"
+            className={`w-[44px] h-[44px] flex items-center justify-center rounded-full flex-shrink-0 transition-colors ${newMessage.trim()
+              ? "bg-[#2281B9] text-white hover:bg-[#1a6a96]"
               : "bg-gray-200 text-gray-400"
               }`}
           >
