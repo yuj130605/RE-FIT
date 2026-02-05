@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
-import { X, RotateCcw, Sparkles, ExternalLink, History, ChevronDown, ChevronUp, Pin } from "lucide-react";
+import { X, RotateCcw, Sparkles, ExternalLink, History, ChevronDown, ChevronUp, Pin, Trash2, RefreshCcw, Ban } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -10,17 +10,11 @@ import { createFittingJobApi, getFittingJobStatusApi, getFittingHistoryApi, getA
 import { getCategoriesApi } from "@/api/metadata";
 import { getUserProfileApi } from "@/api/user";
 import type { RootState } from "@/store";
-import type { FittingJobStatus, FittingJobResponse } from "@/types/fitting";
+import type { FittingJobStatus, FittingJobResponse, FittingPart, FittingProduct } from "@/types/fitting";
+import type { CategoryResponse } from "@/types/metadata";
+import ClothingSelectModal from "@/components/ClothingSelectModal";
+import ClothesDetail from "./ClothesDetail";
 
-type FittingPart = 'outer' | 'top' | 'bottom' | 'onepiece' | 'shoes' | 'bag' | 'acc';
-
-interface FittingProduct {
-  id: number;
-  name?: string;
-  imageUrl: string;
-  price?: number;
-  categoryName?: string;
-}
 
 // Avatar Loading Overlay (non-blocking, avatar area only)
 const AvatarLoadingOverlay = ({ status }: { status: FittingJobStatus }) => {
@@ -146,6 +140,92 @@ const HistoryModal = ({
       </div>
     </div>
   );
+
+};
+
+// Item Options Modal (Bottom Sheet - Mobile Friendly)
+const ItemOptionsModal = ({
+  isOpen,
+  onClose,
+  item,
+  partName,
+  isPinned,
+  onAction
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  item: FittingProduct | null;
+  partName: string;
+  isPinned: boolean;
+  onAction: (action: 'CHANGE' | 'PIN' | 'REMOVE') => void;
+}) => {
+  if (!isOpen || !item) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div
+        className="relative w-full max-w-md bg-white rounded-t-3xl shadow-2xl p-6 animate-slide-up"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Item Preview */}
+        <div className="flex gap-4 mb-6">
+          <div className="w-20 h-20 bg-gray-50 rounded-xl overflow-hidden shadow-sm flex-shrink-0 border border-gray-100">
+            <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+          </div>
+          <div className="flex-1 overflow-hidden flex flex-col justify-center">
+            <p className="text-sm text-gray-500 mb-1">{partName}</p>
+            <h3 className="text-base font-bold text-gray-900 truncate">{item.name}</h3>
+            <p className="text-sm font-semibold text-gray-900 mt-1">{(item.price || 0).toLocaleString()}원</p>
+          </div>
+        </div>
+
+        {/* Actions Grid */}
+        <div className="grid grid-cols-3 gap-3 mb-2">
+          <button
+            onClick={() => { onAction('CHANGE'); onClose(); }}
+            className="flex flex-col items-center justify-center gap-2 p-4 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-colors"
+          >
+            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-700 border border-gray-100">
+              <RefreshCcw size={20} />
+            </div>
+            <span className="text-xs font-medium text-gray-700">바꾸기</span>
+          </button>
+
+          <button
+            onClick={() => { onAction('PIN'); onClose(); }}
+            className={`flex flex-col items-center justify-center gap-2 p-4 rounded-2xl transition-colors ${isPinned ? 'bg-[#54738C]/10' : 'bg-gray-50 hover:bg-gray-100'
+              }`}
+          >
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-sm border border-gray-100 ${isPinned ? 'bg-[#54738C] text-white border-[#54738C]' : 'bg-white text-gray-700'
+              }`}>
+              <Pin size={20} fill={isPinned ? "currentColor" : "none"} />
+            </div>
+            <span className={`text-xs font-medium ${isPinned ? 'text-[#54738C]' : 'text-gray-700'}`}>
+              {isPinned ? '고정됨' : '고정하기'}
+            </span>
+          </button>
+
+          <button
+            onClick={() => { onAction('REMOVE'); onClose(); }}
+            className="flex flex-col items-center justify-center gap-2 p-4 bg-gray-50 rounded-2xl hover:bg-red-50 transition-colors group"
+          >
+            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-gray-700 border border-gray-100 group-hover:border-red-100 group-hover:text-red-500">
+              <Trash2 size={20} />
+            </div>
+            <span className="text-xs font-medium text-gray-700 group-hover:text-red-500">빼기</span>
+          </button>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="w-full py-4 text-center text-gray-400 font-medium hover:text-gray-600 transition-colors"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  );
 };
 
 // Polling Configuration
@@ -229,10 +309,16 @@ export default function VirtualFitting() {
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [isItemsExpanded, setIsItemsExpanded] = useState(false);
 
+  // Clothing Selector Modal State
+  const [selectorTarget, setSelectorTarget] = useState<FittingPart | null>(null);
+  const [itemOptionsTarget, setItemOptionsTarget] = useState<FittingPart | null>(null);
+  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
+
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
     outer: 0, top: 0, bottom: 0, onepiece: 0, shoes: 0, bag: 0, acc: 0
   });
+  const [allCategories, setAllCategories] = useState<CategoryResponse[]>([]);
 
   // Polling refs
   const pollingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -261,6 +347,7 @@ export default function VirtualFitting() {
     const fetchCategories = async () => {
       try {
         const cats = await getCategoriesApi();
+        setAllCategories(cats);
         const map: Record<FittingPart, number> = {
           outer: 0, top: 0, bottom: 0, onepiece: 0, shoes: 0, bag: 0, acc: 0
         };
@@ -390,8 +477,32 @@ export default function VirtualFitting() {
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
-            if (parsed.selectedClothes) setSelectedClothes(parsed.selectedClothes);
-            else setSelectedClothes({ outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null });
+            let restoredClothes = parsed.selectedClothes || { outer: null, top: null, bottom: null, onepiece: null, shoes: null, bag: null, acc: null };
+
+            // Refresh details for all selected items to ensure price/name are up-to-date
+            const updatedClothes = { ...restoredClothes };
+            await Promise.all((Object.keys(updatedClothes) as FittingPart[]).map(async (key) => {
+              const item = updatedClothes[key];
+              if (item?.id) {
+                try {
+                  const detail = await getClothesDetailApi(item.id);
+                  if (detail) {
+                    updatedClothes[key] = {
+                      ...item,
+                      name: detail.productName,
+                      price: detail.price ?? 0,
+                      imageUrl: detail.thumbnail || detail.images?.[0]?.imageUrl || item.imageUrl
+                    };
+                  }
+                } catch (e) {
+                  // If item deleted or error, keep old data or set to null? 
+                  // Keeping old data is safer to avoid UI jumping, but maybe user deleted it.
+                  console.warn(`Failed to refresh detail for ${key}`, e);
+                }
+              }
+            }));
+
+            setSelectedClothes(updatedClothes);
 
             if (parsed.pinnedItems) setPinnedItems(parsed.pinnedItems);
             else setPinnedItems({ outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false });
@@ -402,7 +513,7 @@ export default function VirtualFitting() {
             // fittingResultUrl은 복원하지 않음 - 항상 현재 아바타 표시
             setFittingResultUrl(null);
           } catch (e) {
-            console.error("Failed to parse saved state", e);
+            console.error("Failed to parse or refresh saved state", e);
           }
         } else {
           // No saved state for this user -> Reset to default
@@ -753,49 +864,47 @@ export default function VirtualFitting() {
     const isPinned = pinnedItems[part];
     const isExcluded = excludedParts[part];
 
-    const handleEmptyClick = () => {
-      toggleExclude(part);
+    const handleClick = () => {
+      if (item) {
+        setItemOptionsTarget(part);
+      } else {
+        // If excluded, un-exclude first? No, let's keep it simple. Open modal directly.
+        // Or if excluded, maybe we want to un-exclude immediately?
+        // Let's just open selector. Selector will handle selection.
+        if (isExcluded) {
+          setExcludedParts(prev => ({ ...prev, [part]: false }));
+        }
+        setSelectorTarget(part);
+      }
     };
 
     return (
-      <div
-        className={`w-[84px] h-[84px] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border flex items-center justify-center relative flex-shrink-0 transition-all ${!item ? 'cursor-pointer hover:bg-gray-50' : ''
-          } ${isExcluded ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-50'}`}
-        onClick={!item ? handleEmptyClick : undefined}
+      <button
+        onClick={handleClick}
+        className={`w-[84px] h-[84px] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border flex items-center justify-center relative flex-shrink-0 transition-all active:scale-95 ${isExcluded ? 'bg-gray-100 border-gray-200' : 'bg-white border-gray-50'
+          }`}
       >
         {item ? (
           <>
             <img src={item.imageUrl} alt={label} className="w-full h-full object-cover rounded-2xl" />
 
-            {/* Remove Button (Top Right) - Hidden if Pinned */}
-            {!isPinned && (
-              <button
-                onClick={(e) => { e.stopPropagation(); handleRemoveItem(part); }}
-                className="absolute -top-2.5 -right-2.5 w-7 h-7 bg-[#FF5E5E] rounded-full flex items-center justify-center text-white shadow-md z-10 border border-white"
-              >
-                <X size={14} strokeWidth={2.5} />
-              </button>
+            {/* Visual Indicator for Pinned */}
+            {isPinned && (
+              <div className="absolute top-1.5 right-1.5 w-5 h-5 bg-[#54738C] rounded-full flex items-center justify-center shadow-md border border-white z-10">
+                <Pin size={10} className="text-white" fill="currentColor" />
+              </div>
             )}
-
-            {/* Pin Button (Bottom Left) */}
-            <button
-              onClick={(e) => { e.stopPropagation(); togglePin(part); }}
-              className={`absolute -bottom-2.5 -left-2.5 w-7 h-7 rounded-full flex items-center justify-center shadow-md z-10 border border-white transition-colors ${isPinned ? 'bg-[#54738C] text-white' : 'bg-white text-gray-400'
-                }`}
-            >
-              <Pin size={14} fill={isPinned ? "currentColor" : "none"} strokeWidth={2} />
-            </button>
           </>
         ) : (
           isExcluded ? (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <X size={48} className="text-gray-300" strokeWidth={1.5} />
+            <div className="flex flex-col items-center justify-center text-gray-400 gap-1">
+              <Ban size={20} strokeWidth={2} />
             </div>
           ) : (
             <span className="text-xs text-gray-300 font-medium">{label}</span>
           )
         )}
-      </div>
+      </button>
     );
   };
 
@@ -937,7 +1046,7 @@ export default function VirtualFitting() {
           <button
             onClick={handleRandom}
             disabled={isProcessing || !canRandom}
-            className={`flex-1 py-3.5 rounded-xl border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${!isProcessing && canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
+            className={`flex-1 py-3.5 rounded-full border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${!isProcessing && canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
           >
             <Sparkles size={18} />
             랜덤조합
@@ -953,7 +1062,7 @@ export default function VirtualFitting() {
                 setToastMessage("이력을 불러오는데 실패했습니다.");
               }
             }}
-            className="flex-1 py-3.5 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors"
+            className="flex-1 py-3.5 rounded-full border border-gray-300 text-gray-600 font-bold flex items-center justify-center gap-2 hover:bg-gray-50 transition-colors"
           >
             <History size={18} />
             이력보기
@@ -961,7 +1070,7 @@ export default function VirtualFitting() {
           <button
             onClick={handleReset}
             disabled={isProcessing}
-            className={`py-3.5 px-4 rounded-xl border border-gray-300 text-gray-600 font-bold flex items-center justify-center transition-colors ${!isProcessing ? 'hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'}`}
+            className={`py-3.5 px-4 rounded-full border border-gray-300 text-gray-600 font-bold flex items-center justify-center transition-colors ${!isProcessing ? 'hover:bg-gray-50' : 'opacity-50 cursor-not-allowed'}`}
           >
             <RotateCcw size={18} />
           </button>
@@ -970,7 +1079,7 @@ export default function VirtualFitting() {
         <button
           onClick={handleSimulate}
           disabled={isProcessing}
-          className="w-full bg-[#54738C] text-white py-4 rounded-xl text-lg font-bold shadow-lg hover:bg-[#435c70] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+          className="w-full bg-[#54738C] text-white py-4 rounded-full text-lg font-bold shadow-lg hover:bg-[#435c70] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {isProcessing ? "AI가 피팅 중입니다..." : "가상 피팅 시작하기"}
         </button>
@@ -1047,6 +1156,86 @@ export default function VirtualFitting() {
           </div>
         )
       }
+
+      {/* Product Detail Modal / Overlay */}
+      {viewingProductId && (
+        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
+            <ClothesDetail 
+                clothesId={viewingProductId} 
+                onClose={() => setViewingProductId(null)} 
+            />
+        </div>
+      )}
+      {/* Clothing Selector Modal */}
+      <ClothingSelectModal
+        isOpen={!!selectorTarget}
+        onClose={() => setSelectorTarget(null)}
+        initialPart={selectorTarget || 'top'}
+        categoryIds={categoryIds}
+        userId={Number(userId)}
+        allCategories={allCategories}
+        onDetail={(id) => setViewingProductId(id)}
+        onExclude={async () => {
+          if (selectorTarget) {
+            // Force exclude on
+            setExcludedParts(prev => ({ ...prev, [selectorTarget]: true }));
+            // Also ensure it is cleared
+            setSelectedClothes(prev => ({ ...prev, [selectorTarget]: null }));
+            setSelectorTarget(null);
+          }
+        }}
+        onSelect={async (part, product) => {
+          setSelectorTarget(null); // Close modal
+
+          // 1. Set what we have immediately (optimistic UI)
+          setSelectedClothes(prev => ({ ...prev, [part]: product }));
+
+          // 2. Fetch fresh details to ensure price/name are correct
+          try {
+            const detail = await getClothesDetailApi(product.id);
+            if (detail) {
+              setSelectedClothes(prev => ({
+                ...prev,
+                [part]: {
+                  ...product,
+                  name: detail.productName,
+                  price: detail.price ?? detail.purchasePrice ?? 0,
+                  imageUrl: detail.thumbnail || detail.images?.[0]?.imageUrl || product.imageUrl
+                }
+              }));
+            }
+          } catch (e) {
+            console.error("Failed to fetch fresh details on select", e);
+          }
+
+          // If the item was excluded, un-exclude it automatically
+          if (excludedParts[part]) {
+            setExcludedParts(prev => ({ ...prev, [part]: false }));
+          }
+        }}
+      />
+
+      {/* Item Options Modal for filled slots */}
+      <ItemOptionsModal
+        isOpen={!!itemOptionsTarget}
+        onClose={() => setItemOptionsTarget(null)}
+        item={itemOptionsTarget ? selectedClothes[itemOptionsTarget] : null}
+        partName={itemOptionsTarget ? getCategoryName(itemOptionsTarget) : ''}
+        isPinned={itemOptionsTarget ? pinnedItems[itemOptionsTarget] : false}
+        onAction={(action) => {
+          if (!itemOptionsTarget) return;
+          const part = itemOptionsTarget;
+
+          if (action === 'CHANGE') {
+            // Open selector for the same part
+            setSelectorTarget(part);
+          } else if (action === 'PIN') {
+            togglePin(part);
+          } else if (action === 'REMOVE') {
+            handleRemoveItem(part);
+          }
+        }}
+      />
     </div>
   );
 }
