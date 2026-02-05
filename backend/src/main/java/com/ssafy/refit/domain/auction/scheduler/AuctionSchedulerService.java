@@ -135,11 +135,30 @@ public class AuctionSchedulerService {
                             clothes.getClothesId()
                     );
 
+                    // 판매자에게 낙찰 알림
+                    notificationService.createNotification(
+                            clothes.getOwner().getUserId(),
+                            NotificationType.AUCTION_ENDED_SELLER,
+                            "경매 종료",
+                            String.format("상품이 %,d원에 낙찰되었습니다.", highestBid.getBidPrice()),
+                            clothes.getClothesId()
+                    );
+
                     log.info("경매 낙찰 거래 생성 - clothesId: {}, 낙찰가: {}, 판매자: {}, 구매자: {}",
                             clothes.getClothesId(),
                             highestBid.getBidPrice(),
                             clothes.getOwner().getUserId(),
                             highestBid.getBidder().getUserId());
+                } else {
+                    // 입찰이 없었을 때 판매자에게 유찰 알림
+                    Clothes clothes = salesInfo.getClothes();
+                    notificationService.createNotification(
+                            clothes.getOwner().getUserId(),
+                            NotificationType.AUCTION_ENDED_SELLER,
+                            "경매 종료",
+                            "입찰자가 없어 경매가 종료되었습니다.",
+                            clothes.getClothesId()
+                    );
                 }
 
                 // 경매 종료 및 입찰 정보 초기화

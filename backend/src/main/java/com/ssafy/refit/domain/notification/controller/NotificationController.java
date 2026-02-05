@@ -65,4 +65,32 @@ public class NotificationController {
         Integer count = notificationService.getUnreadCount(Integer.parseInt(userId));
         return ResponseEntity.ok(count);
     }
+
+    /**
+     * 모든 알림 목록 조회 (읽음/안읽음 포함)
+     */
+    @GetMapping("/all")
+    public ResponseEntity<PageResponse<NotificationResponse>> getAllNotifications(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "5") int limit) {
+
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        PageResponse<NotificationResponse> notifications = notificationService.getAllNotifications(
+                Integer.parseInt(userId), pageable);
+
+        return ResponseEntity.ok(notifications);
+    }
+
+    /**
+     * 알림 삭제
+     */
+    @DeleteMapping("/{notificationId}")
+    public ResponseEntity<Void> deleteNotification(
+            @PathVariable Long notificationId,
+            @AuthenticationPrincipal String userId) {
+
+        notificationService.deleteNotification(notificationId, Integer.parseInt(userId));
+        return ResponseEntity.noContent().build();
+    }
 }

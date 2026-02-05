@@ -303,8 +303,31 @@ public class PurchaseRequestService {
                 // 요청 삭제
                 purchaseRequestRepository.delete(request);
 
+                // 알림 전송
+                boolean isCancelledByOfferer = offererId.equals(userId);
+                if (isCancelledByOfferer) {
+                        // 요청자(구매자)가 취소한 경우 → 판매자에게 알림
+                        notificationService.createNotification(
+                                ownerId,
+                                NotificationType.PURCHASE_REQUEST_CANCELLED,
+                                "구매요청이 취소되었습니다",
+                                String.format("%s님의 구매요청이 취소되었습니다.", request.getOfferer().getNickname()),
+                                request.getClothes().getClothesId()
+                        );
+                } else {
+                        // 소유자(판매자)가 거절한 경우 → 구매자에게 알림
+                        notificationService.createNotification(
+                                offererId,
+                                NotificationType.PURCHASE_REQUEST_REJECTED,
+                                "구매요청이 거절되었습니다",
+                                String.format("%s님이 구매요청을 거절했습니다.", request.getClothes().getOwner().getNickname()),
+                                request.getClothes().getClothesId()
+                        );
+                }
+
                 String role = ownerId.equals(userId) ? "소유자" : "요청자";
-                log.info("구매 요청 삭제: requestId={}, userId={}, role={}", requestId, userId, role);
+                log.info("구매 요청 삭제: requestId={}, userId={}, role={}, notified=true", 
+                        requestId, userId, role);
         }
 
         private boolean validateNoActiveTrade(Integer clothesId) {

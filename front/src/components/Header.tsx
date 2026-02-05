@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { logout } from "@/features/auth/authSlice";
 import { logoutApi } from "@/api/auth";
-import { getNotificationsApi, getUnreadCountApi, markAllNotificationsAsReadApi } from "@/api/notification";
+import { getNotificationsApi, getAllNotificationsApi, getUnreadCountApi, markAllNotificationsAsReadApi } from "@/api/notification";
 import type { Notification as NotificationData } from "@/api/notification";
 import { useNotificationWebSocket } from "@/hooks/useNotificationWebSocket";
 import NotificationDropdown from "@/components/NotificationDropdown";
@@ -66,7 +66,7 @@ export default function Header({
         try {
           console.log("[Header] Fetching initial notifications...");
           const [notifData, count] = await Promise.all([
-            getNotificationsApi(0, 20),
+            getAllNotificationsApi(1, 50),
             getUnreadCountApi()
           ]);
           console.log("[Header] Fetched notifications:", notifData);
@@ -74,8 +74,8 @@ export default function Header({
           setAllNotifications(notifData.items);
           setUnreadCountState(count);
           setUnreadCount(count);
-          setCurrentPage(0);
-          setHasMore(notifData.currentPage < notifData.totalPages - 1);
+          setCurrentPage(1);
+          setHasMore(notifData.currentPage < notifData.totalPages);
         } catch (error) {
           console.error("Failed to fetch notifications:", error);
         }
@@ -141,6 +141,16 @@ export default function Header({
     setUnreadCount(prev => Math.max(0, prev - 1));
   };
 
+  const handleDelete = (notificationId: number) => {
+    setAllNotifications(prev => prev.filter(n => n.notificationId !== notificationId));
+    // If deleted notification was unread, decrease count
+    const deletedNotification = allNotifications.find(n => n.notificationId === notificationId);
+    if (deletedNotification && !deletedNotification.isRead) {
+      setUnreadCountState(prev => Math.max(0, prev - 1));
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    }
+  };
+
   // 다음 페이지 로드
   const loadMoreNotifications = async () => {
     if (isLoadingMore || !hasMore) return;
@@ -149,11 +159,11 @@ export default function Header({
     try {
       const nextPage = currentPage + 1;
       console.log(`[Header] Loading more notifications - page: ${nextPage}`);
-      const notifData = await getNotificationsApi(nextPage, 20);
+      const notifData = await getAllNotificationsApi(nextPage, 50);
 
       setAllNotifications((prev) => [...prev, ...notifData.items]);
       setCurrentPage(nextPage);
-      setHasMore(notifData.currentPage < notifData.totalPages - 1);
+      setHasMore(notifData.currentPage < notifData.totalPages);
     } catch (error) {
       console.error("Failed to load more notifications:", error);
     } finally {
@@ -309,9 +319,7 @@ export default function Header({
                       onMarkAllAsRead={handleMarkAllAsRead}
                       onMarkAsRead={handleMarkAsRead}
                       onClose={() => setIsNotificationOpen(false)}
-                      onLoadMore={loadMoreNotifications}
-                      hasMore={hasMore}
-                      isLoadingMore={isLoadingMore}
+                      onDelete={handleDelete}
                     />
                   )}
                 </div>
@@ -404,9 +412,7 @@ export default function Header({
                           onMarkAllAsRead={handleMarkAllAsRead}
                           onMarkAsRead={handleMarkAsRead}
                           onClose={() => setIsNotificationOpen(false)}
-                          onLoadMore={loadMoreNotifications}
-                          hasMore={hasMore}
-                          isLoadingMore={isLoadingMore}
+                          onDelete={handleDelete}
                         />
                       )}
                     </div>
