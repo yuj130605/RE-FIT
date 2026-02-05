@@ -72,6 +72,7 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
   // UI States
   const scrollRef = useRef<HTMLDivElement>(null);
   const thumbnailScrollRef = useRef<HTMLDivElement>(null);
+  const hasShownForbiddenAlert = useRef(false); // 403 alert 중복 방지
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
@@ -193,8 +194,15 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
         const isLiked = wishlistRes.items.some(item => item.clothesId === clothesId);
         setIsWishlisted(isLiked);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to load product", error);
+      // 비공개 의류 접근 시 403 에러 처리 (중복 방지)
+      if (error.response?.status === 403 && !hasShownForbiddenAlert.current) {
+        hasShownForbiddenAlert.current = true;
+        alert(error.response?.data?.message || "비공개 의류입니다.");
+        navigate(-1);
+        return;
+      }
     } finally {
       setLoading(false);
     }
