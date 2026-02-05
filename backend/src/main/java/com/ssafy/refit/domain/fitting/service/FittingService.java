@@ -120,11 +120,15 @@ public class FittingService {
         /**
          * 사용자의 진행 중인 작업 조회
          */
-        @Transactional(readOnly = true)
         public FittingJobResponse getActiveJob(Integer userId) {
-                return fittingJobRepository.findActiveJobByUserId(userId)
-                                .map(FittingJobResponse::from)
-                                .orElse(null);
+                List<FittingJob> activeJobs = fittingJobRepository.findActiveJobByUserId(userId);
+
+                if (activeJobs.isEmpty()) {
+                        return null;
+                }
+
+                // 여러 개가 있어도 가장 최신 작업(첫 번째)만 반환
+                return FittingJobResponse.from(activeJobs.get(0));
         }
 
         /**
