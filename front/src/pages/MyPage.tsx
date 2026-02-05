@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { useSelector } from "react-redux";
-import { ChevronRight, User, Heart, ShoppingCart, TrendingUp, Settings, Inbox, Trash2, UserX, AlertTriangle } from "lucide-react";
+import { ChevronRight, User, Heart, ShoppingBag, ShoppingCart, TrendingUp, Settings, Inbox, Trash2, UserX, AlertTriangle, Lock } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import ConfirmModal from "@/components/ConfirmModal";
@@ -299,6 +299,7 @@ export default function MyPage() {
         {/* Menu Section */}
         <div className="mt-2 bg-white px-5 py-2">
           <div className="space-y-1">
+
             <button
               onClick={() => navigate("/purchase-requests")}
               className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
@@ -347,6 +348,19 @@ export default function MyPage() {
                   <TrendingUp size={18} />
                 </div>
                 <span className="text-sm font-medium text-gray-900">판매 내역</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate("/change-password")}
+              className="w-full flex items-center justify-between p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-gray-50 rounded-full flex items-center justify-center text-gray-500">
+                  <Lock size={18} />
+                </div>
+                <span className="text-sm font-medium text-gray-900">비밀번호 변경</span>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
             </button>
