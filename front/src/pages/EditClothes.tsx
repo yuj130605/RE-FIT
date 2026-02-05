@@ -1,12 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
-import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft } from "lucide-react";
+import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import {
   getClothesDetailApi,
   updateClothesApi,
   deleteClothesApi,
   patchSalesInfoApi,
   toggleClothesVisibilityApi,
+  addClothesImagesApi,
+  deleteAddedImageApi,
+  makeMainImageApi,
 } from "@/api/clothes";
 import { getCategoriesApi, getStylesApi } from "@/api/metadata";
 import type { CategoryResponse, StyleOrBodyTypeResponse } from "@/types/metadata";
@@ -44,9 +47,19 @@ export default function EditClothes() {
   const [initialIsPrivate, setInitialIsPrivate] = useState<boolean | null>(null);
   const [salePrice, setSalePrice] = useState("");
   const [description, setDescription] = useState("");
+  const [newImages, setNewImages] = useState<File[]>([]);
+  const [newPreviews, setNewPreviews] = useState<string[]>([]);
+  const [demotedMainUrls, setDemotedMainUrls] = useState<string[]>([]); // 기존 대표 이미지가 강등된 URL들
+  // 추가 이미지 프리뷰 상태: { type, index, url }
+  const [previewingImage, setPreviewingImage] = useState<{ type: 'new' | 'existing' | 'demoted' | 'main'; index: number; url: string } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const [apiCategories, setApiCategories] = useState<CategoryResponse[]>([]);
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
+
+  // Touch handlers state
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,7 +92,7 @@ export default function EditClothes() {
       setProduct(data as ClothesDetailResponse);
 
       // image preview
-      setImagePreview(data.thumbnail || (data.images && data.images[0]) || "");
+      setImagePreview(data.thumbnail || data.images?.[0]?.imageUrl || "");
 
       // Find category names from API response
       const majorNode = categoriesRes.find((c) => c.name === data.majorCategory);
@@ -117,9 +130,125 @@ export default function EditClothes() {
     reader.readAsDataURL(file);
   };
 
+  const handleNewImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    // Limit total images to 10
+    const totalExistingCount = (imagePreview ? 1 : 0) + newImages.length + (product?.images?.length || 0) + demotedMainUrls.length;
+
+    if (totalExistingCount + files.length > 10) {
+      alert(`이미지는 최대 10장까지만 등록 가능합니다. (현재: ${totalExistingCount}장)`);
+      // Use only as many files as can be added to reach 10
+      const remainingSlots = 10 - totalExistingCount;
+      if (remainingSlots <= 0) {
+        e.target.value = "";
+        return;
+      }
+      files.splice(remainingSlots);
+    }
+
+    setNewImages((prev) => [...prev, ...files]);
+
+    // Generate previews
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewPreviews((prev) => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset input value to allow selecting same file again if needed
+    e.target.value = "";
+  };
+
+  const removeNewImage = (index: number) => {
+    setNewImages((prev) => prev.filter((_, i) => i !== index));
+    setNewPreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSetMain = (index: number) => {
+    const fileToMain = newImages[index];
+    if (!fileToMain) return;
+
+    if (image instanceof File) {
+      // Swapping two local files
+      const oldMain = image;
+      const oldMainPreview = imagePreview;
+
+      // Update Main
+      setImage(fileToMain);
+      setImagePreview(newPreviews[index]);
+
+      // Replace the one in list with old main
+      const updatedFiles = [...newImages];
+      updatedFiles[index] = oldMain;
+      setNewImages(updatedFiles);
+
+      const updatedPreviews = [...newPreviews];
+      updatedPreviews[index] = oldMainPreview;
+      setNewPreviews(updatedPreviews);
+    } else {
+      // Previous main was remote URL. Move new file to main.
+      const oldMainPreview = imagePreview;
+
+      // Update Main with new file
+      setImage(fileToMain);
+      setImagePreview(newPreviews[index]);
+
+      // Remove selected image from newImages/newPreviews
+      setNewImages(prev => prev.filter((_, i) => i !== index));
+      setNewPreviews(prev => prev.filter((_, i) => i !== index));
+
+      // Add old remote URL to demotedMainUrls so it shows in additional images
+      if (oldMainPreview && !oldMainPreview.startsWith('data:')) {
+        setDemotedMainUrls(prev => [...prev, oldMainPreview]);
+      }
+    }
+  };
+
+  const scrollLeft = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: -200, behavior: 'smooth' });
+    }
+  };
+
+  const scrollRight = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollBy({ left: 200, behavior: 'smooth' });
+    }
+  };
+
   const removeImage = () => {
     setImage(null);
     setImagePreview("");
+  };
+
+
+  const handleDeleteExistingImage = async (id: number) => {
+    if (!clothesId) return;
+    if (!confirm("정말 이 이미지를 삭제하시겠습니까?")) return;
+    try {
+      await deleteAddedImageApi(Number(clothesId), id);
+      setToastMessage("이미지가 삭제되었습니다.");
+      await fetchData();
+    } catch (error) {
+      console.error(error);
+      setToastMessage("이미지 삭제 실패");
+    }
+  };
+
+  const handleSetMainExisting = async (id: number) => {
+    try {
+      if (!clothesId) return;
+      await makeMainImageApi(Number(clothesId), id);
+      setToastMessage("대표 이미지가 변경되었습니다.");
+      await fetchData();
+    } catch (error) {
+      console.error(error);
+      setToastMessage("대표 이미지 설정 실패");
+    }
   };
 
   const handleSubmit = async () => {
@@ -179,6 +308,11 @@ export default function EditClothes() {
 
       if (initialIsPrivate !== null && isPrivate !== initialIsPrivate) {
         await toggleClothesVisibilityApi(Number(clothesId));
+      }
+
+      // Upload new additional images if any
+      if (newImages.length > 0) {
+        await addClothesImagesApi(Number(clothesId), newImages);
       }
 
       setToastMessage("상품이 수정되었습니다!");
@@ -245,52 +379,256 @@ export default function EditClothes() {
         <div style={{ width: 40 }} />
       </div>
 
-      <div className="px-4 py-4 space-y-4">
-        {/* Image Upload */}
-        <div>
-          <label className="block text-xs font-medium text-gray-900 mb-1.5">
-            사진 <span className="text-[#F57F7A]">*</span>
-          </label>
-          <label className="block cursor-pointer">
-            <input
-              type="file"
-              accept=".png, .jpg, .jpeg, .heic"
-              className="hidden"
-              onChange={handleImageChange}
-            />
-            <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
-              {imagePreview ? (
-                <>
-                  <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Camera className="w-10 h-10 text-white" />
-                  </div>
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Camera className="w-10 h-10 text-gray-400" />
-                </div>
-              )}
-            </div>
-          </label>
-        </div>
+      {/* Main Image Viewer Area */}
+      {(() => {
+        // Flatten all images
+        const allImages: Array<{ type: 'main' | 'new' | 'existing' | 'demoted'; index: number; url: string }> = [];
+        if (imagePreview) allImages.push({ type: 'main', index: 0, url: imagePreview });
+        newPreviews.forEach((url, idx) => allImages.push({ type: 'new', index: idx, url }));
 
-        {/* Major Category */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">
-              카테고리 <span className="text-[#F57F7A]">*</span>
+        if (product?.images) {
+          product.images.forEach((img) => {
+            if (img.imageUrl !== product.thumbnail) {
+              allImages.push({ type: 'existing', index: img.imageId, url: img.imageUrl });
+            }
+          });
+        }
+
+        demotedMainUrls.forEach((url, idx) => allImages.push({ type: 'demoted', index: idx, url }));
+
+        // 현재 보여줄 이미지 결정
+        const currentImg = previewingImage || (allImages.length > 0 ? allImages[0] : null);
+        const currentIndex = currentImg ? allImages.findIndex(img => img.type === currentImg.type && img.index === currentImg.index) : -1;
+
+        if (!currentImg && !imagePreview) {
+          // 이미지가 하나도 없는 경우 - 초기 업로드 UI
+          return (
+            <div className="w-full bg-gray-100 flex items-center justify-center aspect-square border-b border-gray-200">
+              <label className="flex flex-col items-center justify-center cursor-pointer p-10 w-full h-full">
+                <input
+                  type="file"
+                  accept=".png, .jpg, .jpeg, .heic"
+                  className="hidden"
+                  onChange={handleImageChange}
+                />
+                <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-3">
+                  <Camera className="w-8 h-8 text-[#54738C]" />
+                </div>
+                <span className="text-sm font-medium text-gray-500">사진 등록하기</span>
+              </label>
+            </div>
+          );
+        }
+
+        return (
+          <div className="bg-white pb-6 border-b border-gray-100">
+            {/* Main Image Viewer */}
+            <div
+              className="relative w-full overflow-hidden bg-gray-100 group/preview"
+              style={{ paddingBottom: '100%' }}
+              onTouchStart={(e) => setTouchStart(e.targetTouches[0].clientX)}
+              onTouchMove={(e) => setTouchEnd(e.targetTouches[0].clientX)}
+              onTouchEnd={() => {
+                if (!touchStart || !touchEnd) return;
+                const distance = touchStart - touchEnd;
+                const isLeftSwipe = distance > 50;
+                const isRightSwipe = distance < -50;
+
+                if (isLeftSwipe && currentIndex < allImages.length - 1) {
+                  setPreviewingImage(allImages[currentIndex + 1]);
+                }
+                if (isRightSwipe && currentIndex > 0) {
+                  setPreviewingImage(allImages[currentIndex - 1]);
+                }
+
+                setTouchStart(0);
+                setTouchEnd(0);
+              }}
+            >
+              <div className="absolute inset-0">
+                <img src={currentImg?.url} alt="Preview" className="w-full h-full object-cover" />
+
+                {/* 상단 컨트롤 영역 (삭제) */}
+                <div className="absolute top-4 right-4 z-20">
+                  {/* 현재 보고 있는 이미지 삭제 버튼 */}
+                  {currentImg?.type !== 'main' && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!currentImg) return;
+
+                        // 삭제 후 보여줄 이미지 계산
+                        let nextImageToPreview: typeof currentImg | null = null;
+
+                        if (currentIndex === allImages.length - 1) {
+                          // 마지막 이미지인 경우 이전 이미지 보여주기
+                          if (currentIndex > 0) {
+                            nextImageToPreview = allImages[currentIndex - 1];
+                          }
+                        } else {
+                          // 다음 이미지가 있는 경우
+                          const nextImg = allImages[currentIndex + 1];
+                          if (nextImg.type === currentImg.type) {
+                            // 같은 타입이면 인덱스가 당겨지므로 현재 인덱스(값) 유지
+                            // (삭제된 자리로 다음 이미지가 들어옴)
+                            nextImageToPreview = currentImg;
+                          } else {
+                            // 다른 타입이면 다음 이미지 정보 사용
+                            nextImageToPreview = nextImg;
+                          }
+                        }
+
+                        if (currentImg.type === 'new') {
+                          removeNewImage(currentImg.index);
+                        } else if (currentImg.type === 'existing') {
+                          handleDeleteExistingImage(currentImg.index);
+                        } else if (currentImg.type === 'demoted') {
+                          setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
+                        }
+
+                        setPreviewingImage(nextImageToPreview);
+                      }}
+                      className="p-3 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full text-white transition-all shadow-sm"
+                      title="삭제"
+                    >
+                      <Trash2 className="w-6 h-6" />
+                    </button>
+                  )}
+                </div>
+
+                {/* 이미지 카운터 */}
+                <div className="absolute top-4 left-4 bg-black/40 text-white px-3 py-1 rounded-full text-xs font-medium z-10 backdrop-blur-md">
+                  {currentIndex + 1} / {allImages.length}
+                </div>
+
+                {/* Navigation Arrows - Web Only */}
+                {allImages.length > 1 && (
+                  <div className="hidden md:block">
+                    {currentIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewingImage(allImages[currentIndex - 1]);
+                        }}
+                        className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity z-20"
+                      >
+                        <ChevronLeft className="w-6 h-6 text-gray-800" />
+                      </button>
+                    )}
+
+                    {currentIndex < allImages.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewingImage(allImages[currentIndex + 1]);
+                        }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 hover:bg-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover/preview:opacity-100 transition-opacity z-20"
+                      >
+                        <ChevronRight className="w-6 h-6 text-gray-800" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <div className="absolute bottom-4 right-4 z-20">
+                </div>
+              </div>
+            </div>
+
+            {/* Thumbnail Strip */}
+            <div className="px-4 mt-4 relative group">
+              <button
+                type="button"
+                onClick={scrollLeft}
+                className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 rounded-full p-1.5 shadow-lg hover:bg-white transition-opacity opacity-0 group-hover:opacity-100 border border-gray-100"
+              >
+                <ChevronLeft className="w-5 h-5 text-gray-700" />
+              </button>
+              <button
+                type="button"
+                onClick={scrollRight}
+                className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 rounded-full p-1.5 shadow-lg hover:bg-white transition-opacity opacity-0 group-hover:opacity-100 border border-gray-100"
+              >
+                <ChevronRight className="w-5 h-5 text-gray-700" />
+              </button>
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x" ref={scrollRef}>
+                {/* 사진 추가 버튼 */}
+                <label className="flex-shrink-0 w-16 h-16 bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors snap-start">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".png, .jpg, .jpeg, .heic"
+                    className="hidden"
+                    onChange={handleNewImagesChange}
+                  />
+                  <Plus className="w-5 h-5 text-gray-400" />
+                </label>
+
+                {/* 전체 이미지 썸네일 */}
+                {allImages.map((img, idx) => (
+                  <div
+                    key={`${img.type}-${img.index}`}
+                    onClick={() => setPreviewingImage(img)}
+                    className={`relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden cursor-pointer snap-start transition-all ${img.type === currentImg?.type && img.index === currentImg?.index
+                      ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/20 opacity-100'
+                      : 'border border-gray-200 opacity-70 hover:opacity-100'
+                      }`}
+                  >
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    {img.type === 'main' && (
+                      <div className="absolute top-0 left-0 bg-[#54738C] text-white text-[9px] px-1 py-0.5 font-bold rounded-br">
+                        대표
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      <div className="px-5 py-6 space-y-8 bg-white">
+        {/* Representative Image Edit */}
+        <section>
+          <div className="flex items-center justify-between p-4 bg-[#54738C]/5 rounded-2xl border border-[#54738C]/10">
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-xl overflow-hidden border border-gray-200 shadow-sm relative">
+                <img src={imagePreview} alt="Current Main" className="w-full h-full object-cover" />
+                <div className="absolute top-0 left-0 bg-[#54738C] text-white text-[8px] px-1 py-0.5 font-bold rounded-br">대표</div>
+              </div>
+              <div>
+                <label className="text-sm font-bold text-gray-900 block mb-0.5">대표 이미지</label>
+                <p className="text-[11px] text-gray-500">상품 목록에 보여질 메인 사진</p>
+              </div>
+            </div>
+            <label className="px-4 py-2.5 bg-white text-[#54738C] border border-[#54738C]/20 rounded-xl text-xs font-extrabold shadow-sm hover:bg-[#54738C]/5 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5" />
+              사진 교체
+              <input type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2">
+        </section>
+
+        {/* Major Category */}
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <label className="text-sm font-bold text-gray-800">
+              카테고리 <span className="text-red-500">*</span>
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
             {apiCategories.length > 0 ? apiCategories.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => { setMajorCategory(c.name); setSubCategory(""); }}
-                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === c.name
-                  ? "bg-[#54738C] text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`px-4 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${majorCategory === c.name
+                  ? "bg-[#54738C] text-white border-[#54738C] shadow-md transform scale-[1.02]"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   }`}
               >
                 {c.name}
@@ -300,22 +638,22 @@ export default function EditClothes() {
                 key={cat}
                 type="button"
                 onClick={() => { setMajorCategory(cat); setSubCategory(""); }}
-                className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${majorCategory === cat
-                  ? "bg-[#54738C] text-white shadow-md"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                className={`px-4 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${majorCategory === cat
+                  ? "bg-[#54738C] text-white border-[#54738C] shadow-md transform scale-[1.02]"
+                  : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   }`}
               >
                 {cat}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Sub Category */}
         {majorCategory && (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-base font-medium text-gray-900">세부 카테고리 <span className="text-[#F57F7A]">*</span></label>
+          <section className="animate-fade-in-down">
+            <div className="flex items-center justify-between mb-4">
+              <label className="text-sm font-bold text-gray-800">상세 카테고리 <span className="text-red-500">*</span></label>
             </div>
             <div className="flex flex-wrap gap-2">
               {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
@@ -323,41 +661,40 @@ export default function EditClothes() {
                   key={sub}
                   type="button"
                   onClick={() => setSubCategory(sub)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${subCategory === sub
-                    ? "bg-[#54738C] text-white shadow-md"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  className={`px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-200 border ${subCategory === sub
+                    ? "bg-[#54738C] text-white border-[#54738C] shadow-sm ring-1 ring-[#54738C]"
+                    : "bg-white text-gray-500 border-gray-100 hover:bg-gray-50 hover:border-gray-200"
                     }`}
                 >
                   {sub}
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          </section>
+        )
+        }
 
-        <div className="border-t border-gray-100"></div>
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Name */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">상품명</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">상품명</label>
           </div>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
-            placeholder="예: 오버핏 후드 집업"
-            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+            placeholder="상품명을 입력해주세요"
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200"
           />
-        </div>
+        </section>
 
         {/* Purchase Price */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">구매 가격</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">구매 가격</label>
           </div>
           <div className="relative">
             <input
@@ -373,24 +710,25 @@ export default function EditClothes() {
                   setPurchasePrice(parsedValue.toLocaleString());
                 }
               }}
-              placeholder="89,000"
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
+              placeholder="0"
+              className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10"
             />
-            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
+            <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
           </div>
-        </div>
+        </section>
 
         {/* Purchase Date */}
-        <div>
-          <DatePicker label="구매 일시" value={purchaseDate} onChange={setPurchaseDate} maxDate={new Date()} placeholder="날짜를 선택하세요" />
-        </div>
+        <section>
+          <DatePicker label="구매 일시" value={purchaseDate} onChange={setPurchaseDate} maxDate={new Date()} placeholder="날짜 선택" />
+        </section>
+
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Style */}
         {apiStyles.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-base font-medium text-gray-900">스타일</label>
-              <span className="text-sm text-gray-400">선택 (복수 가능)</span>
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <label className="text-sm font-bold text-gray-800">스타일 <span className="text-xs font-normal text-gray-400 ml-1">(다중 선택 가능)</span></label>
             </div>
             <div className="flex flex-wrap gap-2">
               {apiStyles.map((style) => (
@@ -398,88 +736,100 @@ export default function EditClothes() {
                   key={style.id}
                   type="button"
                   onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id) ? 'bg-[#54738C] text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border ${styleIds.includes(style.id)
+                    ? "bg-white text-[#54738C] border-[#54738C] shadow-sm ring-1 ring-[#54738C]"
+                    : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+                    }`}
                 >
-                  {style.name}
+                  #{style.name}
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          </section>
+        )
+        }
 
         {/* Size */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">사이즈</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">사이즈</label>
           </div>
-          <input type="text" value={size} onChange={(e) => setSize(e.target.value)} maxLength={30} placeholder="예: M, 95, 270mm 등" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
-        </div>
+          <input
+            type="text"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            maxLength={30}
+            placeholder="예: M, 95, 270mm"
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200"
+          />
+        </section>
 
         {/* Privacy Toggle */}
-        <div>
-          <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+        <section>
+          <div className="flex items-center justify-between p-5 bg-gray-50/50 rounded-2xl border border-gray-100 active:bg-gray-100 transition-colors cursor-pointer" onClick={() => setIsPrivate(!isPrivate)}>
             <div>
-              <label className="text-base font-medium text-gray-900 block mb-1">비공개로 등록</label>
-              <p className="text-xs text-gray-500">옷장에만 저장되고 다른 사용자에게 보이지 않습니다</p>
+              <label className="text-sm font-bold text-gray-900 block mb-1">비공개로 등록</label>
+              <p className="text-xs text-gray-500">나만의 옷장에만 보관합니다</p>
             </div>
-            <button type="button" onClick={() => setIsPrivate(!isPrivate)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isPrivate ? 'bg-[#54738C]' : 'bg-gray-300'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isPrivate ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
+            <div className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 bg-gray-200 ${isPrivate ? '!bg-gray-800' : ''}`}>
+              <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform duration-200 shadow-sm ml-1 ${isPrivate ? 'translate-x-5' : ''}`} />
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div className="border-t border-gray-100"></div>
+        <div className="h-px bg-gray-100 my-2" />
 
         {/* Sale Price */}
-        <div>
+        <section>
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">판매 희망 가격</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">판매 희망 가격</label>
           </div>
           <div className="relative">
-            <input type="text" value={salePrice} onChange={(e) => {
-              const num = e.target.value.replace(/[^0-9]/g, '');
-              if (num === '') {
-                setSalePrice('');
-              } else {
-                let parsedValue = parseInt(num);
-                if (parsedValue > 2100000000) parsedValue = 2100000000;
-                setSalePrice(parsedValue.toLocaleString());
-              }
-            }} placeholder="65,000" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent" />
-            <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-500">원</span>
+            <input
+              type="text"
+              value={salePrice}
+              onChange={(e) => {
+                const num = e.target.value.replace(/[^0-9]/g, '');
+                if (num === '') {
+                  setSalePrice('');
+                } else {
+                  let parsedValue = parseInt(num);
+                  if (parsedValue > 2100000000) parsedValue = 2100000000;
+                  setSalePrice(parsedValue.toLocaleString());
+                }
+              }}
+              placeholder="0"
+              className={`w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10 ${salePrice ? 'text-[#54738C] font-bold' : ''}`}
+            />
+            <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
           </div>
-        </div>
+        </section>
 
         {/* Description */}
-        <div>
+        <section className="pb-24">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-base font-medium text-gray-900">판매 설명</label>
-            <span className="text-sm text-gray-400">선택</span>
+            <label className="text-sm font-bold text-gray-800">설명</label>
           </div>
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="상품 상태, 사이즈 정보, 거래 방법 등을 자유롭게 작성해주세요." rows={4} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent resize-none" />
-        </div>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={1000}
+            placeholder="판매에 필요한 정보를 작성해주세요."
+            rows={4}
+            className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 resize-none leading-relaxed"
+          />
+        </section>
 
-        {/* Delete Button removed per request */}
-      </div>
+      </div >
 
       {/* Bottom save bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4 max-w-md mx-auto z-40">
+      < div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4 max-w-md mx-auto z-40" >
         <div className="max-w-md mx-auto">
           <Button size="full" variant={isSubmitting || !imagePreview || !majorCategory ? "outline" : "primary"} onClick={handleSubmit} disabled={isSubmitting || !imagePreview || !majorCategory}>
             {isSubmitting ? "저장 중..." : "저장"}
           </Button>
         </div>
-      </div>
-
-      {/* Floating Chat Button */}
-      <button
-        onClick={() => navigate("/chat")}
-        className="fixed bottom-20 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
-      >
-        <MessageCircle className="w-6 h-6 text-white" />
-      </button>
+      </div >
 
       {/* Toast Notification */}
       {
@@ -489,6 +839,6 @@ export default function EditClothes() {
           </div>
         )
       }
-    </div>
+    </div >
   );
 }

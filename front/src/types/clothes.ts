@@ -58,9 +58,14 @@ export namespace PublicClothes {
 }
 
 // 옷 상세 조회
+export interface AddedImage {
+  imageId: number;
+  imageUrl: string;
+}
+
 export interface ClothesDetailResponse {
   thumbnail: string;
-  images: string[] | null;
+  images: AddedImage[] | null;
   productName: string;
   majorCategory: string;
   subCategory: string;

@@ -325,7 +325,7 @@ export default function VirtualFitting() {
                       newSelected[part] = {
                         id: c.clothesId,
                         name: detail.productName,
-                        imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                        imageUrl: detail.thumbnail || detail.images?.[0]?.imageUrl || '',
                         price: detail.price ?? 0,
                         categoryName: getCategoryName(part)
                       };
@@ -371,7 +371,7 @@ export default function VirtualFitting() {
                 newSelected[key] = {
                   id: Number(id),
                   name: detail.productName,
-                  imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                  imageUrl: detail.thumbnail || detail.images?.[0]?.imageUrl || '',
                   price: detail.price,
                   categoryName: getCategoryName(key)
                 };
@@ -600,7 +600,7 @@ export default function VirtualFitting() {
                   const detail = await getClothesDetailApi(Number(norm.id));
                   detailName = detail.productName;
                   detailPrice = detail.price ?? 0;
-                  detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                  detailImage = detail.thumbnail || detail.images?.[0]?.imageUrl || detailImage;
                 } catch (e) {
                   // ignore detail fetch fail
                 }
@@ -635,7 +635,7 @@ export default function VirtualFitting() {
                     const detail = await getClothesDetailApi(Number(norm.id));
                     detailName = detail.productName;
                     detailPrice = detail.price ?? 0;
-                    detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                    detailImage = detail.thumbnail || detail.images?.[0]?.imageUrl || detailImage;
                   } catch (e) {
                     // ignore detail fetch fail
                   }
@@ -671,7 +671,7 @@ export default function VirtualFitting() {
                   const detail = await getClothesDetailApi(Number(norm.id));
                   detailName = detail.productName;
                   detailPrice = detail.price ?? 0;
-                  detailImage = detail.thumbnail || (detail.images && detail.images[0]) || detailImage;
+                  detailImage = detail.thumbnail || detail.images?.[0]?.imageUrl || detailImage;
                 } catch (e) {
                   // ignore detail fetch fail
                 }
@@ -1002,7 +1002,7 @@ export default function VirtualFitting() {
                     newSelected[part] = {
                       id: c.clothesId,
                       name: detail.productName,
-                      imageUrl: detail.thumbnail || (detail.images && detail.images[0]) || '',
+                      imageUrl: detail.thumbnail || detail.images?.[0]?.imageUrl || '',
                       price: detail.price ?? 0,
                       categoryName: getCategoryName(part)
                     };

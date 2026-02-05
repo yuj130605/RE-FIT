@@ -141,7 +141,19 @@ public class UserService {
     public TokenRefreshResponse refreshToken(String refreshToken) {
         // Refresh Token 검증
         if (!jwtTokenProvider.validateToken(refreshToken)) {
-            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+            // 토큰에서 사용자 ID 추출 시도 (만료된 토큰도 파싱 가능)
+            String userId = null;
+            try {
+                userId = jwtTokenProvider.getUserPk(refreshToken);
+            } catch (Exception e) {
+                log.warn("[Refresh Token 검증 실패] 토큰 파싱 불가 - 토큰: {}...",
+                    refreshToken.substring(0, Math.min(20, refreshToken.length())));
+            }
+
+            String errorMsg = String.format("[Refresh Token 검증 실패] 토큰 타입: Refresh Token, 사용자 ID: %s - 인증이 만료되었습니다. 다시 로그인 해주세요.",
+                userId != null ? userId : "알 수 없음");
+            log.warn(errorMsg);
+            throw new IllegalArgumentException(errorMsg);
         }
 
         // Refresh Token에서 사용자 ID 추출
@@ -149,12 +161,20 @@ public class UserService {
 
         // Redis에 저장된 Refresh Token과 비교
         if (!refreshTokenService.validateRefreshToken(userId, refreshToken)) {
-            throw new IllegalArgumentException("인증이 만료되었습니다. 다시 로그인 해주세요.");
+            String errorMsg = String.format("[Refresh Token 검증 실패] 토큰 타입: Refresh Token, 사용자 ID: %s - Redis에 저장된 토큰과 일치하지 않습니다. 다시 로그인 해주세요.", userId);
+            log.warn(errorMsg);
+            throw new IllegalArgumentException(errorMsg);
         }
 
         // 사용자 조회
         User user = userRepository.findById(Integer.parseInt(userId))
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() -> {
+                    String errorMsg = String.format("[사용자 조회 실패] 토큰 타입: Refresh Token, 사용자 ID: %s - 사용자를 찾을 수 없습니다.", userId);
+                    log.warn(errorMsg);
+                    return new IllegalArgumentException(errorMsg);
+                });
+
+        log.info("[Refresh Token 갱신 성공] 사용자 ID: {}", userId);
 
         // 새 Access Token 생성
         String newAccessToken = jwtTokenProvider.createAccessToken(userId, user.getRole().name());
