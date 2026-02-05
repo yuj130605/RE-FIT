@@ -92,7 +92,7 @@ export default function EditClothes() {
       setProduct(data as ClothesDetailResponse);
 
       // image preview
-      setImagePreview(data.thumbnail || (data.images && data.images[0]) || "");
+      setImagePreview(data.thumbnail || data.images?.[0]?.imageUrl || "");
 
       // Find category names from API response
       const majorNode = categoriesRes.find((c) => c.name === data.majorCategory);
