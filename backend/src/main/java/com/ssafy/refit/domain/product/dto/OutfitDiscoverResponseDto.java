@@ -32,7 +32,7 @@ public class OutfitDiscoverResponseDto {
     @Getter
     @Builder
     public static class OutfitDto {
-        private Long snapId;
+        private String snapId;  // Long → String (JS Number 정밀도 문제)
         private String snapImageUrl;
         private List<MatchedItemDto> items;
         private Integer totalItemCount;
@@ -49,7 +49,7 @@ public class OutfitDiscoverResponseDto {
                     .sum();
 
             return OutfitDto.builder()
-                    .snapId(snap.getSnapId())
+                    .snapId(String.valueOf(snap.getSnapId()))   // Long → String 변환
                     .snapImageUrl(imageUrl)
                     .items(items)
                     .totalItemCount(totalItems)
