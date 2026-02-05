@@ -66,7 +66,7 @@ const processImage = (
                                 reject(new Error('이미지 변환에 실패했습니다.'));
                             }
                         },
-                        'image/jpeg',
+                        'image/webp',
                         currentQuality
                     );
                 } catch (error) {
@@ -125,7 +125,7 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
 
             // File 객체 생성 (원본 파일명 유지)
             const processedFile = new File([blob], file.name, {
-                type: 'image/jpeg',
+                type: 'image/webp',
                 lastModified: Date.now(),
             });
 
