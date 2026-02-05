@@ -57,12 +57,16 @@ export const getSnaps = async (
 export interface DiscoverOutfitItem {
     musinsaProductId: number;
     musinsaProductName: string;
+    musinsaBrand: string; // Added: 브랜드명
+    musinsaPrice: number; // Added: 가격
     musinsaImageUrl: string; // 카드 이미지로 사용
     categoryId: number;
     parentCategoryId: number; // 그룹핑 기준
     matchedClothes: {
         clothesId: number;
         imageUrl: string;
+        productName: string; // Added: 내 옷 이름
+        price: number; // Added: 내 옷 가격
         similarityScore: number; // Badge
     } | null;
 }

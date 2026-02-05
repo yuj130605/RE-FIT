@@ -32,7 +32,7 @@ public class OutfitDiscoverResponseDto {
     @Getter
     @Builder
     public static class OutfitDto {
-        private String snapId;  // Long → String (JS Number 정밀도 문제)
+        private String snapId; // Long → String (JS Number 정밀도 문제)
         private String snapImageUrl;
         private List<MatchedItemDto> items;
         private Integer totalItemCount;
@@ -49,7 +49,7 @@ public class OutfitDiscoverResponseDto {
                     .sum();
 
             return OutfitDto.builder()
-                    .snapId(String.valueOf(snap.getSnapId()))   // Long → String 변환
+                    .snapId(String.valueOf(snap.getSnapId())) // Long → String 변환
                     .snapImageUrl(imageUrl)
                     .items(items)
                     .totalItemCount(totalItems)
@@ -83,6 +83,8 @@ public class OutfitDiscoverResponseDto {
         private Integer musinsaProductId;
         private String musinsaProductName;
         private String musinsaImageUrl;
+        private String musinsaBrand; // Added
+        private Integer musinsaPrice; // Added
         private Integer categoryId;
         private Integer parentCategoryId;
         private MatchedClothesDto matchedClothes;
@@ -104,6 +106,8 @@ public class OutfitDiscoverResponseDto {
                     .musinsaProductId(product.getGoodsNo())
                     .musinsaProductName(product.getProductName())
                     .musinsaImageUrl(product.getImageUrl())
+                    .musinsaBrand(product.getBrand()) // Added
+                    .musinsaPrice(product.getPrice()) // Added
                     .categoryId(catId)
                     .parentCategoryId(parentId)
                     .matchedClothes(MatchedClothesDto.of(match))
@@ -119,6 +123,8 @@ public class OutfitDiscoverResponseDto {
     public static class MatchedClothesDto {
         private Integer clothesId;
         private String imageUrl;
+        private String productName; // Added
+        private Integer price; // Added for UI consistency
         private Float similarityScore;
 
         public static MatchedClothesDto of(ClothesMusinsaMatch match) {
@@ -126,6 +132,8 @@ public class OutfitDiscoverResponseDto {
             return MatchedClothesDto.builder()
                     .clothesId(clothes.getClothesId())
                     .imageUrl(clothes.getImageUrl())
+                    .productName(clothes.getProductName()) // Added
+                    .price(clothes.getPurchasePrice()) // Added
                     .similarityScore(match.getSimilarityScore())
                     .build();
         }

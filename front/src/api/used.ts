@@ -12,6 +12,12 @@ export type RecommendedClothes = {
     productName: string;
     majorCategoryId: number; // 대분류 카테고리 ID
     majorCategoryName: string; // 대분류 카테고리명
+    musinsaItem?: {
+        imageUrl: string;
+        productName: string;
+        brand: string;
+        price: number;
+    };
 };
 
 /**
