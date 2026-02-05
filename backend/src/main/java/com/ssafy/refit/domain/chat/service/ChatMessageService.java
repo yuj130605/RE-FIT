@@ -39,6 +39,16 @@ public class ChatMessageService {
             throw new SecurityException("채팅방에 접근할 권한이 없습니다.");
         }
 
+        // 상대방 찾기
+        Integer otherUserId = room.getUser1().getUserId().equals(loginUserId)
+                ? room.getUser2().getUserId()
+                : room.getUser1().getUserId();
+
+        // 상대방이 나간 상태면 자동 재입장
+        if (room.isLeftBy(otherUserId)) {
+            room.rejoin(otherUserId);
+        }
+
         User sender = userRepository.getReferenceById(loginUserId);
 
         ChatMessage chatmessage = ChatMessage.builder()
