@@ -184,32 +184,40 @@ export default function Home() {
         if (!row1Container || !row2Container || newProducts.length === 0) return;
 
         let scrollPosition = 0;
-        const scrollSpeed = 0.5; // pixels per frame
+        const scrollSpeed = 0.3; // pixels per frame
+        let lastTime = Date.now();
+        let animationId: number;
 
         const autoScroll = () => {
+            const now = Date.now();
+            const deltaTime = now - lastTime;
+            lastTime = now;
+
             if (row1Container && row2Container) {
                 const maxScroll = row1Container.scrollWidth - row1Container.clientWidth;
-                const halfScroll = maxScroll / 2; // Reset point (middle of duplicated content)
+                const halfScroll = maxScroll / 2;
 
-                if (maxScroll <= 0) return;
+                if (maxScroll <= 0) {
+                    animationId = requestAnimationFrame(autoScroll);
+                    return;
+                }
 
-                scrollPosition += scrollSpeed;
+                // Delta time 기반 스크롤 (프레임 율 독립적)
+                scrollPosition += scrollSpeed * (deltaTime / 16.67); // 16.67ms = 60fps 기준
 
-                // Seamless reset when reaching the middle (end of first set)
                 if (scrollPosition >= halfScroll) {
                     scrollPosition = 0;
-                    row1Container.scrollLeft = 0;
-                    row2Container.scrollLeft = 0;
-                } else {
-                    row1Container.scrollLeft = scrollPosition;
-                    row2Container.scrollLeft = scrollPosition;
                 }
+
+                row1Container.scrollLeft = scrollPosition;
+                row2Container.scrollLeft = scrollPosition;
             }
+            animationId = requestAnimationFrame(autoScroll);
         };
 
-        const intervalId = setInterval(autoScroll, 30);
+        animationId = requestAnimationFrame(autoScroll);
 
-        return () => clearInterval(intervalId);
+        return () => cancelAnimationFrame(animationId);
     }, [newProducts]);
 
     const getRemainingTime = (auctionEndAt: string) => {

@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
-import { X, Camera, Loader2, Trash2, MessageCircle, Plus, ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { X, Camera, Loader2, MessageCircle, Plus, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import {
   getClothesDetailApi,
   updateClothesApi,
   deleteClothesApi,
   patchSalesInfoApi,
   toggleClothesVisibilityApi,
-  addClothesImagesApi,
-  deleteAddedImageApi,
   makeMainImageApi,
 } from "@/api/clothes";
 import { getCategoriesApi, getStylesApi } from "@/api/metadata";
@@ -47,9 +45,6 @@ export default function EditClothes() {
   const [initialIsPrivate, setInitialIsPrivate] = useState<boolean | null>(null);
   const [salePrice, setSalePrice] = useState("");
   const [description, setDescription] = useState("");
-  const [newImages, setNewImages] = useState<File[]>([]);
-  const [newPreviews, setNewPreviews] = useState<string[]>([]);
-  const [demotedMainUrls, setDemotedMainUrls] = useState<string[]>([]); // 기존 대표 이미지가 강등된 URL들
   // 추가 이미지 프리뷰 상태: { type, index, url }
   const [previewingImage, setPreviewingImage] = useState<{ type: 'new' | 'existing' | 'demoted' | 'main'; index: number; url: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -130,83 +125,6 @@ export default function EditClothes() {
     reader.readAsDataURL(file);
   };
 
-  const handleNewImagesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    // Limit total images to 10
-    const totalExistingCount = (imagePreview ? 1 : 0) + newImages.length + (product?.images?.length || 0) + demotedMainUrls.length;
-
-    if (totalExistingCount + files.length > 10) {
-      alert(`이미지는 최대 10장까지만 등록 가능합니다. (현재: ${totalExistingCount}장)`);
-      // Use only as many files as can be added to reach 10
-      const remainingSlots = 10 - totalExistingCount;
-      if (remainingSlots <= 0) {
-        e.target.value = "";
-        return;
-      }
-      files.splice(remainingSlots);
-    }
-
-    setNewImages((prev) => [...prev, ...files]);
-
-    // Generate previews
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setNewPreviews((prev) => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // Reset input value to allow selecting same file again if needed
-    e.target.value = "";
-  };
-
-  const removeNewImage = (index: number) => {
-    setNewImages((prev) => prev.filter((_, i) => i !== index));
-    setNewPreviews((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const handleSetMain = (index: number) => {
-    const fileToMain = newImages[index];
-    if (!fileToMain) return;
-
-    if (image instanceof File) {
-      // Swapping two local files
-      const oldMain = image;
-      const oldMainPreview = imagePreview;
-
-      // Update Main
-      setImage(fileToMain);
-      setImagePreview(newPreviews[index]);
-
-      // Replace the one in list with old main
-      const updatedFiles = [...newImages];
-      updatedFiles[index] = oldMain;
-      setNewImages(updatedFiles);
-
-      const updatedPreviews = [...newPreviews];
-      updatedPreviews[index] = oldMainPreview;
-      setNewPreviews(updatedPreviews);
-    } else {
-      // Previous main was remote URL. Move new file to main.
-      const oldMainPreview = imagePreview;
-
-      // Update Main with new file
-      setImage(fileToMain);
-      setImagePreview(newPreviews[index]);
-
-      // Remove selected image from newImages/newPreviews
-      setNewImages(prev => prev.filter((_, i) => i !== index));
-      setNewPreviews(prev => prev.filter((_, i) => i !== index));
-
-      // Add old remote URL to demotedMainUrls so it shows in additional images
-      if (oldMainPreview && !oldMainPreview.startsWith('data:')) {
-        setDemotedMainUrls(prev => [...prev, oldMainPreview]);
-      }
-    }
-  };
 
   const scrollLeft = () => {
     if (scrollRef.current) {
@@ -226,18 +144,6 @@ export default function EditClothes() {
   };
 
 
-  const handleDeleteExistingImage = async (id: number) => {
-    if (!clothesId) return;
-    if (!confirm("정말 이 이미지를 삭제하시겠습니까?")) return;
-    try {
-      await deleteAddedImageApi(Number(clothesId), id);
-      setToastMessage("이미지가 삭제되었습니다.");
-      await fetchData();
-    } catch (error) {
-      console.error(error);
-      setToastMessage("이미지 삭제 실패");
-    }
-  };
 
   const handleSetMainExisting = async (id: number) => {
     try {
@@ -310,11 +216,6 @@ export default function EditClothes() {
         await toggleClothesVisibilityApi(Number(clothesId));
       }
 
-      // Upload new additional images if any
-      if (newImages.length > 0) {
-        await addClothesImagesApi(Number(clothesId), newImages);
-      }
-
       setToastMessage("상품이 수정되었습니다!");
       setTimeout(() => {
         navigate(`/product/${clothesId}`, { replace: true });
@@ -384,7 +285,6 @@ export default function EditClothes() {
         // Flatten all images
         const allImages: Array<{ type: 'main' | 'new' | 'existing' | 'demoted'; index: number; url: string }> = [];
         if (imagePreview) allImages.push({ type: 'main', index: 0, url: imagePreview });
-        newPreviews.forEach((url, idx) => allImages.push({ type: 'new', index: idx, url }));
 
         if (product?.images) {
           product.images.forEach((img) => {
@@ -393,8 +293,6 @@ export default function EditClothes() {
             }
           });
         }
-
-        demotedMainUrls.forEach((url, idx) => allImages.push({ type: 'demoted', index: idx, url }));
 
         // 현재 보여줄 이미지 결정
         const currentImg = previewingImage || (allImages.length > 0 ? allImages[0] : null);
@@ -448,53 +346,8 @@ export default function EditClothes() {
               <div className="absolute inset-0">
                 <img src={currentImg?.url} alt="Preview" className="w-full h-full object-cover" />
 
-                {/* 상단 컨트롤 영역 (삭제) */}
                 <div className="absolute top-4 right-4 z-20">
-                  {/* 현재 보고 있는 이미지 삭제 버튼 */}
-                  {currentImg?.type !== 'main' && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!currentImg) return;
-
-                        // 삭제 후 보여줄 이미지 계산
-                        let nextImageToPreview: typeof currentImg | null = null;
-
-                        if (currentIndex === allImages.length - 1) {
-                          // 마지막 이미지인 경우 이전 이미지 보여주기
-                          if (currentIndex > 0) {
-                            nextImageToPreview = allImages[currentIndex - 1];
-                          }
-                        } else {
-                          // 다음 이미지가 있는 경우
-                          const nextImg = allImages[currentIndex + 1];
-                          if (nextImg.type === currentImg.type) {
-                            // 같은 타입이면 인덱스가 당겨지므로 현재 인덱스(값) 유지
-                            // (삭제된 자리로 다음 이미지가 들어옴)
-                            nextImageToPreview = currentImg;
-                          } else {
-                            // 다른 타입이면 다음 이미지 정보 사용
-                            nextImageToPreview = nextImg;
-                          }
-                        }
-
-                        if (currentImg.type === 'new') {
-                          removeNewImage(currentImg.index);
-                        } else if (currentImg.type === 'existing') {
-                          handleDeleteExistingImage(currentImg.index);
-                        } else if (currentImg.type === 'demoted') {
-                          setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
-                        }
-
-                        setPreviewingImage(nextImageToPreview);
-                      }}
-                      className="p-3 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-full text-white transition-all shadow-sm"
-                      title="삭제"
-                    >
-                      <Trash2 className="w-6 h-6" />
-                    </button>
-                  )}
+                  {/* Deletion removed */}
                 </div>
 
                 {/* 이미지 카운터 */}
@@ -555,18 +408,6 @@ export default function EditClothes() {
                 <ChevronRight className="w-5 h-5 text-gray-700" />
               </button>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x" ref={scrollRef}>
-                {/* 사진 추가 버튼 */}
-                <label className="flex-shrink-0 w-16 h-16 bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors snap-start">
-                  <input
-                    type="file"
-                    multiple
-                    accept=".png, .jpg, .jpeg, .heic"
-                    className="hidden"
-                    onChange={handleNewImagesChange}
-                  />
-                  <Plus className="w-5 h-5 text-gray-400" />
-                </label>
-
                 {/* 전체 이미지 썸네일 */}
                 {allImages.map((img, idx) => (
                   <div
@@ -592,27 +433,6 @@ export default function EditClothes() {
       })()}
 
       <div className="px-5 py-6 space-y-8 bg-white">
-        {/* Representative Image Edit */}
-        <section>
-          <div className="flex items-center justify-between p-4 bg-[#54738C]/5 rounded-2xl border border-[#54738C]/10">
-            <div className="flex items-center gap-3">
-              <div className="w-14 h-14 rounded-xl overflow-hidden border border-gray-200 shadow-sm relative">
-                <img src={imagePreview} alt="Current Main" className="w-full h-full object-cover" />
-                <div className="absolute top-0 left-0 bg-[#54738C] text-white text-[8px] px-1 py-0.5 font-bold rounded-br">대표</div>
-              </div>
-              <div>
-                <label className="text-sm font-bold text-gray-900 block mb-0.5">대표 이미지</label>
-                <p className="text-[11px] text-gray-500">상품 목록에 보여질 메인 사진</p>
-              </div>
-            </div>
-            <label className="px-4 py-2.5 bg-white text-[#54738C] border border-[#54738C]/20 rounded-xl text-xs font-extrabold shadow-sm hover:bg-[#54738C]/5 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
-              <Camera className="w-3.5 h-3.5" />
-              사진 교체
-              <input type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
-            </label>
-          </div>
-        </section>
-
         {/* Major Category */}
         <section>
           <div className="flex items-center justify-between mb-4">

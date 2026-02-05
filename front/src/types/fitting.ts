@@ -24,3 +24,13 @@ export interface FittingJobResponse {
   clothes: FittingJobClothesResponse[];
 }
 
+
+export type FittingPart = 'outer' | 'top' | 'bottom' | 'onepiece' | 'shoes' | 'bag' | 'acc';
+
+export interface FittingProduct {
+  id: number;
+  name?: string;
+  imageUrl: string;
+  price?: number;
+  categoryName?: string;
+}

@@ -248,27 +248,33 @@ export default function CategoryFilter<T extends BaseFilters>({
                                 </button>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                {(isStylesExpanded ? styles : styles.slice(0, 10)).map((styleObj) => {
-                                    const style = styleObj.name;
-                                    const isSelected = filters.styles.includes(style);
-                                    return (
-                                        <button
-                                            key={style}
-                                            onClick={() => {
-                                                const newStyles = isSelected
-                                                    ? filters.styles.filter((s) => s !== style)
-                                                    : [...filters.styles, style];
-                                                onUpdate({ styles: newStyles } as unknown as Partial<T>);
-                                            }}
-                                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${isSelected
-                                                ? "bg-black border-black text-white shadow-md transform scale-105"
-                                                : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
-                                                }`}
-                                        >
-                                            #{style}
-                                        </button>
-                                    );
-                                })}
+                                {(() => {
+                                    const girlishIndex = styles.findIndex(s => s.name === '걸리시');
+                                    const visibleLimit = girlishIndex !== -1 ? girlishIndex + 1 : 10;
+                                    const visibleStyles = isStylesExpanded ? styles : styles.slice(0, visibleLimit);
+
+                                    return visibleStyles.map((styleObj) => {
+                                        const style = styleObj.name;
+                                        const isSelected = filters.styles.includes(style);
+                                        return (
+                                            <button
+                                                key={style}
+                                                onClick={() => {
+                                                    const newStyles = isSelected
+                                                        ? filters.styles.filter((s) => s !== style)
+                                                        : [...filters.styles, style];
+                                                    onUpdate({ styles: newStyles } as unknown as Partial<T>);
+                                                }}
+                                                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border ${isSelected
+                                                    ? "bg-black border-black text-white shadow-md transform scale-105"
+                                                    : "bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                                                    }`}
+                                            >
+                                                #{style}
+                                            </button>
+                                        );
+                                    });
+                                })()}
                             </div>
                         </div>
                     )}
