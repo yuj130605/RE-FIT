@@ -96,7 +96,7 @@ export default function EditClothes() {
       setMajorCategory(data.majorCategory || "");
       setSubCategory(data.subCategory || "");
       setName(data.productName || "");
-      setPurchasePrice(data.purchasePrice ? String(data.purchasePrice.toLocaleString()) : (data.price ? String(data.price.toLocaleString()) : ""));
+      setPurchasePrice(data.purchasePrice ? String(data.purchasePrice.toLocaleString()) : "");
       setPurchaseDate(data.purchasedAt || "");
       // Map style names (returned by detail API) to style IDs from stylesRes
       const mappedStyleIds = (data.styles || []).map((s) => stylesRes.find(st => st.name === s)?.id).filter(Boolean) as number[];

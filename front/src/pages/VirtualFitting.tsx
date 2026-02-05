@@ -13,6 +13,7 @@ import type { RootState } from "@/store";
 import type { FittingJobStatus, FittingJobResponse, FittingPart, FittingProduct } from "@/types/fitting";
 import type { CategoryResponse } from "@/types/metadata";
 import ClothingSelectModal from "@/components/ClothingSelectModal";
+import ClothesDetail from "./ClothesDetail";
 
 
 // Avatar Loading Overlay (non-blocking, avatar area only)
@@ -310,6 +311,7 @@ export default function VirtualFitting() {
   // Clothing Selector Modal State
   const [selectorTarget, setSelectorTarget] = useState<FittingPart | null>(null);
   const [itemOptionsTarget, setItemOptionsTarget] = useState<FittingPart | null>(null);
+  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
 
   // Dynamic Category IDs
   const [categoryIds, setCategoryIds] = useState<Record<FittingPart, number>>({
@@ -1153,6 +1155,16 @@ export default function VirtualFitting() {
           </div>
         )
       }
+
+      {/* Product Detail Modal / Overlay */}
+      {viewingProductId && (
+        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
+            <ClothesDetail 
+                clothesId={viewingProductId} 
+                onClose={() => setViewingProductId(null)} 
+            />
+        </div>
+      )}
       {/* Clothing Selector Modal */}
       <ClothingSelectModal
         isOpen={!!selectorTarget}
@@ -1161,6 +1173,7 @@ export default function VirtualFitting() {
         categoryIds={categoryIds}
         userId={Number(userId)}
         allCategories={allCategories}
+        onDetail={(id) => setViewingProductId(id)}
         onExclude={async () => {
           if (selectorTarget) {
             // Force exclude on

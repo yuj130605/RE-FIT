@@ -53,10 +53,10 @@ import ImageActionSheet from "@/components/common/ImageActionSheet";
 // import type { BidDto } from "@/types/auction";
 // import BottomNav from "@/components/BottomNav";
 
-export default function ClothesDetail() {
+export default function ClothesDetail({ clothesId: propId, onClose }: { clothesId?: number; onClose?: () => void } = {}) {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const clothesId = Number(id);
+  const clothesId = propId ?? Number(id);
 
   // Redux: Get current user info
   const userId = useSelector((state: RootState) => state.auth.userId);
@@ -443,8 +443,8 @@ export default function ClothesDetail() {
       });
       setToastMessage("경매가 시작되었습니다!");
       setShowAuctionModal(false);
-      // Refresh product to show auction status
-      window.location.reload();
+      // REFRESH: Instead of reload, just load product
+      loadProduct();
     } catch (error: any) {
       console.error("Failed to start auction", error, error.response?.data ?? error.message);
       setToastMessage("경매 시작 실패");
@@ -632,6 +632,26 @@ export default function ClothesDetail() {
     return diff > 0 && diff <= oneHourMs;
   };
 
+  const handleBack = () => {
+    if (onClose) {
+      onClose();
+    } else if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/home", { replace: true });
+    }
+  };
+
+  // Prevent scroll when in modal mode
+  useEffect(() => {
+    if (onClose) {
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = "auto";
+      };
+    }
+  }, [onClose]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -648,14 +668,6 @@ export default function ClothesDetail() {
       </div>
     );
   }
-
-  const handleBack = () => {
-    if (window.history.state && window.history.state.idx > 0) {
-      navigate(-1);
-    } else {
-      navigate("/home", { replace: true });
-    }
-  };
 
   return (
     <div className="min-h-screen bg-white max-w-md mx-auto pb-28">
@@ -915,7 +927,7 @@ export default function ClothesDetail() {
           ) : (
             // Prefer displayPrice: sale price first, else purchased price
             (() => {
-              const displayPrice = product.price ?? product.purchasePrice;
+              const displayPrice = product.price ?? product.price;
               if (displayPrice && displayPrice > 0) {
                 return (
                   <div>

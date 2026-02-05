@@ -15,6 +15,7 @@ interface ClothingSelectModalProps {
     userId: number;
     allCategories?: CategoryResponse[];
     onExclude?: () => void;
+    onDetail?: (productId: number) => void;
 }
 
 interface FilterState extends BaseFilters {
@@ -44,6 +45,7 @@ export default function ClothingSelectModal({
     userId,
     allCategories = [],
     onExclude,
+    onDetail,
 }: ClothingSelectModalProps) {
     const navigate = useNavigate();
     const [activePart, setActivePart] = useState<FittingPart>(initialPart);
@@ -90,10 +92,8 @@ export default function ClothingSelectModal({
         }
     }, [isOpen, initialPart]);
 
-    // Reset list when active tab changes or filters change
     useEffect(() => {
         if (isOpen && categoryIds[activePart] !== 0) {
-            // Cancel any in-flight request
             if (abortControllerRef.current) {
                 abortControllerRef.current.abort();
             }
@@ -368,7 +368,11 @@ export default function ClothingSelectModal({
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            navigate(`/product/${item.id}`);
+                                            if (onDetail) {
+                                                onDetail(item.id);
+                                            } else {
+                                                navigate(`/product/${item.id}`);
+                                            }
                                         }}
                                         className="w-full h-10 flex items-center justify-center bg-gray-100 active:bg-gray-200 text-sm font-bold text-gray-700 rounded-lg transition-colors"
                                     >

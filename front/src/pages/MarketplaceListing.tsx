@@ -10,6 +10,7 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
+import ClothesDetail from './ClothesDetail';
 
 // AI 추천 관련 import
 import { useAiRecommendController } from '@/hooks/useAiRecommendController';
@@ -96,6 +97,7 @@ interface DraggableCategoryProps {
   // New Mode Props
 
   currentMode?: MarketplaceMode;
+  onDetail?: (productId: string) => void;
 }
 
 
@@ -115,6 +117,7 @@ function DraggableCategory({
   apiStyles,
   currentMode = 'NONE',
   toggleProductPin,
+  onDetail,
 }: DraggableCategoryProps) {
   const navigate = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -317,6 +320,8 @@ function DraggableCategory({
                     onClick={() => {
                       if (currentMode !== 'NONE') {
                         toggleProductPin(category.id, product.id);
+                      } else if (onDetail) {
+                        onDetail(product.id);
                       } else {
                         navigate(`/product/${product.id}`);
                       }
@@ -393,6 +398,7 @@ function MarketplaceListingContent() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [mode, setMode] = useState<MarketplaceMode>('NONE');
   const [toastMessage, setToastMessage] = useState("");
+  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
 
   // AI 추천 컨트롤러
   const {
@@ -1097,6 +1103,7 @@ function MarketplaceListingContent() {
                   apiCategories={apiCategories ?? undefined}
                   apiStyles={apiStyles}
                   currentMode={mode}
+                  onDetail={(id) => setViewingProductId(Number(id))}
                 />
               </div>
             );
@@ -1117,6 +1124,16 @@ function MarketplaceListingContent() {
       <CustomDragLayer />
       {/* Floating Chat Button */}
       <FloatingChatButton />
+
+      {/* Product Detail Modal / Overlay */}
+      {viewingProductId && (
+        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
+            <ClothesDetail 
+                clothesId={viewingProductId} 
+                onClose={() => setViewingProductId(null)} 
+            />
+        </div>
+      )}
 
 
       {showAddCategoryModal && (
@@ -1167,8 +1184,8 @@ function MarketplaceListingContent() {
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {
-          // 추천 상품 클릭 시 상세 페이지로 이동
-          navigate(`/product/${clothesId}`);
+          // 추천 상품 클릭 시 상세 오버레이 띄우기
+          setViewingProductId(Number(clothesId));
         }}
         onPinClick={(category, clothesId) => {
           toggleVirtualFittingSelection(category, clothesId);
