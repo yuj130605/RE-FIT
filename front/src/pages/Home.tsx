@@ -254,7 +254,10 @@ export default function Home() {
                                 <p className="text-[14px] font-light text-black tracking-wide">
                                     단 한사람을 위한 맞춤 스타일
                                 </p>
-                                <button className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm">
+                                <button
+                                    onClick={() => navigate('/marketplace')}
+                                    className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm cursor-pointer z-10"
+                                >
                                     자세히 보기
                                 </button>
                             </div>
