@@ -54,3 +54,25 @@ export const getUnreadCountApi = async (): Promise<number> => {
   const response = await api.get("/notifications/unread-count");
   return response.data;
 };
+
+/**
+ * 모든 알림 목록 조회 (읽음/안읽음 포함)
+ */
+export const getAllNotificationsApi = async (
+  page: number = 1,
+  limit: number = 5
+): Promise<NotificationListResponse> => {
+  const response = await api.get("/notifications/all", {
+    params: { page, limit },
+  });
+  return response.data;
+};
+
+/**
+ * 알림 삭제
+ */
+export const deleteNotificationApi = async (
+  notificationId: number
+): Promise<void> => {
+  await api.delete(`/notifications/${notificationId}`);
+};

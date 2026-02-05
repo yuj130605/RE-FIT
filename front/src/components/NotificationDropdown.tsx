@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { useRef } from "react";
+import { useState } from "react";
 import {
   ShoppingBag,
   Gavel,
@@ -7,10 +7,13 @@ import {
   Shirt,
   CheckCircle,
   Clock,
-  Check,
+  XCircle,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import type { Notification } from "@/api/notification";
-import { markNotificationAsReadApi } from "@/api/notification";
+import { markNotificationAsReadApi, deleteNotificationApi } from "@/api/notification";
 
 interface NotificationDropdownProps {
   notifications: Notification[];
@@ -18,9 +21,7 @@ interface NotificationDropdownProps {
   onMarkAllAsRead: () => void;
   onClose: () => void;
   onMarkAsRead: (id: number) => void;
-  onLoadMore: () => void;
-  hasMore: boolean;
-  isLoadingMore: boolean;
+  onDelete: (id: number) => void;
 }
 
 const getNotificationIcon = (type: string) => {
@@ -38,6 +39,14 @@ const getNotificationIcon = (type: string) => {
     case "TRADE_BUYER_CONFIRMED":
     case "TRADE_COMPLETED":
       return <CheckCircle className="w-5 h-5 text-green-500" />;
+    case "TRADE_CANCELLED":
+      return <XCircle className="w-5 h-5 text-red-500" />;
+    case "PURCHASE_REQUEST_CANCELLED":
+      return <XCircle className="w-5 h-5 text-orange-500" />;
+    case "PURCHASE_REQUEST_REJECTED":
+      return <XCircle className="w-5 h-5 text-red-400" />;
+    case "AUCTION_ENDED_SELLER":
+      return <Gavel className="w-5 h-5 text-purple-500" />;
     default:
       return <Clock className="w-5 h-5 text-gray-500" />;
   }
@@ -62,21 +71,52 @@ export default function NotificationDropdown({
   onMarkAllAsRead,
   onClose,
   onMarkAsRead,
-  onLoadMore,
-  hasMore,
-  isLoadingMore,
+  onDelete,
 }: NotificationDropdownProps) {
   const navigate = useNavigate();
-  const listRef = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [currentPage, setCurrentPage] = useState(0);
+  const ITEMS_PER_PAGE = 5;
 
-  // 스크롤 이벤트 핸들러
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const target = e.currentTarget;
-    const scrollBottom = target.scrollHeight - target.scrollTop - target.clientHeight;
+  // Filter notifications
+  const filteredNotifications = filter === "unread"
+    ? notifications.filter((n) => !n.isRead)
+    : notifications;
 
-    // 하단에서 50px 이내이고, 더 로드할 데이터가 있으며, 현재 로딩 중이 아닐 때
-    if (scrollBottom < 50 && hasMore && !isLoadingMore) {
-      onLoadMore();
+  // Pagination
+  const totalPages = Math.ceil(filteredNotifications.length / ITEMS_PER_PAGE);
+  const startIndex = currentPage * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedNotifications = filteredNotifications.slice(startIndex, endIndex);
+
+  // Reset to first page when filter changes
+  const handleFilterChange = (newFilter: "all" | "unread") => {
+    setFilter(newFilter);
+    setCurrentPage(0);
+  };
+
+  const handlePrevPage = () => {
+    setCurrentPage((prev) => Math.max(0, prev - 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1));
+  };
+
+  const handleDelete = async (e: React.MouseEvent, notificationId: number) => {
+    e.stopPropagation();
+    try {
+      await deleteNotificationApi(notificationId);
+      onDelete(notificationId);
+      
+      // Adjust page if current page becomes empty
+      const newFilteredLength = filteredNotifications.length - 1;
+      const newTotalPages = Math.ceil(newFilteredLength / ITEMS_PER_PAGE);
+      if (currentPage >= newTotalPages && currentPage > 0) {
+        setCurrentPage(currentPage - 1);
+      }
+    } catch (error) {
+      console.error("Failed to delete notification:", error);
     }
   };
 
@@ -108,6 +148,10 @@ export default function NotificationDropdown({
         break;
       case "BID_OUTBID":
       case "AUCTION_WON":
+      case "TRADE_CANCELLED":
+      case "PURCHASE_REQUEST_CANCELLED":
+      case "PURCHASE_REQUEST_REJECTED":
+      case "AUCTION_ENDED_SELLER":
         if (notification.relatedId) {
           navigate(`/product/${notification.relatedId}`);
         }
@@ -129,40 +173,72 @@ export default function NotificationDropdown({
   };
 
   return (
-    <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-lg border border-gray-100 max-h-96 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2">
+    <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-lg border border-gray-100 max-h-[500px] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-100">
-        <h3 className="font-semibold text-gray-900">
-          알림 {unreadCount > 0 && `(${unreadCount})`}
-        </h3>
-        {unreadCount > 0 && (
+      <div className="p-4 border-b border-gray-100 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-gray-900">
+            알림 {unreadCount > 0 && `(${unreadCount})`}
+          </h3>
+          {unreadCount > 0 && (
+            <button
+              onClick={onMarkAllAsRead}
+              className="text-sm text-blue-600 hover:text-blue-700"
+            >
+              전체 읽음
+            </button>
+          )}
+        </div>
+        
+        {/* Filter Toggle */}
+        <div className="flex gap-2">
           <button
-            onClick={onMarkAllAsRead}
-            className="text-sm text-blue-600 hover:text-blue-700"
+            onClick={() => handleFilterChange("all")}
+            className={`flex-1 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+              filter === "all"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
           >
-            전체 읽음
+            전체
           </button>
-        )}
+          <button
+            onClick={() => handleFilterChange("unread")}
+            className={`flex-1 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+              filter === "unread"
+                ? "bg-blue-600 text-white"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+          >
+            읽지않음
+          </button>
+        </div>
       </div>
 
       {/* Notifications List */}
-      <div
-        ref={listRef}
-        className="overflow-y-auto flex-1"
-        onScroll={handleScroll}
-      >
-        {!notifications || notifications.length === 0 ? (
+      <div className="flex-1 overflow-y-auto">
+        {paginatedNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-gray-400">
             <Clock className="w-12 h-12 mb-2" />
-            <p className="text-sm">알림이 없습니다</p>
+            <p className="text-sm">
+              {filter === "unread" 
+                ? "읽지 않은 알림이 없습니다" 
+                : "알림이 없습니다"}
+            </p>
+            {filter === "unread" && filteredNotifications.length === 0 && notifications.length > 0 && (
+              <p className="text-xs mt-2">
+                (전체 {notifications.length}개 알림이 모두 읽음 상태입니다)
+              </p>
+            )}
           </div>
         ) : (
-          notifications.slice(0, 10).map((notification) => (
+          paginatedNotifications.map((notification) => (
             <button
               key={notification.notificationId}
               onClick={() => handleNotificationClick(notification)}
-              className={`w-full p-4 text-left hover:bg-gray-50 border-b border-gray-50 transition-colors ${!notification.isRead ? "bg-blue-50" : ""
-                }`}
+              className={`w-full p-4 text-left hover:bg-gray-50 border-b border-gray-50 transition-colors ${
+                !notification.isRead ? "bg-blue-50" : ""
+              }`}
             >
               <div className="flex gap-3">
                 <div className="flex-shrink-0 mt-0.5">
@@ -173,9 +249,18 @@ export default function NotificationDropdown({
                     <p className="font-medium text-sm text-gray-900 line-clamp-1">
                       {notification.title}
                     </p>
-                    {!notification.isRead && (
-                      <div className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 mt-1" />
-                    )}
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {!notification.isRead && (
+                        <div className="w-2 h-2 bg-blue-600 rounded-full" />
+                      )}
+                      <button
+                        onClick={(e) => handleDelete(e, notification.notificationId)}
+                        className="p-1 hover:bg-gray-200 rounded transition-colors"
+                        title="삭제"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-gray-400 hover:text-red-500" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-sm text-gray-600 line-clamp-2 mb-1 break-all">
                     {notification.message}
@@ -190,12 +275,26 @@ export default function NotificationDropdown({
         )}
       </div>
 
-      {/* Footer (선택사항) */}
-      {notifications && notifications.length > 10 && (
-        <div className="p-3 border-t border-gray-100 text-center">
-          <p className="text-xs text-gray-500">
-            최근 10개 알림만 표시됩니다
-          </p>
+      {/* Pagination Footer */}
+      {filteredNotifications.length > 0 && totalPages > 1 && (
+        <div className="p-3 border-t border-gray-100 flex items-center justify-center gap-4">
+          <button
+            onClick={handlePrevPage}
+            disabled={currentPage === 0}
+            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <span className="text-sm text-gray-600">
+            {currentPage + 1} / {totalPages}
+          </span>
+          <button
+            onClick={handleNextPage}
+            disabled={currentPage === totalPages - 1}
+            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
       )}
     </div>
