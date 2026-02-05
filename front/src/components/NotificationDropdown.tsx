@@ -306,14 +306,22 @@ export default function NotificationDropdown({
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex gap-2 px-2">
-            {[...Array(totalPages)].map((_, i) => (
-              <div 
-                key={i} 
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                  currentPage === i ? "bg-blue-600 w-4 shadow-[0_0_8px_rgba(37,99,235,0.4)]" : "bg-gray-300"
-                }`}
-              />
-            ))}
+            {totalPages <= 7 ? (
+              // Dot indicator for 5 or fewer pages
+              [...Array(totalPages)].map((_, i) => (
+                <div 
+                  key={i} 
+                  className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
+                    currentPage === i ? "bg-blue-600 w-4 shadow-[0_0_8px_rgba(37,99,235,0.4)]" : "bg-gray-300"
+                  }`}
+                />
+              ))
+            ) : (
+              // Text indicator for many pages
+              <span className="text-sm font-bold text-gray-600">
+                {currentPage + 1} / {totalPages}
+              </span>
+            )}
           </div>
           <button
             onClick={handleNextPage}
