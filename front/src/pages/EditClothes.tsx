@@ -134,7 +134,20 @@ export default function EditClothes() {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    // Filter duplicates or limit count if needed
+    // Limit total images to 10
+    const totalExistingCount = (imagePreview ? 1 : 0) + newImages.length + (product?.images?.length || 0) + demotedMainUrls.length;
+
+    if (totalExistingCount + files.length > 10) {
+      alert(`이미지는 최대 10장까지만 등록 가능합니다. (현재: ${totalExistingCount}장)`);
+      // Use only as many files as can be added to reach 10
+      const remainingSlots = 10 - totalExistingCount;
+      if (remainingSlots <= 0) {
+        e.target.value = "";
+        return;
+      }
+      files.splice(remainingSlots);
+    }
+
     setNewImages((prev) => [...prev, ...files]);
 
     // Generate previews
@@ -374,10 +387,9 @@ export default function EditClothes() {
         newPreviews.forEach((url, idx) => allImages.push({ type: 'new', index: idx, url }));
 
         if (product?.images) {
-          product.images.forEach((fullUrl, idx) => {
-            const [realUrl] = fullUrl.split(":::");
-            if (realUrl !== product.thumbnail) {
-              allImages.push({ type: 'existing', index: idx, url: realUrl });
+          product.images.forEach((img) => {
+            if (img.imageUrl !== product.thumbnail) {
+              allImages.push({ type: 'existing', index: img.imageId, url: img.imageUrl });
             }
           });
         }
@@ -470,12 +482,7 @@ export default function EditClothes() {
                         if (currentImg.type === 'new') {
                           removeNewImage(currentImg.index);
                         } else if (currentImg.type === 'existing') {
-                          const fullUrl = product?.images?.[currentImg.index];
-                          if (fullUrl) {
-                            const [, idParam] = fullUrl.split(':::');
-                            const id = idParam ? Number(idParam) : currentImg.index;
-                            handleDeleteExistingImage(id);
-                          }
+                          handleDeleteExistingImage(currentImg.index);
                         } else if (currentImg.type === 'demoted') {
                           setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
                         }
@@ -526,36 +533,7 @@ export default function EditClothes() {
                   </div>
                 )}
 
-                {/* 하단 컨트롤 영역 (대표 설정) */}
                 <div className="absolute bottom-4 right-4 z-20">
-                  {/* 대표 이미지가 아닐 때 대표 설정 버튼 */}
-                  {currentImg?.type !== 'main' && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!currentImg) return;
-                        if (currentImg.type === 'new') {
-                          handleSetMain(currentImg.index);
-                        } else if (currentImg.type === 'existing') {
-                          const fullUrl = product?.images?.[currentImg.index];
-                          if (fullUrl) {
-                            const [, idParam] = fullUrl.split(':::');
-                            const id = idParam ? Number(idParam) : currentImg.index;
-                            handleSetMainExisting(id);
-                          }
-                        } else if (currentImg.type === 'demoted') {
-                          setImagePreview(currentImg.url);
-                          setImage(null);
-                          setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
-                        }
-                        setPreviewingImage(null);
-                      }}
-                      className="px-6 py-2.5 bg-[#54738C] hover:bg-[#435c70] backdrop-blur-md rounded-full text-white text-base font-bold shadow-lg transition-transform active:scale-95 flex items-center gap-2"
-                    >
-                      대표로 설정
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -614,6 +592,26 @@ export default function EditClothes() {
       })()}
 
       <div className="px-5 py-6 space-y-8 bg-white">
+        {/* Representative Image Edit */}
+        <section>
+          <div className="flex items-center justify-between p-4 bg-[#54738C]/5 rounded-2xl border border-[#54738C]/10">
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14 rounded-xl overflow-hidden border border-gray-200 shadow-sm relative">
+                <img src={imagePreview} alt="Current Main" className="w-full h-full object-cover" />
+                <div className="absolute top-0 left-0 bg-[#54738C] text-white text-[8px] px-1 py-0.5 font-bold rounded-br">대표</div>
+              </div>
+              <div>
+                <label className="text-sm font-bold text-gray-900 block mb-0.5">대표 이미지</label>
+                <p className="text-[11px] text-gray-500">상품 목록에 보여질 메인 사진</p>
+              </div>
+            </div>
+            <label className="px-4 py-2.5 bg-white text-[#54738C] border border-[#54738C]/20 rounded-xl text-xs font-extrabold shadow-sm hover:bg-[#54738C]/5 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+              <Camera className="w-3.5 h-3.5" />
+              사진 교체
+              <input type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
+            </label>
+          </div>
+        </section>
 
         {/* Major Category */}
         <section>

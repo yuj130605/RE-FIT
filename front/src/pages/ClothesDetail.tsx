@@ -478,7 +478,7 @@ export default function ClothesDetail() {
   const isOwner = product?.isOwner;
   const productImages = [
     product?.thumbnail || "",
-    ...(product?.images?.map(img => img.split(":::")[0]) || [])
+    ...(product?.images?.map(img => img.imageUrl) || [])
   ].filter(Boolean);
   // Normalize various possible backend representations (isBidding, is_bidding)
   const isAuction = Boolean(product?.isBidding ?? product?.is_bidding);

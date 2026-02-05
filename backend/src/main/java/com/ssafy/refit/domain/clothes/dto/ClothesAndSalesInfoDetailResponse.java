@@ -20,8 +20,8 @@ public class ClothesAndSalesInfoDetailResponse {
     /** 대표 이미지 URL (thumbnail) */
     private String thumbnail;
 
-    /** 추가 이미지 URL 목록 */
-    private List<String> images;
+    /** 추가 이미지 정보 (ID와 URL을 포함) */
+    private List<AddedImageDto> images;
 
     /** 상품명 */
     private String productName;
@@ -84,7 +84,7 @@ public class ClothesAndSalesInfoDetailResponse {
     @Builder
     public ClothesAndSalesInfoDetailResponse(
             String thumbnail,
-            List<String> images,
+            List<AddedImageDto> images,
             String productName,
             String majorCategory,
             String subCategory,

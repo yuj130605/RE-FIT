@@ -465,10 +465,13 @@ public class ClothesService {
                 Boolean isPrivate = clothes.getIsPrivate();
                 LocalDateTime createdAt = clothes.getCreatedAt();
 
-                List<String> images = addedClothesImageRepository
+                List<AddedImageDto> images = addedClothesImageRepository
                                 .findAllByClothes_ClothesIdOrderByImageIdAsc(clothesId)
                                 .stream()
-                                .map(AddedClothesImage::getImageUrl)
+                                .map(img -> AddedImageDto.builder()
+                                        .imageId(img.getImageId())
+                                        .imageUrl(img.getImageUrl())
+                                        .build())
                                 .toList();
                 if (images.isEmpty())
                         images = null;
