@@ -213,15 +213,18 @@ export default function Home() {
                         {/* Text Content - Centered container with left-aligned text */}
                         <div className="absolute inset-0 flex items-center justify-start pl-5">
                             <div className="flex flex-col items-start gap-3">
-                                <h2 className="text-[24px] font-bold text-black leading-tight">AI가 제안하는 스트릿 핏</h2>
+                                <h2 className="text-[22px] font-bold text-black leading-[1.35]">
+                                    그 코디 그대로,<br />
+                                    RE:FIT 유저들의 옷장 매칭
+                                </h2>
                                 <p className="text-[14px] font-light text-black tracking-wide">
-                                    단 한사람을 위한 맞춤 스타일
+                                    스냅 속 스타일을 그대로 찾아보세요
                                 </p>
                                 <button
                                     onClick={aiController.openModal}
                                     className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm cursor-pointer z-10"
                                 >
-                                    자세히 보기
+                                    지금 매칭 결과 보기
                                 </button>
                             </div>
                         </div>
@@ -349,7 +352,7 @@ export default function Home() {
                             }}
                             className="absolute left-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                         </button>
                         <button 
                             onClick={() => {
@@ -359,7 +362,7 @@ export default function Home() {
                             }}
                             className="absolute right-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
                         </button>
                     </div>
 
@@ -400,6 +403,7 @@ export default function Home() {
 
             {/* AI Recommend Modal (Home Discover) */}
             <AiRecommendResultSheet
+                title="RE:FIT으로 완성하는 코디"
                 isOpen={aiController.isModalOpen}
                 onClose={aiController.onClose}
                 snaps={aiController.snaps}

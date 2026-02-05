@@ -1169,6 +1169,7 @@ function MarketplaceListingContent() {
 
       {/* AI 추천 결과 모달 */}
       <AiRecommendResultSheet
+        title="AI가 찾은 맞춤 스타일링"
         key={aiState.selectedClothesId || 'ai-sheet'}
         isOpen={aiState.isModalOpen}
         onClose={handleCloseModal}
