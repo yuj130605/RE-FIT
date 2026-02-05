@@ -68,7 +68,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             
         } catch (ExpiredJwtException e) {
             // Access Token 만료 시
-            //log.warn("만료된 JWT 토큰입니다.");
+            String userId = e.getClaims() != null ? e.getClaims().getSubject() : "알 수 없음";
+            String tokenType = e.getClaims() != null ? (String) e.getClaims().get("type") : "알 수 없음";
+            log.warn("[JWT 인증 실패] 토큰 타입: {}, 사용자 ID: {} - Access Token이 만료되었습니다.", tokenType, userId);
 
             String requestURI = request.getRequestURI();
             String requestMethod = request.getMethod();
@@ -92,7 +94,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             ErrorResponse errorResponse = ErrorResponse.of(
                     HttpServletResponse.SC_UNAUTHORIZED,
                     "TOKEN_EXPIRED",
-                    "Access token이 만료되었습니다.",
+                    String.format("Access Token이 만료되었습니다. (사용자 ID: %s)", userId),
                     requestURI
             );
             
@@ -102,7 +104,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             
         } catch (Exception e) {
             // 다른 JWT 에러 (잘못된 서명, 형식 등)
-            log.error("JWT 토큰 검증 실패: {}", e.getMessage());
+            String token = jwtTokenProvider.resolveToken(request);
+            String userId = "알 수 없음";
+            String tokenType = "알 수 없음";
+
+            if (token != null) {
+                try {
+                    userId = jwtTokenProvider.getUserPk(token);
+                    tokenType = jwtTokenProvider.getTokenType(token);
+                } catch (Exception ignored) {
+                    // 파싱 실패 시 "알 수 없음" 유지
+                }
+            }
+
+            log.error("[JWT 인증 실패] 토큰 타입: {}, 사용자 ID: {} - JWT 토큰 검증 실패: {}",
+                tokenType, userId, e.getMessage());
             // 인증 실패로 처리하고 다음 필터로 (Spring Security가 처리)
             chain.doFilter(request, response);
         }

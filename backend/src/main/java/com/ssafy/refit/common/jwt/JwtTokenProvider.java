@@ -55,9 +55,9 @@ public class JwtTokenProvider {
                 .compact();
 
         log.debug("#############################################");
-        if(tokenType.equals("access")) {
+        if (tokenType.equals("access")) {
             log.debug("발급된 Access Token: Bearer {}", token);
-        } else if(tokenType.equals("refresh")) {
+        } else if (tokenType.equals("refresh")) {
             log.debug("발급된 Refresh Token: Bearer {}", token);
         }
         log.debug("#############################################");
@@ -67,6 +67,7 @@ public class JwtTokenProvider {
 
     /**
      * 토큰에서 회원 id 추출
+     * 
      * @param token JWT 토큰
      * @return 회원 id 정보 (userPk)
      */
@@ -77,6 +78,7 @@ public class JwtTokenProvider {
 
     /**
      * 토큰에서 타입 추출
+     * 
      * @param token JWT 토큰
      * @return 토큰 타입 ("access" / "refresh")
      */
@@ -87,6 +89,7 @@ public class JwtTokenProvider {
 
     /**
      * 토큰에서 권한 추출
+     * 
      * @param token JWT 토큰
      * @return 사용자 권한 ("USER" / "ADMIN")
      */
@@ -97,6 +100,7 @@ public class JwtTokenProvider {
 
     /**
      * HTTP Request의 헤더에서 JWT 토큰 추출
+     * 
      * @param request HTTP 요청
      * @return JWT 토큰 (없으면 null)
      */
@@ -111,22 +115,53 @@ public class JwtTokenProvider {
 
     /**
      * 토큰의 유효성 검사
+     * 
      * @param token JWT 토큰
-     * @return
+     * @return 유효한 토큰이면 true, 아니면 false
      */
     public boolean validateToken(String token) {
         try {
             Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
             return true;
         } catch (SecurityException | MalformedJwtException e) {
-            log.error("잘못된 JWT 서명입니다.");
+            String userId = extractUserIdSafely(token);
+            String tokenType = extractTokenTypeSafely(token);
+            log.error("[JWT 검증 실패] 토큰 타입: {}, 사용자 ID: {} - 잘못된 JWT 서명입니다.", tokenType, userId);
         } catch (ExpiredJwtException e) {
-            //log.error("만료된 JWT 토큰입니다.");
+            String userId = e.getClaims() != null ? e.getClaims().getSubject() : "알 수 없음";
+            String tokenType = e.getClaims() != null ? (String) e.getClaims().get("type") : "알 수 없음";
+            log.warn("[JWT 검증 실패] 토큰 타입: {}, 사용자 ID: {} - 만료된 JWT 토큰입니다.", tokenType, userId);
         } catch (UnsupportedJwtException e) {
-            log.error("지원되지 않는 JWT 토큰입니다.");
+            String userId = extractUserIdSafely(token);
+            String tokenType = extractTokenTypeSafely(token);
+            log.error("[JWT 검증 실패] 토큰 타입: {}, 사용자 ID: {} - 지원되지 않는 JWT 토큰입니다.", tokenType, userId);
         } catch (IllegalArgumentException e) {
-            log.error("JWT 토큰이 잘못되었습니다.");
+            String userId = extractUserIdSafely(token);
+            String tokenType = extractTokenTypeSafely(token);
+            log.error("[JWT 검증 실패] 토큰 타입: {}, 사용자 ID: {} - JWT 토큰이 잘못되었습니다.", tokenType, userId);
         }
         return false;
+    }
+
+    /**
+     * 토큰에서 사용자 ID를 안전하게 추출 (파싱 실패 시 "알 수 없음" 반환)
+     */
+    private String extractUserIdSafely(String token) {
+        try {
+            return getUserPk(token);
+        } catch (Exception e) {
+            return "알 수 없음";
+        }
+    }
+
+    /**
+     * 토큰에서 토큰 타입을 안전하게 추출 (파싱 실패 시 "알 수 없음" 반환)
+     */
+    private String extractTokenTypeSafely(String token) {
+        try {
+            return getTokenType(token);
+        } catch (Exception e) {
+            return "알 수 없음";
+        }
     }
 }

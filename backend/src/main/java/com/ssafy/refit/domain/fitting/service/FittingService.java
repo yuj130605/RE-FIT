@@ -6,7 +6,6 @@ import com.ssafy.refit.domain.client.AiClient;
 import com.ssafy.refit.domain.client.dto.ClothingItem;
 import com.ssafy.refit.domain.client.dto.AiFittingRequestDto;
 import com.ssafy.refit.domain.client.dto.AiFittingResponseDto;
-import com.ssafy.refit.domain.fitting.dto.request.FittingRequest;
 import com.ssafy.refit.domain.fitting.dto.response.FittingJobResponse;
 import com.ssafy.refit.domain.fitting.dto.response.FittingResponse;
 import com.ssafy.refit.domain.fitting.entity.FittingJob;
