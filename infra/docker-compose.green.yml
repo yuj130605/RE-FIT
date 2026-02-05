@@ -24,6 +24,8 @@ services:
       SPRING_PROFILES_ACTIVE: prod
     expose:
       - "8084"
+    volumes:
+      - ./logs/backend:/var/log/refit
     restart: always
     networks:
       - refit-network
@@ -68,6 +70,7 @@ services:
     volumes:
       - /home/ubuntu/IdeaProjects/S14P11B206/ai/app/chromadb_bgrm:/app/chromadb_bgrm
       - ai_cache:/app/.cache
+      - ./logs/ai:/var/log/refit
     restart: always
     networks:
       - refit-network
