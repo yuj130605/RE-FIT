@@ -18,8 +18,8 @@ services:
       - ./nginx/service-url.inc:/etc/nginx/conf.d/service-url.inc:ro
       - ./logs/nginx:/var/log/nginx
       - ./nginx/conf.d:/etc/nginx/conf.d
-      - ./certbot/www:/var/www/certbot
-      - ./certbot/conf:/etc/letsencrypt
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/certbot/www:/var/www/certbot
+      - /home/ubuntu/IdeaProjects/S14P11B206/infra/certbot/conf:/etc/letsencrypt
     depends_on:
       - redis
       - mysql
