@@ -16,7 +16,7 @@ import java.util.concurrent.Executor;
 public class AsyncConfig {
 
     /**
-     * AI 옷장 분석용 Executor
+     * AI 옷장 분석용 Executor,
      * - 사용처: AiAnalysisListener (옷 등록 시 자동 분석)
      * - 특징: 빠른 처리가 중요하며 요청량이 많을 수 있음
      */
