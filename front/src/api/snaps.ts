@@ -14,12 +14,13 @@ export type MusinsaProductInfo = {
 
 /**
  * 스냅 정보
- * ⚠️ snapId는 string으로 처리 (19자리 Long, JS Number 정밀도 초과)
+ * snapId는 string으로 처리 (19자리 Long, JS Number 정밀도 초과)
  */
 export type SnapInfo = {
-    snapId: string; // ⚠️ number → string
+    snapId: string; // number → string
     snapThumbnailUrl: string; // image_urls[0]
     musinsaProducts: MusinsaProductInfo[];
+    totalItemCount?: number;
 };
 
 /**
@@ -49,4 +50,48 @@ export const getSnaps = async (
     };
 
     return normalizedData;
+};
+
+// --- Discover API Types ---
+
+export interface DiscoverOutfitItem {
+    musinsaProductId: number;
+    musinsaProductName: string;
+    musinsaImageUrl: string; // 카드 이미지로 사용
+    categoryId: number;
+    parentCategoryId: number; // 그룹핑 기준
+    matchedClothes: {
+        clothesId: number;
+        imageUrl: string;
+        similarityScore: number; // Badge
+    } | null;
+}
+
+export interface DiscoverOutfit {
+    snapId: string; // Long -> String
+    snapImageUrl: string;
+    items: DiscoverOutfitItem[];
+    totalItemCount: number; // "N개 아이템"
+    totalSimilarityScore: number;
+}
+
+export interface DiscoverResponse {
+    outfits: DiscoverOutfit[];
+    totalOutfits: number;
+}
+
+/**
+ * GET /api/snaps/outfits/discover
+ * 홈 탭에서 보여줄 추천 스냅 및 코디 목록을 조회합니다.
+ */
+export const getDiscoverOutfits = async (): Promise<DiscoverResponse> => {
+    const { data } = await api.get<DiscoverResponse>('/snaps/outfits/discover');
+
+    return {
+        ...data,
+        outfits: data.outfits.map(o => ({
+            ...o,
+            snapId: String(o.snapId)
+        })),
+    };
 };
