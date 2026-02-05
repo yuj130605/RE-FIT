@@ -10,7 +10,6 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import { useSelector } from 'react-redux';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
-import ClothesDetail from './ClothesDetail';
 
 // AI 추천 관련 import
 import { useAiRecommendController } from '@/hooks/useAiRecommendController';
@@ -398,12 +397,11 @@ function MarketplaceListingContent() {
   const [apiStyles, setApiStyles] = useState<StyleOrBodyTypeResponse[]>([]);
   const [mode, setMode] = useState<MarketplaceMode>('NONE');
   const [toastMessage, setToastMessage] = useState("");
-  const [viewingProductId, setViewingProductId] = useState<number | null>(null);
+  // viewingProductId removed
 
   // AI 추천 컨트롤러
   const {
     state: aiState,
-    handleClothesSelect,
     handleExecuteAiRecommend,
     handleSnapSelect,
     handleCloseModal,
@@ -1066,14 +1064,14 @@ function MarketplaceListingContent() {
                 <div className="flex gap-2">
                   <button
                     onClick={handleAIRecClick}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold transition-all cta-button"
                   >
                     <Sparkles size={14} />
                     AI 추천
                   </button>
                   <button
                     onClick={handleFittingClick}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold transition-all cta-button"
                   >
                     <Shirt size={14} />
                     가상 피팅
@@ -1103,7 +1101,7 @@ function MarketplaceListingContent() {
                   apiCategories={apiCategories ?? undefined}
                   apiStyles={apiStyles}
                   currentMode={mode}
-                  onDetail={(id) => setViewingProductId(Number(id))}
+                  onDetail={(id) => navigate(`/product/${id}`)}
                 />
               </div>
             );
@@ -1126,14 +1124,7 @@ function MarketplaceListingContent() {
       <FloatingChatButton />
 
       {/* Product Detail Modal / Overlay */}
-      {viewingProductId && (
-        <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
-            <ClothesDetail 
-                clothesId={viewingProductId} 
-                onClose={() => setViewingProductId(null)} 
-            />
-        </div>
-      )}
+      {/* Product Detail Modal / Overlay Removed */}
 
 
       {showAddCategoryModal && (
@@ -1169,6 +1160,7 @@ function MarketplaceListingContent() {
 
       {/* AI 추천 결과 모달 */}
       <AiRecommendResultSheet
+        title="AI가 찾은 맞춤 스타일링"
         key={aiState.selectedClothesId || 'ai-sheet'}
         isOpen={aiState.isModalOpen}
         onClose={handleCloseModal}
@@ -1184,8 +1176,7 @@ function MarketplaceListingContent() {
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {
-          // 추천 상품 클릭 시 상세 오버레이 띄우기
-          setViewingProductId(Number(clothesId));
+          navigate(`/product/${clothesId}`);
         }}
         onPinClick={(category, clothesId) => {
           toggleVirtualFittingSelection(category, clothesId);

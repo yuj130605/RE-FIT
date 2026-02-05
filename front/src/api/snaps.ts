@@ -85,7 +85,9 @@ export interface DiscoverResponse {
  * 홈 탭에서 보여줄 추천 스냅 및 코디 목록을 조회합니다.
  */
 export const getDiscoverOutfits = async (): Promise<DiscoverResponse> => {
-    const { data } = await api.get<DiscoverResponse>('/snaps/outfits/discover');
+    const { data } = await api.get<DiscoverResponse>('/snaps/outfits/discover', {
+        timeout: 60000
+    });
 
     return {
         ...data,

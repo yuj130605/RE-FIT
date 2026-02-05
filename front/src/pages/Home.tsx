@@ -126,11 +126,11 @@ export default function Home() {
                 ]);
 
                 if (!mounted) return;
-                
+
                 // Process New Products
                 const newContent = newProductsRes?.items ?? [];
                 setNewProducts(Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
-                
+
                 // Process Deadline Products
                 const deadlineContent = deadlineProductsRes?.items ?? [];
                 setDeadlineProducts(Array.isArray(deadlineContent) ? deadlineContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
@@ -210,18 +210,24 @@ export default function Home() {
                             />
                         </div>
 
+                        {/* Gradient Overlay for Mobile (Gives text visibility) */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/65 to-transparent z-[1] pointer-events-none md:hidden" />
+
                         {/* Text Content - Centered container with left-aligned text */}
-                        <div className="absolute inset-0 flex items-center justify-start pl-5">
-                            <div className="flex flex-col items-start gap-3">
-                                <h2 className="text-[24px] font-bold text-black leading-tight">AI가 제안하는 스트릿 핏</h2>
-                                <p className="text-[14px] font-light text-black tracking-wide">
-                                    단 한사람을 위한 맞춤 스타일
+                        <div className="absolute inset-0 flex items-center justify-start pl-3 md:pl-5 z-[2]">
+                            <div className="flex flex-col items-start gap-2 md:gap-3">
+                                <h2 className="text-[19px] md:text-[23px] mt-[3px] font-bold text-[#11181c] leading-[1.3] md:leading-[1.35] tracking-tight">
+                                    그 코디 그대로,<br />
+                                    RE:FIT 유저들의 옷장 매칭
+                                </h2>
+                                <p className="text-[13px] md:text-[14px] font-medium md:font-light text-gray-800 md:text-black tracking-wide">
+                                    스냅 속 스타일을 그대로 찾아보세요
                                 </p>
                                 <button
                                     onClick={aiController.openModal}
-                                    className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm cursor-pointer z-10"
+                                    className="mt-1 md:mt-0 bg-bluegray-500 text-white px-[16px] py-[9px] md:px-[24px] md:py-[8px] rounded-xl md:rounded-md text-[13px] md:text-[12px] font-bold md:font-medium hover:bg-bluegray-600/90 transition-colors cursor-pointer z-10 cta-button shadow-sm md:shadow-none"
                                 >
-                                    자세히 보기
+                                    지금 매칭 결과 보기
                                 </button>
                             </div>
                         </div>
@@ -341,7 +347,7 @@ export default function Home() {
 
                     {/* Navigation Arrows for Web */}
                     <div className="hidden md:block">
-                        <button 
+                        <button
                             onClick={() => {
                                 if (newItemsRow1Ref.current) {
                                     newItemsRow1Ref.current.scrollBy({ left: -300, behavior: 'smooth' });
@@ -349,9 +355,9 @@ export default function Home() {
                             }}
                             className="absolute left-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                         </button>
-                        <button 
+                        <button
                             onClick={() => {
                                 if (newItemsRow1Ref.current) {
                                     newItemsRow1Ref.current.scrollBy({ left: 300, behavior: 'smooth' });
@@ -359,7 +365,7 @@ export default function Home() {
                             }}
                             className="absolute right-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
                         </button>
                     </div>
 
@@ -394,6 +400,7 @@ export default function Home() {
 
             {/* AI Recommend Modal (Home Discover) */}
             <AiRecommendResultSheet
+                title="RE:FIT으로 완성하는 코디"
                 isOpen={aiController.isModalOpen}
                 onClose={aiController.onClose}
                 snaps={aiController.snaps}

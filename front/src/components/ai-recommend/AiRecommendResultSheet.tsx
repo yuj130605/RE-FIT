@@ -25,6 +25,7 @@ type RecommendStatus = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 type AiRecommendResultSheetProps = {
     isOpen: boolean;
     onClose: () => void;
+    title?: string; // 모달 제목 (Optional)
 
     // Snaps 영역
     snaps: SnapInfo[];
@@ -58,6 +59,7 @@ export const AiRecommendResultSheet: React.FC<
 > = ({
     isOpen,
     onClose,
+    title = "AI 추천 결과", // Default Title
     snaps,
     selectedSnapId,
     onSnapSelect,
@@ -189,7 +191,7 @@ export const AiRecommendResultSheet: React.FC<
                     >
                         <div className="aiSheetHandle" aria-hidden="true" />
                         <header className="aiSheetHeader">
-                            <h1 id="ai-sheet-title">AI 추천 결과</h1>
+                            <h1 id="ai-sheet-title">{title}</h1>
                             <button
                                 onClick={onClose}
                                 type="button"
@@ -205,7 +207,6 @@ export const AiRecommendResultSheet: React.FC<
                     <main className="aiSheetBody">
                         {/* 추천 스냅 섹션 */}
                         <section className="aiSheetSection">
-                            <h3 className="aiSheetSectionTitle">추천 스냅</h3>
 
                             {isLoadingSnaps ? (
                                 <div className="aiSheetLoading">
@@ -234,7 +235,7 @@ export const AiRecommendResultSheet: React.FC<
 
                         {/* 추천 상품 섹션 */}
                         <section className="aiSheetSection">
-                            <h3 className="aiSheetSectionTitle">추천 상품 (유저 옷)</h3>
+                            <h3 className="aiSheetSectionTitle">이 코디와 찰떡! 매칭률 높은 유저 아이템</h3>
 
                             {/* ⚠️ usedStatus 기반 렌더링 */}
                             {usedStatus === 'loading' ? (
