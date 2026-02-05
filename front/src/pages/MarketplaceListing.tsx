@@ -403,6 +403,9 @@ function MarketplaceListingContent() {
     handleCloseModal,
     retryLoadSnaps,
     retryLoadUsed,
+    toggleVirtualFittingSelection,
+    getSelectedVirtualFittingItems,
+    isSelectedInCategory,
   } = useAiRecommendController(userId ? Number(userId) : undefined);
 
   useEffect(() => {
@@ -645,9 +648,14 @@ function MarketplaceListingContent() {
         if (category.filters.maxPrice !== undefined) {
           params.maxPrice = category.filters.maxPrice;
         }
-        
-        // Always send priceBasis to ensure Selling/Bid filter works even without range
-        params.priceBasis = category.filters.priceBasis;
+
+        // priceBasis는 가격 필터 또는 가격 정렬이 활성화될 때만 전송
+        // 기본 목록에서는 판매가 없는 옷도 표시되어야 함
+        const hasPriceFilter = category.filters.minPrice !== undefined || category.filters.maxPrice !== undefined;
+        const hasPriceSort = category.filters.sort === 'PRICE_ASC' || category.filters.sort === 'PRICE_DESC';
+        if (hasPriceFilter || hasPriceSort) {
+          params.priceBasis = category.filters.priceBasis;
+        }
 
         // Search Query
         if (category.filters.searchQuery) {
@@ -910,8 +918,7 @@ function MarketplaceListingContent() {
 
     try {
       // AI 컨트롤러로 옷 선택 및 모달 실행
-      await handleClothesSelect(Number(selectedProduct.id));
-      await handleExecuteAiRecommend();
+      handleExecuteAiRecommend(Number(selectedProduct.id));
       setToastMessage("AI 추천을 불러오는 중...");
     } catch (error) {
       console.error("AI 추천 실행 실패:", error);
@@ -1118,6 +1125,7 @@ function MarketplaceListingContent() {
 
       {/* AI 추천 결과 모달 */}
       <AiRecommendResultSheet
+        key={aiState.selectedClothesId || 'ai-sheet'}
         isOpen={aiState.isModalOpen}
         onClose={handleCloseModal}
         snaps={aiState.snapsResponse?.snaps || []}
@@ -1128,13 +1136,47 @@ function MarketplaceListingContent() {
         onRetrySnaps={retryLoadSnaps}
         used={aiState.used}
         isLoadingUsed={aiState.isLoadingUsed}
-        usedStatus={aiState.usedStatus} // 추가
+        usedStatus={aiState.usedStatus}
         usedError={aiState.usedError}
         onRetryUsed={retryLoadUsed}
         onClothesClick={(clothesId) => {
           // 추천 상품 클릭 시 상세 페이지로 이동
           navigate(`/product/${clothesId}`);
         }}
+        onPinClick={(category, clothesId) => {
+          toggleVirtualFittingSelection(category, clothesId);
+        }}
+        isSelected={(category, clothesId) => {
+          return isSelectedInCategory(category, clothesId);
+        }}
+        selectedCount={aiState.selectedByCategory.size}
+        onStartVirtualFitting={() => {
+          const selectedIds = getSelectedVirtualFittingItems();
+          if (selectedIds.length > 0) {
+            console.log('[AI] Start Virtual Fitting with items:', selectedIds);
+
+            // 카테고리별로 선택된 아이템을 쿼리 파라미터로 변환
+            const params = new URLSearchParams();
+
+            aiState.selectedByCategory.forEach((clothesId, categoryName) => {
+              // 카테고리명을 쿼리 파라미터 키로 매핑
+              if (categoryName === '상의') params.set('topId', String(clothesId));
+              else if (categoryName === '바지') params.set('bottomId', String(clothesId));
+              else if (categoryName === '원피스/스커트') params.set('onepieceId', String(clothesId));
+              else if (categoryName === '신발') params.set('shoesId', String(clothesId));
+              else if (categoryName === '소품' || categoryName === '모자') params.set('accId', String(clothesId));
+              else if (categoryName === '가방') params.set('bagId', String(clothesId));
+              else if (categoryName === '아우터') params.set('outerId', String(clothesId));
+              else {
+                console.warn(`[AI] Unknown category for virtual fitting: ${categoryName}`);
+              }
+            });
+
+            // 가상피팅 페이지로 이동
+            navigate(`/virtual-fitting?${params.toString()}`);
+          }
+        }}
+        seedClothesId={aiState.seedClothesId}
       />
 
       {/* Toast Notification */}

@@ -10,6 +10,9 @@ import type { CategorySection } from "@/api/used";
 type UsedCategorySectionProps = {
     category: CategorySection;
     onClothesClick?: (clothesId: number) => void;
+    onPinClick?: (category: string, clothesId: number) => void;
+    isSelected?: (category: string, clothesId: number) => boolean;
+    seedClothesId?: number | null;
 };
 
 /**
@@ -18,6 +21,9 @@ type UsedCategorySectionProps = {
 export const UsedCategorySection: React.FC<UsedCategorySectionProps> = ({
     category,
     onClothesClick,
+    onPinClick,
+    isSelected,
+    seedClothesId,
 }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showLeftBtn, setShowLeftBtn] = useState(false);
@@ -102,17 +108,33 @@ export const UsedCategorySection: React.FC<UsedCategorySectionProps> = ({
                 )}
 
                 <div className="used-category-section__scroll-container" ref={scrollRef}>
-                    {category.clothes.map((cloth) => (
-                        <UsedClothesCard
-                            key={cloth.clothesId}
-                            cloth={cloth}
-                            onClick={
-                                onClothesClick
-                                    ? () => onClothesClick(cloth.clothesId)
+                    {category.clothes.map((cloth) => {
+                        const isSeed = seedClothesId === cloth.clothesId;
+                        const isPinned = isSelected
+                            ? isSelected(category.categoryName, cloth.clothesId)
+                            : false;
+
+                        return (
+                            <UsedClothesCard
+                                key={cloth.clothesId}
+                                cloth={cloth}
+                                onClick={
+                                    onClothesClick
+                                        ? () => onClothesClick(cloth.clothesId)
+                                        : undefined
+                                }
+                                onPinClick={onPinClick
+                                    ? (e) => {
+                                        e.stopPropagation();
+                                        onPinClick(category.categoryName, cloth.clothesId);
+                                    }
                                     : undefined
-                            }
-                        />
-                    ))}
+                                }
+                                isPinned={isPinned}
+                                isSeedItem={isSeed}
+                            />
+                        );
+                    })}
                 </div>
             </div>
         </div>
