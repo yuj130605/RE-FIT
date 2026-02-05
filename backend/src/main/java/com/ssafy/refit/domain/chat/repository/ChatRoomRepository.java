@@ -40,6 +40,7 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom, Integer> {
     WHERE
         (r.user1.userId = :loginUserId AND r.leaveStatus NOT IN (1, 3))
      OR (r.user2.userId = :loginUserId AND r.leaveStatus NOT IN (2, 3))
+    ORDER BY lm.sentAt DESC NULLS LAST, r.createdAt DESC
 """)
 	List<ChatRoomSummaryBaseRow> findChatRoomBaseRows(
 			@Param("loginUserId") Integer loginUserId
