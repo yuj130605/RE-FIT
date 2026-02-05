@@ -11,6 +11,7 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Bell,
 } from "lucide-react";
 import type { Notification } from "@/api/notification";
 import { markNotificationAsReadApi, deleteNotificationApi } from "@/api/notification";
@@ -25,30 +26,30 @@ interface NotificationDropdownProps {
 }
 
 const getNotificationIcon = (type: string) => {
+  const iconProps = { className: "w-5 h-5" };
   switch (type) {
     case "PURCHASE_OFFER":
-      return <ShoppingBag className="w-5 h-5 text-blue-500" />;
+      return <div className="p-2 bg-blue-50 rounded-full text-blue-600"><ShoppingBag {...iconProps} /></div>;
     case "BID_OUTBID":
-      return <Gavel className="w-5 h-5 text-orange-500" />;
+      return <div className="p-2 bg-orange-50 rounded-full text-orange-600"><Gavel {...iconProps} /></div>;
     case "AUCTION_WON":
-      return <Trophy className="w-5 h-5 text-yellow-500" />;
+      return <div className="p-2 bg-yellow-50 rounded-full text-yellow-600"><Trophy {...iconProps} /></div>;
     case "AVATAR_COMPLETE":
     case "FITTING_COMPLETE":
-      return <Shirt className="w-5 h-5 text-purple-500" />;
+      return <div className="p-2 bg-purple-50 rounded-full text-purple-600"><Shirt {...iconProps} /></div>;
     case "TRADE_SELLER_CONFIRMED":
     case "TRADE_BUYER_CONFIRMED":
     case "TRADE_COMPLETED":
-      return <CheckCircle className="w-5 h-5 text-green-500" />;
+      return <div className="p-2 bg-green-50 rounded-full text-green-600"><CheckCircle {...iconProps} /></div>;
     case "TRADE_CANCELLED":
-      return <XCircle className="w-5 h-5 text-red-500" />;
     case "PURCHASE_REQUEST_CANCELLED":
-      return <XCircle className="w-5 h-5 text-orange-500" />;
+      return <div className="p-2 bg-orange-50 rounded-full text-orange-600"><XCircle {...iconProps} /></div>;
     case "PURCHASE_REQUEST_REJECTED":
-      return <XCircle className="w-5 h-5 text-red-400" />;
+      return <div className="p-2 bg-red-50 rounded-full text-red-600"><XCircle {...iconProps} /></div>;
     case "AUCTION_ENDED_SELLER":
-      return <Gavel className="w-5 h-5 text-purple-500" />;
+      return <div className="p-2 bg-purple-50 rounded-full text-purple-600"><Gavel {...iconProps} /></div>;
     default:
-      return <Clock className="w-5 h-5 text-gray-500" />;
+      return <div className="p-2 bg-gray-50 rounded-full text-gray-600"><Clock {...iconProps} /></div>;
   }
 };
 
@@ -177,17 +178,24 @@ export default function NotificationDropdown({
   };
 
   return (
-    <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-lg border border-gray-100 max-h-[500px] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-2">
+    <div className="absolute right-0 top-12 w-[340px] bg-white rounded-2xl shadow-2xl border border-gray-100 max-h-[520px] overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-4 duration-300 z-[100]">
       {/* Header */}
-      <div className="p-4 border-b border-gray-100 space-y-3">
+      <div className="p-5 border-b border-gray-50 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-gray-900">
-            알림 {unreadCount > 0 && `(${unreadCount})`}
-          </h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold text-gray-900 text-lg">
+              알림
+            </h3>
+            {unreadCount > 0 && (
+              <span className="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full">
+                {unreadCount}
+              </span>
+            )}
+          </div>
           {unreadCount > 0 && (
             <button
               onClick={onMarkAllAsRead}
-              className="text-sm text-blue-600 hover:text-blue-700"
+              className="text-[13px] font-bold text-blue-600 hover:text-white hover:bg-blue-600 bg-blue-50 px-3.5 py-1.5 rounded-full transition-all active:scale-95"
             >
               전체 읽음
             </button>
@@ -195,23 +203,23 @@ export default function NotificationDropdown({
         </div>
         
         {/* Filter Toggle */}
-        <div className="flex gap-2">
+        <div className="flex p-1 bg-gray-100 rounded-full">
           <button
             onClick={() => handleFilterChange("all")}
-            className={`flex-1 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+            className={`flex-1 py-1.5 text-xs font-bold rounded-full transition-all ${
               filter === "all"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                ? "bg-white text-blue-600 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
             }`}
           >
             전체
           </button>
           <button
             onClick={() => handleFilterChange("unread")}
-            className={`flex-1 px-3 py-1.5 text-sm rounded-lg transition-colors ${
+            className={`flex-1 py-1.5 text-xs font-bold rounded-full transition-all ${
               filter === "unread"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                ? "bg-white text-blue-600 shadow-sm"
+                : "text-gray-500 hover:text-gray-700"
             }`}
           >
             읽지않음
@@ -220,84 +228,100 @@ export default function NotificationDropdown({
       </div>
 
       {/* Notifications List */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto custom-scrollbar">
         {paginatedNotifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-gray-400">
-            <Clock className="w-12 h-12 mb-2" />
-            <p className="text-sm">
+          <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
+            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 animate-pulse">
+              <Bell className="w-10 h-10 text-gray-200" />
+            </div>
+            <p className="text-gray-900 font-bold text-lg mb-2">
               {filter === "unread" 
-                ? "읽지 않은 알림이 없습니다" 
-                : "알림이 없습니다"}
+                ? "모두 확인하셨어요!" 
+                : "알림이 텅 비어있네요"}
             </p>
-            {filter === "unread" && filteredNotifications.length === 0 && notifications.length > 0 && (
-              <p className="text-xs mt-2">
-                (전체 {notifications.length}개 알림이 모두 읽음 상태입니다)
-              </p>
-            )}
+            <p className="text-gray-400 text-sm max-w-[200px] mx-auto">
+              {filter === "unread" && notifications.length > 0 
+                ? "새로운 소식이 들려오면 바로 알려드릴게요." 
+                : "RE:FIT의 소중한 알림들을 여기서 확인해보세요."}
+            </p>
           </div>
         ) : (
-          paginatedNotifications.map((notification) => (
-            <button
-              key={notification.notificationId}
-              onClick={() => handleNotificationClick(notification)}
-              className={`w-full p-4 text-left hover:bg-gray-50 border-b border-gray-50 transition-colors ${
-                !notification.isRead ? "bg-blue-50" : ""
-              }`}
-            >
-              <div className="flex gap-3">
-                <div className="flex-shrink-0 mt-0.5">
+          <div className="divide-y divide-gray-50/80">
+            {paginatedNotifications.map((notification, index) => (
+              <div
+                key={notification.notificationId}
+                className={`group relative flex gap-4 p-5 transition-all duration-300 hover:bg-gray-50/50 cursor-pointer ${
+                  !notification.isRead ? "bg-blue-50/30" : ""
+                }`}
+                style={{ animationDelay: `${index * 50}ms` }}
+                onClick={() => handleNotificationClick(notification)}
+              >
+                <div className="flex-shrink-0">
                   {getNotificationIcon(notification.type)}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="font-medium text-sm text-gray-900 line-clamp-1">
+                <div className="flex-1 min-w-0 pr-8">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    {!notification.isRead && (
+                      <span className="w-2 h-2 bg-blue-600 rounded-full flex-shrink-0 animate-pulse" />
+                    )}
+                    <h4 className={`text-sm font-bold truncate ${!notification.isRead ? 'text-gray-900' : 'text-gray-600'}`}>
                       {notification.title}
-                    </p>
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      {!notification.isRead && (
-                        <div className="w-2 h-2 bg-blue-600 rounded-full" />
-                      )}
-                      <button
-                        onClick={(e) => handleDelete(e, notification.notificationId)}
-                        className="p-1 hover:bg-gray-200 rounded transition-colors"
-                        title="삭제"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-gray-400 hover:text-red-500" />
-                      </button>
-                    </div>
+                    </h4>
                   </div>
-                  <p className="text-sm text-gray-600 line-clamp-2 mb-1 break-all">
+                  <p className="text-[13px] text-gray-500 leading-relaxed line-clamp-2 mb-2.5">
                     {notification.message}
                   </p>
-                  <p className="text-xs text-gray-400">
-                    {getTimeAgo(notification.createdAt)}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-gray-300 uppercase tracking-wider">
+                      {getTimeAgo(notification.createdAt)}
+                    </span>
+                  </div>
+                </div>
+                
+                {/* Delete Button - Optimized for Mobile & Desktop */}
+                <div className="absolute right-2 top-0 bottom-0 flex items-center">
+                  <button
+                    onClick={(e) => handleDelete(e, notification.notificationId)}
+                    className="p-3.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50/50 transition-all active:scale-95 group-hover:opacity-100 lg:opacity-0"
+                    aria-label="삭제"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
-            </button>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
       {/* Pagination Footer */}
       {filteredNotifications.length > 0 && totalPages > 1 && (
-        <div className="p-3 border-t border-gray-100 flex items-center justify-center gap-4">
+        <div className="p-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
           <button
             onClick={handlePrevPage}
             disabled={currentPage === 0}
-            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-4 h-4" />
+            이전
           </button>
-          <span className="text-sm text-gray-600">
-            {currentPage + 1} / {totalPages}
-          </span>
+          <div className="flex gap-1.5">
+            {[...Array(totalPages)].map((_, i) => (
+              <div 
+                key={i} 
+                className={`w-1.5 h-1.5 rounded-full transition-all ${
+                  currentPage === i ? "bg-blue-600 w-4" : "bg-gray-300"
+                }`}
+              />
+            ))}
+          </div>
           <button
             onClick={handleNextPage}
             disabled={currentPage === totalPages - 1}
-            className="p-1 rounded hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-gray-600 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-gray-600 transition-colors"
           >
-            <ChevronRight className="w-5 h-5" />
+            다음
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       )}
