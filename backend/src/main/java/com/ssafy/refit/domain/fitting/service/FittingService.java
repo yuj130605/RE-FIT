@@ -6,7 +6,6 @@ import com.ssafy.refit.domain.client.AiClient;
 import com.ssafy.refit.domain.client.dto.ClothingItem;
 import com.ssafy.refit.domain.client.dto.AiFittingRequestDto;
 import com.ssafy.refit.domain.client.dto.AiFittingResponseDto;
-import com.ssafy.refit.domain.fitting.dto.request.FittingRequest;
 import com.ssafy.refit.domain.fitting.dto.response.FittingJobResponse;
 import com.ssafy.refit.domain.fitting.dto.response.FittingResponse;
 import com.ssafy.refit.domain.fitting.entity.FittingJob;
@@ -19,7 +18,6 @@ import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +37,8 @@ public class FittingService {
         private final AiClient aiClient;
         private final NotificationService notificationService;
         private final org.springframework.beans.factory.ObjectProvider<FittingService> fittingServiceProvider;
+        private final org.springframework.data.redis.core.RedisTemplate<String, Object> redisTemplateForObject;
+        private static final String QUEUE_NAME = "queue:fitting";
 
         // ============================================================
         // 비동기 피팅 API
@@ -80,15 +80,11 @@ public class FittingService {
                 log.info("피팅 작업 생성 완료 - jobId: {}, userId: {}, clothesCount: {}",
                                 job.getId(), userId, clothesIds.size());
 
-                // 비동기 처리 시작 (트랜잭션 커밋 후 실행하여 Race Condition 방지)
+                // 3. Redis Queue에 작업 등록 (트랜잭션 커밋 후 실행)
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
-                                try {
-                                        fittingServiceProvider.getObject().processJobAsync(job.getId());
-                                } catch (Exception e) {
-                                        log.error("비동기 작업 시작 중 오류 발생", e);
-                                }
+                                startFittingJobQueue(job.getId());
                         }
                 });
 
@@ -132,55 +128,96 @@ public class FittingService {
         }
 
         /**
-         * 비동기 AI 피팅 처리
+         * 피팅 작업 큐 등록 (Producer)
+         * 기존 @Async 로직을 대체함
          */
-        @Async("fittingTaskExecutor")
-        @Transactional(propagation = Propagation.REQUIRES_NEW)
-        public void processJobAsync(Long jobId) {
-                log.info("피팅 작업 비동기 처리 시작 - jobId: {}", jobId);
+        @SuppressWarnings("null")
+        public void startFittingJobQueue(Long jobId) {
+                try {
+                        redisTemplateForObject.opsForList().rightPush(QUEUE_NAME, jobId.toString());
+                        log.info("피팅 작업 큐 등록 완료 - jobId: {}", jobId);
+                } catch (Exception e) {
+                        log.error("피팅 작업 큐 등록 실패 - jobId: {}", jobId, e);
+                        throw new RuntimeException("피팅 작업 등록 실패", e);
+                }
+        }
 
-                FittingJob job = fittingJobRepository.findById(jobId)
-                                .orElseThrow(() -> new RuntimeException("피팅 작업을 찾을 수 없습니다: " + jobId));
+        /**
+         * 워커(Worker)가 호출하는 실질적 처리 로직
+         */
+        public void processJobFromQueue(Long jobId) {
+                log.info("피팅 작업 비동기 처리 시작 (Worker) - jobId: {}", jobId);
 
                 try {
-                        // 1. 상태를 PROCESSING으로 변경
-                        job.startProcessing();
-                        fittingJobRepository.save(job);
+                        FittingService self = fittingServiceProvider.getObject();
 
-                        // 2. AI용 DTO 생성
-                        List<ClothingItem> items = job.getClothesList().stream()
-                                        .map(jc -> new ClothingItem(
-                                                        jc.getClothes().getCategory().getCategory(),
-                                                        jc.getClothes().getImageUrl()))
-                                        .toList();
+                        // 1. 상태 변경 및 데이터 조회 (별도 트랜잭션)
+                        AiFittingRequestDto aiRequest = self.startFittingJob(jobId);
 
-                        AiFittingRequestDto aiRequest = new AiFittingRequestDto(
-                                        job.getAvatarUrl(), items);
-
-                        // 3. AI 서버 호출 (오래 걸림)
+                        // 2. AI 서버 호출 (오래 걸림, 트랜잭션 없음)
                         log.info("AI 서버 호출 시작 - jobId: {}", jobId);
                         AiFittingResponseDto aiResponse = aiClient.simulateFitting(aiRequest);
                         log.info("AI 서버 호출 완료 - jobId: {}", jobId);
 
-                        // 4. 결과 저장
-                        job.complete(aiResponse.getResultImageUrl());
-                        fittingJobRepository.save(job);
-
-                        // 5. 사용자에게 피팅 완료 알림 전송
-                        notificationService.createNotification(
-                                        job.getUser().getUserId(),
-                                        NotificationType.FITTING_COMPLETE,
-                                        "가상 피팅 완료",
-                                        "가상 피팅이 완료되었습니다.",
-                                        jobId);
-
-                        log.info("피팅 작업 완료 - jobId: {}, resultUrl: {}", jobId, aiResponse.getResultImageUrl());
+                        // 3. 결과 저장 (별도 트랜잭션)
+                        self.completeFittingJob(jobId, aiResponse.getResultImageUrl());
 
                 } catch (Exception e) {
                         log.error("피팅 작업 실패 - jobId: {}", jobId, e);
-                        job.fail(e.getMessage());
-                        fittingJobRepository.save(job);
+                        try {
+                                fittingServiceProvider.getObject().failFittingJob(jobId, e.getMessage());
+                        } catch (Exception ex) {
+                                log.error("실패 상태 업데이트 중 오류 발생", ex);
+                        }
                 }
+        }
+
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public AiFittingRequestDto startFittingJob(Long jobId) {
+                FittingJob job = fittingJobRepository.findById(jobId)
+                                .orElseThrow(() -> new RuntimeException("피팅 작업을 찾을 수 없습니다: " + jobId));
+
+                // 1. 상태를 PROCESSING으로 변경
+                job.startProcessing();
+                fittingJobRepository.save(job);
+
+                // 2. AI용 DTO 생성
+                List<ClothingItem> items = job.getClothesList().stream()
+                                .map(jc -> new ClothingItem(
+                                                jc.getClothes().getCategory().getCategory(),
+                                                jc.getClothes().getImageUrl()))
+                                .toList();
+
+                return new AiFittingRequestDto(
+                                job.getAvatarUrl(), items);
+        }
+
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public void completeFittingJob(Long jobId, String resultUrl) {
+                FittingJob job = fittingJobRepository.findById(jobId)
+                                .orElseThrow(() -> new RuntimeException("피팅 작업을 찾을 수 없습니다: " + jobId));
+
+                // 4. 결과 저장
+                job.complete(resultUrl);
+                fittingJobRepository.save(job);
+
+                // 5. 사용자에게 피팅 완료 알림 전송
+                notificationService.createNotification(
+                                job.getUser().getUserId(),
+                                NotificationType.FITTING_COMPLETE,
+                                "가상 피팅 완료",
+                                "가상 피팅이 완료되었습니다.",
+                                jobId);
+
+                log.info("피팅 작업 완료 - jobId: {}, resultUrl: {}", jobId, resultUrl);
+        }
+
+        @Transactional(propagation = Propagation.REQUIRES_NEW)
+        public void failFittingJob(Long jobId, String message) {
+                FittingJob job = fittingJobRepository.findById(jobId)
+                                .orElseThrow(() -> new RuntimeException("피팅 작업을 찾을 수 없습니다: " + jobId));
+                job.fail(message);
+                fittingJobRepository.save(job);
         }
 
         // ============================================================
