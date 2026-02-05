@@ -1,38 +1,22 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { getDiscoverOutfits } from '@/api/snaps';
+import { getCategoriesApi } from '@/api/metadata';
 import type { DiscoverResponse, SnapInfo } from '@/api/snaps';
 import type { UsedNormalized, RecommendedClothes, CategorySection } from '@/api/used';
-
-// 임시 카테고리 매핑 (백엔드 데이터에 이름이 없을 경우 대비)
-const CATEGORY_MAP: Record<number, string> = {
-    1: '아우터',
-    2: '상의',
-    3: '바지',
-    4: '원피스/스커트',
-    5: '신발',
-    6: '가방',
-    7: '모자',
-    8: '소품'
-};
-
-const CATEGORY_NAME_TO_ID: Record<string, number> = Object.entries(CATEGORY_MAP).reduce((acc, [k, v]) => {
-    acc[v] = Number(k);
-    return acc;
-}, {} as Record<string, number>);
 
 // 전역 캐시 (모듈 레벨) - 뒤로가기 시 재사용 목적
 let globalDiscoverCache: DiscoverResponse | null = null;
 
-// --- Helpers (Outside component to be stable) ---
-const parseSelectionFromUrl = (selParam: string | null): Map<string, number> => {
+// --- Helpers ---
+const parseSelectionFromUrl = (selParam: string | null, categoryMap: Record<number, string>): Map<string, number> => {
     const map = new Map<string, number>();
     if (!selParam) return map;
 
     selParam.split('|').forEach(pair => {
         const [catId, clothId] = pair.split(':');
         if (catId && clothId) {
-            const catName = CATEGORY_MAP[Number(catId)];
+            const catName = categoryMap[Number(catId)];
             if (catName) {
                 map.set(catName, Number(clothId));
             }
@@ -41,10 +25,10 @@ const parseSelectionFromUrl = (selParam: string | null): Map<string, number> => 
     return map;
 };
 
-const serializeSelectionToUrl = (map: Map<string, number>): string => {
+const serializeSelectionToUrl = (map: Map<string, number>, categoryNameToId: Record<string, number>): string => {
     return Array.from(map.entries())
         .map(([catName, clothId]) => {
-            const catId = CATEGORY_NAME_TO_ID[catName];
+            const catId = categoryNameToId[catName];
             return catId ? `${catId}:${clothId}` : null;
         })
         .filter(Boolean)
@@ -57,6 +41,11 @@ export const useHomeDiscoverController = () => {
 
     // UI State
     const [isModalOpen, setIsModalOpen] = useState(false);
+
+    // Categories
+    const [categoryMap, setCategoryMap] = useState<Record<number, string>>({});
+    const [categoryNameToId, setCategoryNameToId] = useState<Record<string, number>>({});
+    const [isCategoriesLoaded, setIsCategoriesLoaded] = useState(false);
 
     // Snaps Data
     const [snaps, setSnaps] = useState<SnapInfo[]>([]);
@@ -71,7 +60,28 @@ export const useHomeDiscoverController = () => {
     // 가상피팅 선택 상태
     const [selectedByCategory, setSelectedByCategory] = useState<Map<string, number>>(new Map());
 
-    const updateUsedData = useCallback((snapId: string, data: DiscoverResponse) => {
+    // Load Categories
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const cats = await getCategoriesApi();
+                const map: Record<number, string> = {};
+                const nameToId: Record<string, number> = {};
+                cats.forEach(c => {
+                    map[c.id] = c.name;
+                    nameToId[c.name] = c.id;
+                });
+                setCategoryMap(map);
+                setCategoryNameToId(nameToId);
+                setIsCategoriesLoaded(true);
+            } catch (e) {
+                console.error("Failed to load categories", e);
+            }
+        };
+        fetchCategories();
+    }, []);
+
+    const updateUsedData = useCallback((snapId: string, data: DiscoverResponse, currentCategoryMap: Record<number, string>) => {
         const outfit = data.outfits.find(o => String(o.snapId) === snapId);
         if (!outfit) {
             setUsed([]);
@@ -84,7 +94,7 @@ export const useHomeDiscoverController = () => {
             if (!item.matchedClothes) return;
 
             const catId = item.parentCategoryId;
-            const catName = CATEGORY_MAP[catId] || `카테고리 ${catId}`;
+            const catName = currentCategoryMap[catId] || `카테고리 ${catId}`;
 
             if (!groups.has(catId)) {
                 groups.set(catId, {
@@ -94,25 +104,58 @@ export const useHomeDiscoverController = () => {
                 });
             }
 
+            const group = groups.get(catId)!;
+
             const cloth: RecommendedClothes = {
-                clothesId: item.matchedClothes.clothesId,
+                clothesId: item.matchedClothes!.clothesId,
                 ownerId: 0,
-                similarityScore: item.matchedClothes.similarityScore,
-                price: null,
-                imageUrl: item.musinsaImageUrl,
-                productName: item.musinsaProductName,
+                similarityScore: item.matchedClothes!.similarityScore,
+                price: item.matchedClothes!.price,
+                imageUrl: item.matchedClothes!.imageUrl, // 유저 옷 이미지
+                productName: item.matchedClothes!.productName || '내 옷',
                 majorCategoryId: catId,
                 majorCategoryName: catName,
+                musinsaItem: {
+                    imageUrl: item.musinsaImageUrl,
+                    productName: item.musinsaProductName,
+                    brand: item.musinsaBrand,
+                    price: item.musinsaPrice
+                }
             };
 
-            groups.get(catId)?.clothes.push(cloth);
+            group.clothes.push(cloth);
+
         });
 
-        const normalized: UsedNormalized = Array.from(groups.values());
+        // Sort by similarity score (descending)
+        groups.forEach(group => {
+            group.clothes.sort((a, b) => b.similarityScore - a.similarityScore);
+        });
+
+        // Logical display order: Outer(6) -> Top(3) -> Skirt/OneResource(7) -> Bottom(2)
+        const DISPLAY_ORDER: Record<number, number> = {
+            6: 1, // 아우터
+            3: 2, // 상의
+            7: 3, // 원피스/스커트
+            2: 4,  // 바지
+            5: 5, // Shoes
+        };
+
+        const normalized: UsedNormalized = Array.from(groups.values())
+            .sort((a, b) => {
+                const orderA = DISPLAY_ORDER[a.categoryId] || 99;
+                const orderB = DISPLAY_ORDER[b.categoryId] || 99;
+
+                if (orderA !== orderB) {
+                    return orderA - orderB;
+                }
+                // Secondary sort: Category ID ascending
+                return a.categoryId - b.categoryId;
+            });
         setUsed(normalized);
     }, []);
 
-    const applyResponse = useCallback((response: DiscoverResponse, paramId: string | null) => {
+    const applyResponse = useCallback((response: DiscoverResponse, paramId: string | null, currentCategoryMap: Record<number, string>) => {
         discoverDataRef.current = response;
 
         const snapInfos: SnapInfo[] = response.outfits.map(o => ({
@@ -127,13 +170,12 @@ export const useHomeDiscoverController = () => {
 
         if (targetId) {
             setSelectedSnapId(targetId);
-            updateUsedData(targetId, response);
+            updateUsedData(targetId, response, currentCategoryMap);
 
             // URL에 ID가 없으면 기본값으로 채워줌 (replace)
             if (!paramId) {
                 setSearchParams(prev => {
                     const next = new URLSearchParams(prev);
-                    // 무한 렌더 방지 체크
                     if (next.get('snapId') !== targetId) {
                         next.set('snapId', targetId);
                         return next;
@@ -146,6 +188,8 @@ export const useHomeDiscoverController = () => {
 
     // --- Main Effect (URL -> State) ---
     useEffect(() => {
+        if (!isCategoriesLoaded) return; // Wait for categories
+
         const isAiOpen = searchParams.get('aiRecommend') === '1';
         const paramSnapId = searchParams.get('snapId');
         const paramSel = searchParams.get('sel');
@@ -153,7 +197,7 @@ export const useHomeDiscoverController = () => {
         const loadData = async () => {
             // 1. Check Global Cache
             if (globalDiscoverCache) {
-                applyResponse(globalDiscoverCache, paramSnapId);
+                applyResponse(globalDiscoverCache, paramSnapId, categoryMap);
                 return;
             }
 
@@ -162,7 +206,7 @@ export const useHomeDiscoverController = () => {
             try {
                 const response = await getDiscoverOutfits();
                 globalDiscoverCache = response; // Cache Store
-                applyResponse(response, paramSnapId);
+                applyResponse(response, paramSnapId, categoryMap);
             } catch (e) {
                 console.error(e);
                 setSnapsError("추천 스냅을 불러올 수 없습니다.");
@@ -183,21 +227,21 @@ export const useHomeDiscoverController = () => {
                     // 이미 로드된 상태 (Ref 있음) -> ID만 동기화
                     if (paramSnapId && paramSnapId !== selectedSnapId) {
                         setSelectedSnapId(paramSnapId);
-                        updateUsedData(paramSnapId, discoverDataRef.current);
+                        updateUsedData(paramSnapId, discoverDataRef.current, categoryMap);
                     }
                 }
             } else {
                 // 이미 열려 있음 -> ID 동기화
                 if (paramSnapId && paramSnapId !== selectedSnapId && discoverDataRef.current) {
                     setSelectedSnapId(paramSnapId);
-                    updateUsedData(paramSnapId, discoverDataRef.current);
+                    updateUsedData(paramSnapId, discoverDataRef.current, categoryMap);
                 }
             }
 
             // 선택 상태 동기화 (Selection)
             if (paramSel) {
-                const parsed = parseSelectionFromUrl(paramSel);
-                const currentSelStr = serializeSelectionToUrl(selectedByCategory);
+                const parsed = parseSelectionFromUrl(paramSel, categoryMap);
+                const currentSelStr = serializeSelectionToUrl(selectedByCategory, categoryNameToId);
                 if (currentSelStr !== paramSel) {
                     setSelectedByCategory(parsed);
                 }
@@ -216,7 +260,7 @@ export const useHomeDiscoverController = () => {
                 discoverDataRef.current = null;
             }
         }
-    }, [searchParams, isModalOpen, selectedSnapId, updateUsedData, selectedByCategory, applyResponse]);
+    }, [searchParams, isModalOpen, selectedSnapId, updateUsedData, selectedByCategory, applyResponse, categoryMap, categoryNameToId, isCategoriesLoaded]);
 
     const openModal = useCallback(() => {
         setSearchParams(prev => {
@@ -258,7 +302,7 @@ export const useHomeDiscoverController = () => {
             nextMap.set(categoryName, clothesId);
         }
 
-        const selStr = serializeSelectionToUrl(nextMap);
+        const selStr = serializeSelectionToUrl(nextMap, categoryNameToId);
 
         setSearchParams(prev => {
             const next = new URLSearchParams(prev);
@@ -280,7 +324,7 @@ export const useHomeDiscoverController = () => {
         // Optimistic update
         setSelectedByCategory(nextMap);
 
-    }, [selectedByCategory, setSearchParams]);
+    }, [selectedByCategory, setSearchParams, categoryNameToId]);
 
     const isSelected = useCallback((categoryName: string, clothesId: number) => {
         return selectedByCategory.get(categoryName) === clothesId;

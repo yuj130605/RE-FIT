@@ -153,14 +153,30 @@ public class SnapService {
 
         private OutfitDto buildOutfitDto(MusinsaSnap snap, List<SnapItemsMap> itemMaps,
                         Map<Integer, ClothesMusinsaMatch> musinsaToClothes) {
-                // 스냅의 전체 상품 중 유저 상품과 매칭되는 것만 필터링
-                List<MatchedItemDto> matchedItems = itemMaps.stream()
+                // 1. 매칭되는 아이템을 모두 DTO로 변환
+                List<MatchedItemDto> allMatchedItems = itemMaps.stream()
                                 .map(SnapItemsMap::getProduct)
                                 .filter(p -> musinsaToClothes.containsKey(p.getId()))
                                 .map(p -> MatchedItemDto.of(p, musinsaToClothes.get(p.getId())))
                                 .toList();
 
-                return OutfitDto.of(snap, matchedItems, itemMaps.size());
+                // 2. clothesId 별로 중복 제거 (유사도가 가장 높은 것만 유지)
+                Map<Integer, MatchedItemDto> bestMatches = allMatchedItems.stream()
+                                .collect(Collectors.toMap(
+                                                item -> item.getMatchedClothes().getClothesId(), // Key: clothesId
+                                                item -> item, // Value: DTO
+                                                (existing, replacement) -> existing.getMatchedClothes()
+                                                                .getSimilarityScore() < replacement
+                                                                                .getMatchedClothes()
+                                                                                .getSimilarityScore()
+                                                                                                ? replacement
+                                                                                                : existing // 더 높은 점수 유지
+                                ));
+
+                // 3. 필터링된 리스트 반환 (Map values -> List)
+                List<MatchedItemDto> deduplicatedItems = new ArrayList<>(bestMatches.values());
+
+                return OutfitDto.of(snap, deduplicatedItems, itemMaps.size());
         }
 
         private boolean hasTopAndBottom(OutfitDto outfit) {
