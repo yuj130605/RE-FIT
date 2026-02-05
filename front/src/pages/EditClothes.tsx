@@ -366,82 +366,78 @@ export default function EditClothes() {
         <div style={{ width: 40 }} />
       </div>
 
-      <div className="px-4 py-4 space-y-4">
-        {/* Image Upload */}
-        <div>
-          <label className="block text-xs font-medium text-gray-900 mb-1.5">
-            사진 <span className="text-[#F57F7A]">*</span>
-          </label>
+      {/* Main Image Viewer Area */}
+      {(() => {
+        // Flatten all images
+        const allImages: Array<{ type: 'main' | 'new' | 'existing' | 'demoted'; index: number; url: string }> = [];
+        if (imagePreview) allImages.push({ type: 'main', index: 0, url: imagePreview });
+        newPreviews.forEach((url, idx) => allImages.push({ type: 'new', index: idx, url }));
 
-          {/* 추가 이미지 프리뷰 모드 */}
-          {/* 추가 이미지 프리뷰 모드 */}
-          {/* 통합 이미지 뷰어 */}
-          {(() => {
-            // Flatten all images
-            const allImages: Array<{ type: 'main' | 'new' | 'existing' | 'demoted'; index: number; url: string }> = [];
-            if (imagePreview) allImages.push({ type: 'main', index: 0, url: imagePreview });
-            newPreviews.forEach((url, idx) => allImages.push({ type: 'new', index: idx, url }));
+        if (product?.images) {
+          product.images.forEach((fullUrl, idx) => {
+            const [realUrl] = fullUrl.split(":::");
+            if (realUrl !== product.thumbnail) {
+              allImages.push({ type: 'existing', index: idx, url: realUrl });
+            }
+          });
+        }
 
-            if (product?.images) {
-              product.images.forEach((fullUrl, idx) => {
-                const [realUrl] = fullUrl.split(":::");
-                if (realUrl !== product.thumbnail) {
-                  allImages.push({ type: 'existing', index: idx, url: realUrl });
+        demotedMainUrls.forEach((url, idx) => allImages.push({ type: 'demoted', index: idx, url }));
+
+        // 현재 보여줄 이미지 결정
+        const currentImg = previewingImage || (allImages.length > 0 ? allImages[0] : null);
+        const currentIndex = currentImg ? allImages.findIndex(img => img.type === currentImg.type && img.index === currentImg.index) : -1;
+
+        if (!currentImg && !imagePreview) {
+          // 이미지가 하나도 없는 경우 - 초기 업로드 UI
+          return (
+            <div className="w-full bg-gray-100 flex items-center justify-center aspect-square border-b border-gray-200">
+              <label className="flex flex-col items-center justify-center cursor-pointer p-10 w-full h-full">
+                <input
+                  type="file"
+                  accept=".png, .jpg, .jpeg, .heic"
+                  className="hidden"
+                  onChange={handleImageChange}
+                />
+                <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-3">
+                  <Camera className="w-8 h-8 text-[#54738C]" />
+                </div>
+                <span className="text-sm font-medium text-gray-500">사진 등록하기</span>
+              </label>
+            </div>
+          );
+        }
+
+        return (
+          <div className="bg-white pb-6 border-b border-gray-100">
+            {/* Main Image Viewer */}
+            <div
+              className="relative w-full overflow-hidden bg-gray-100 group/preview"
+              style={{ paddingBottom: '100%' }}
+              onTouchStart={(e) => setTouchStart(e.targetTouches[0].clientX)}
+              onTouchMove={(e) => setTouchEnd(e.targetTouches[0].clientX)}
+              onTouchEnd={() => {
+                if (!touchStart || !touchEnd) return;
+                const distance = touchStart - touchEnd;
+                const isLeftSwipe = distance > 50;
+                const isRightSwipe = distance < -50;
+
+                if (isLeftSwipe && currentIndex < allImages.length - 1) {
+                  setPreviewingImage(allImages[currentIndex + 1]);
                 }
-              });
-            }
+                if (isRightSwipe && currentIndex > 0) {
+                  setPreviewingImage(allImages[currentIndex - 1]);
+                }
 
-            demotedMainUrls.forEach((url, idx) => allImages.push({ type: 'demoted', index: idx, url }));
-
-            // 현재 보여줄 이미지 결정
-            const currentImg = previewingImage || (allImages.length > 0 ? allImages[0] : null);
-            const currentIndex = currentImg ? allImages.findIndex(img => img.type === currentImg.type && img.index === currentImg.index) : -1;
-
-            if (!currentImg && !imagePreview) {
-              // 이미지가 하나도 없는 경우 (초기 상태)
-              return (
-                <label className="block cursor-pointer">
-                  <input
-                    type="file"
-                    accept=".png, .jpg, .jpeg, .heic"
-                    className="hidden"
-                    onChange={handleImageChange}
-                  />
-                  <div className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Camera className="w-10 h-10 text-gray-400" />
-                    </div>
-                  </div>
-                </label>
-              );
-            }
-
-            return (
-              <div
-                className="relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200 group/preview"
-                onTouchStart={(e) => setTouchStart(e.targetTouches[0].clientX)}
-                onTouchMove={(e) => setTouchEnd(e.targetTouches[0].clientX)}
-                onTouchEnd={() => {
-                  if (!touchStart || !touchEnd) return;
-                  const distance = touchStart - touchEnd;
-                  const isLeftSwipe = distance > 50;
-                  const isRightSwipe = distance < -50;
-
-                  if (isLeftSwipe && currentIndex < allImages.length - 1) {
-                    setPreviewingImage(allImages[currentIndex + 1]);
-                  }
-                  if (isRightSwipe && currentIndex > 0) {
-                    setPreviewingImage(allImages[currentIndex - 1]);
-                  }
-
-                  setTouchStart(0);
-                  setTouchEnd(0);
-                }}
-              >
+                setTouchStart(0);
+                setTouchEnd(0);
+              }}
+            >
+              <div className="absolute inset-0">
                 <img src={currentImg?.url} alt="Preview" className="w-full h-full object-cover" />
 
                 {/* 이미지 카운터 */}
-                <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-xs font-medium z-10">
+                <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-xs font-medium z-10 backdrop-blur-sm">
                   {currentIndex + 1} / {allImages.length}
                 </div>
 
@@ -477,7 +473,7 @@ export default function EditClothes() {
                 )}
 
                 {/* 하단 컨트롤 영역 */}
-                <div className="absolute bottom-0 left-0 right-0 p-4 flex justify-between items-end bg-gradient-to-t from-black/50 to-transparent">
+                <div className="absolute bottom-4 left-0 right-0 px-4 flex justify-between items-end">
                   <div className="flex gap-2">
                     {/* 대표 이미지가 아닐 때 대표 설정 버튼 표시 */}
                     {currentImg?.type !== 'main' && (
@@ -501,7 +497,7 @@ export default function EditClothes() {
                           }
                           setPreviewingImage(null); // 대표 설정 후 메인 뷰로 리셋
                         }}
-                        className="text-white text-xs font-bold px-3 py-1.5 bg-[#54738C] rounded-full shadow-lg hover:bg-[#435c70]"
+                        className="text-white text-xs font-bold px-4 py-2 bg-[#54738C] rounded-full shadow-lg hover:bg-[#435c70] backdrop-blur-sm"
                       >
                         대표로 설정
                       </button>
@@ -526,208 +522,73 @@ export default function EditClothes() {
                             setDemotedMainUrls(prev => prev.filter((_, i) => i !== currentImg.index));
                           }
 
-                          // 삭제 후 처리: 미리보기 상태 해제 또는 다음/이전 이미지로 이동
+                          // 삭제 후 처리: 미리보기 상태 해제
                           setPreviewingImage(null);
                         }}
-                        className="text-white text-xs font-bold px-3 py-1.5 bg-red-500 rounded-full shadow-lg hover:bg-red-600"
+                        className="text-white text-xs font-bold px-4 py-2 bg-red-500 rounded-full shadow-lg hover:bg-red-600 backdrop-blur-sm"
                       >
                         삭제
                       </button>
                     )}
                   </div>
-
-                  {/* 대표 이미지일 때만 사진 변경 버튼 표시 - 요청으로 제거됨 */}
-                  {/* {currentImg?.type === 'main' && (
-                    <label className="cursor-pointer bg-white/20 backdrop-blur-md p-2 rounded-full hover:bg-white/30 transition-colors">
-                      <input
-                        type="file"
-                        accept=".png, .jpg, .jpeg, .heic"
-                        className="hidden"
-                        onChange={handleImageChange}
-                      />
-                      <Camera className="w-6 h-6 text-white" />
-                    </label>
-                  )} */}
                 </div>
               </div>
-            );
-          })()}
-          <div className="relative group">
-            <button
-              type="button"
-              onClick={scrollLeft}
-              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-600" />
-            </button>
-            <button
-              type="button"
-              onClick={scrollRight}
-              className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-colors rotate-180"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-600" />
-            </button>
+            </div>
 
-            <div
-              ref={scrollRef}
-              className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x"
-              onTouchStart={(e) => e.stopPropagation()}
-            >
-              <label className="flex-shrink-0 w-24 h-24 bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors snap-start">
-                <input
-                  type="file"
-                  multiple
-                  accept=".png, .jpg, .jpeg, .heic"
-                  className="hidden"
-                  onChange={handleNewImagesChange}
-                />
-                <Plus className="w-6 h-6 text-gray-400 mb-1" />
-                <span className="text-xs text-gray-400">추가</span>
-              </label>
+            {/* Thumbnail Strip */}
+            <div className="px-4 mt-4 relative group">
+              <button
+                type="button"
+                onClick={scrollLeft}
+                className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-opacity opacity-0 group-hover:opacity-100"
+              >
+                <ChevronLeft className="w-5 h-5 text-gray-600" />
+              </button>
+              <button
+                type="button"
+                onClick={scrollRight}
+                className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 z-10 bg-white/80 rounded-full p-1 shadow-md hover:bg-white transition-opacity opacity-0 group-hover:opacity-100"
+              >
+                <ChevronRight className="w-5 h-5 text-gray-600" />
+              </button>
+              <div ref={scrollRef} className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x">
+                {/* 사진 추가 버튼 */}
+                <label className="flex-shrink-0 w-16 h-16 bg-gray-50 border border-gray-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100 transition-colors snap-start">
+                  <input
+                    type="file"
+                    multiple
+                    accept=".png, .jpg, .jpeg, .heic"
+                    className="hidden"
+                    onChange={handleNewImagesChange}
+                  />
+                  <Plus className="w-5 h-5 text-gray-400" />
+                </label>
 
-              {/* 대표 이미지 (맨 앞에 표시) */}
-              {imagePreview && (
-                <div
-                  className={`flex-shrink-0 w-24 h-24 relative rounded-lg overflow-hidden snap-start cursor-pointer ${previewingImage?.type === 'main'
-                    ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/30'
-                    : 'border-2 border-[#F57F7A]'
-                    }`}
-                  onClick={() => setPreviewingImage({ type: 'main' as any, index: 0, url: imagePreview })}
-                >
-                  <img src={imagePreview} alt="" className="w-full h-full object-cover" />
-                  <div className="absolute top-1 left-1 bg-[#F57F7A] text-white text-[9px] px-1.5 py-0.5 rounded font-bold">
-                    대표
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // 대표 이미지 삭제 시 다른 이미지를 대표로 변경
-                      if (newPreviews.length > 0) {
-                        // 새로 추가한 이미지 중 첫 번째를 대표로
-                        setImage(newImages[0]);
-                        setImagePreview(newPreviews[0]);
-                        setNewImages(prev => prev.slice(1));
-                        setNewPreviews(prev => prev.slice(1));
-                        setToastMessage("다음 이미지가 대표로 설정되었습니다.");
-                      } else if (product?.images && product.images.length > 0) {
-                        // 기존 추가 이미지 중 첫 번째를 대표로 (URL)
-                        const [firstUrl] = product.images[0].split(":::");
-                        setImage(null);
-                        setImagePreview(firstUrl);
-                        // product.images에서 첫 번째 제거 (로컬 상태만)
-                        setProduct(prev => prev ? { ...prev, images: prev.images?.slice(1) || null } : null);
-                        setToastMessage("다음 이미지가 대표로 설정되었습니다.");
-                      } else if (demotedMainUrls.length > 0) {
-                        // 강등된 이미지 중 첫 번째를 대표로
-                        setImage(null);
-                        setImagePreview(demotedMainUrls[0]);
-                        setDemotedMainUrls(prev => prev.slice(1));
-                        setToastMessage("다음 이미지가 대표로 설정되었습니다.");
-                      } else {
-                        // 다른 이미지가 없으면 그냥 삭제
-                        setImage(null);
-                        setImagePreview("");
-                        setToastMessage("대표 이미지가 삭제되었습니다.");
-                      }
-                      setPreviewingImage(null);
-                    }}
-                    className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
-                  >
-                    ×
-                  </button>
-                </div>
-              )}
-
-              {newPreviews.map((preview, idx) => (
-                <div
-                  key={`new-${idx}`}
-                  className={`flex-shrink-0 w-24 h-24 relative rounded-lg overflow-hidden snap-start cursor-pointer ${previewingImage?.type === 'new' && previewingImage?.index === idx
-                    ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/30'
-                    : 'border border-gray-200'
-                    }`}
-                  onClick={() => setPreviewingImage({ type: 'new', index: idx, url: preview })}
-                >
-                  <img src={preview} alt="" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeNewImage(idx);
-                      if (previewingImage?.type === 'new' && previewingImage?.index === idx) {
-                        setPreviewingImage(null);
-                      }
-                    }}
-                    className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-
-
-              {product?.images && product.images.length > 0 && product.images.map((fullUrl, idx) => {
-                const [realUrl, idParam] = fullUrl.split(":::");
-                const id = idParam ? Number(idParam) : idx;
-
-                if (realUrl === product.thumbnail) return null;
-
-                return (
+                {/* 전체 이미지 썸네일 */}
+                {allImages.map((img, idx) => (
                   <div
-                    key={`exist-${idx}`}
-                    className={`flex-shrink-0 w-24 h-24 relative rounded-lg overflow-hidden snap-start cursor-pointer ${previewingImage?.type === 'existing' && previewingImage?.index === idx
-                      ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/30'
-                      : 'border border-gray-200'
+                    key={`${img.type}-${img.index}`}
+                    onClick={() => setPreviewingImage(img)}
+                    className={`relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden cursor-pointer snap-start transition-all ${img.type === currentImg?.type && img.index === currentImg?.index
+                      ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/20 opacity-100'
+                      : 'border border-gray-200 opacity-70 hover:opacity-100'
                       }`}
-                    onClick={() => setPreviewingImage({ type: 'existing', index: idx, url: realUrl })}
                   >
-                    <img src={realUrl} alt="" className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteExistingImage(id);
-                        if (previewingImage?.type === 'existing' && previewingImage?.index === idx) {
-                          setPreviewingImage(null);
-                        }
-                      }}
-                      className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
-                    >
-                      ×
-                    </button>
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    {img.type === 'main' && (
+                      <div className="absolute top-0 left-0 bg-[#54738C] text-white text-[9px] px-1 py-0.5 font-bold rounded-br">
+                        대표
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-
-              {/* 강등된 기존 대표 이미지 (원격 URL) */}
-              {demotedMainUrls.map((url, idx) => (
-                <div
-                  key={`demoted-${idx}`}
-                  className={`flex-shrink-0 w-24 h-24 relative rounded-lg overflow-hidden snap-start cursor-pointer ${previewingImage?.type === 'demoted' && previewingImage?.index === idx
-                    ? 'border-2 border-[#54738C] ring-2 ring-[#54738C]/30'
-                    : 'border border-gray-200'
-                    }`}
-                  onClick={() => setPreviewingImage({ type: 'demoted', index: idx, url })}
-                >
-                  <img src={url} alt="" className="w-full h-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDemotedMainUrls(prev => prev.filter((_, i) => i !== idx));
-                      if (previewingImage?.type === 'demoted' && previewingImage?.index === idx) {
-                        setPreviewingImage(null);
-                      }
-                    }}
-                    className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-sm"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
+        );
+      })()}
+
+      <div className="px-5 py-4 space-y-6">
 
         {/* Major Category */}
         <div>
@@ -766,28 +627,30 @@ export default function EditClothes() {
         </div>
 
         {/* Sub Category */}
-        {majorCategory && (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-base font-medium text-gray-900">세부 카테고리 <span className="text-[#F57F7A]">*</span></label>
+        {
+          majorCategory && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-base font-medium text-gray-900">세부 카테고리 <span className="text-[#F57F7A]">*</span></label>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setSubCategory(sub)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${subCategory === sub
+                      ? "bg-[#54738C] text-white shadow-md"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                  >
+                    {sub}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {(apiCategories.find(c => c.name === majorCategory)?.children?.map((s) => s.name) || initialCategoryData[majorCategory as keyof typeof initialCategoryData]).map((sub) => (
-                <button
-                  key={sub}
-                  type="button"
-                  onClick={() => setSubCategory(sub)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${subCategory === sub
-                    ? "bg-[#54738C] text-white shadow-md"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                    }`}
-                >
-                  {sub}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+          )
+        }
 
         <div className="border-t border-gray-100"></div>
 
@@ -840,26 +703,28 @@ export default function EditClothes() {
         </div>
 
         {/* Style */}
-        {apiStyles.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-base font-medium text-gray-900">스타일</label>
-              <span className="text-sm text-gray-400">선택 (복수 가능)</span>
+        {
+          apiStyles.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <label className="text-base font-medium text-gray-900">스타일</label>
+                <span className="text-sm text-gray-400">선택 (복수 가능)</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {apiStyles.map((style) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id) ? 'bg-[#54738C] text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                  >
+                    {style.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {apiStyles.map((style) => (
-                <button
-                  key={style.id}
-                  type="button"
-                  onClick={() => setStyleIds(prev => prev.includes(style.id) ? prev.filter(id => id !== style.id) : [...prev, style.id])}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${styleIds.includes(style.id) ? 'bg-[#54738C] text-white shadow-md' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                >
-                  {style.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+          )
+        }
 
         {/* Size */}
         <div>
@@ -916,24 +781,25 @@ export default function EditClothes() {
         </div>
 
         {/* Delete Button removed per request */}
-      </div>
+      </div >
 
       {/* Bottom save bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4 max-w-md mx-auto z-40">
+      < div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-4 max-w-md mx-auto z-40" >
         <div className="max-w-md mx-auto">
           <Button size="full" variant={isSubmitting || !imagePreview || !majorCategory ? "outline" : "primary"} onClick={handleSubmit} disabled={isSubmitting || !imagePreview || !majorCategory}>
             {isSubmitting ? "저장 중..." : "저장"}
           </Button>
         </div>
-      </div>
+      </div >
 
       {/* Floating Chat Button */}
-      <button
-        onClick={() => navigate("/chat")}
+      < button
+        onClick={() => navigate("/chat")
+        }
         className="fixed bottom-20 right-6 w-14 h-14 bg-[#54738C] rounded-full shadow-lg flex items-center justify-center hover:bg-[#435c70] transition-colors z-50"
       >
         <MessageCircle className="w-6 h-6 text-white" />
-      </button>
+      </button >
 
       {/* Toast Notification */}
       {
@@ -943,6 +809,6 @@ export default function EditClothes() {
           </div>
         )
       }
-    </div>
+    </div >
   );
 }
