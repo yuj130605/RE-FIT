@@ -822,8 +822,8 @@ export default function VirtualFitting() {
           {/* Avatar Center */}
           <div className="flex-1 flex justify-center mx-6 h-[380px] relative">
             <div
-              className={`h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm ${(fittingResultUrl || avatarUrl) ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
-              onClick={() => (fittingResultUrl || avatarUrl) && setShowImagePreview(true)}
+              className={`h-full aspect-[2/5.6] bg-[#F4F7F8] rounded-[24px] flex items-center justify-center overflow-hidden border border-gray-100 relative shadow-sm ${(fittingResultUrl || avatarUrl) && !isProcessing ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''}`}
+              onClick={() => !isProcessing && (fittingResultUrl || avatarUrl) && setShowImagePreview(true)}
             >
               {/* Loading Overlay - Avatar Area Only */}
               {isProcessing && jobStatus && <AvatarLoadingOverlay status={jobStatus} />}
