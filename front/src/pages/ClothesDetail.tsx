@@ -1038,7 +1038,11 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
             </>
           ) : (
             <div className="w-full">
-              {!isAuction && receivedRequests.length > 0 ? (
+              {product.isTrading ? (
+                <div className="w-full py-3 bg-gray-100 text-gray-500 rounded-full font-bold text-center text-sm border border-gray-200">
+                  거래 진행 중
+                </div>
+              ) : !isAuction && receivedRequests.length > 0 ? (
                 <button 
                   onClick={() => setShowOffersListModal(true)} 
                   className="w-full py-3 bg-[#F57F7A] text-white rounded-full font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all animate-bounce-subtle"

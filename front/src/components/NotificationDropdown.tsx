@@ -197,7 +197,7 @@ export default function NotificationDropdown({
               onClick={onMarkAllAsRead}
               className="text-[13px] font-bold text-blue-600 hover:text-white hover:bg-blue-600 bg-blue-50 px-3.5 py-1.5 rounded-full transition-all active:scale-95"
             >
-              전체 읽음 처리
+              모두 읽음
             </button>
           )}
         </div>
