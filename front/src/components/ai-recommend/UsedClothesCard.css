@@ -2,7 +2,7 @@
 
 .used-clothes-card {
     flex: 0 0 140px;
-    /* ⚠️ 핵심: 고정 크기 */
+    /* 핵심: 고정 크기 */
     width: 140px;
     background: white;
     border: 1px solid #e9ecef;
@@ -34,7 +34,7 @@
     position: relative;
     width: 100%;
     aspect-ratio: 1 / 1;
-    /* ⚠️ 정사각형 비율 */
+    /* 정사각형 비율 */
     overflow: hidden;
     background: #f8f9fa;
 }
