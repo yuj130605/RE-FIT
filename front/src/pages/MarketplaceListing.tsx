@@ -1066,14 +1066,14 @@ function MarketplaceListingContent() {
                 <div className="flex gap-2">
                   <button
                     onClick={handleAIRecClick}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold transition-all cta-button"
                   >
                     <Sparkles size={14} />
                     AI 추천
                   </button>
                   <button
                     onClick={handleFittingClick}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold active:scale-[0.97] transition-all"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#54738C] text-white text-xs font-bold transition-all cta-button"
                   >
                     <Shirt size={14} />
                     가상 피팅
@@ -1128,10 +1128,10 @@ function MarketplaceListingContent() {
       {/* Product Detail Modal / Overlay */}
       {viewingProductId && (
         <div className="fixed inset-0 z-[100] bg-white overflow-y-auto">
-            <ClothesDetail 
-                clothesId={viewingProductId} 
-                onClose={() => setViewingProductId(null)} 
-            />
+          <ClothesDetail
+            clothesId={viewingProductId}
+            onClose={() => setViewingProductId(null)}
+          />
         </div>
       )}
 

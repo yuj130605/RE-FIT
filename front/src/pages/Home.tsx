@@ -126,11 +126,11 @@ export default function Home() {
                 ]);
 
                 if (!mounted) return;
-                
+
                 // Process New Products
                 const newContent = newProductsRes?.items ?? [];
                 setNewProducts(Array.isArray(newContent) ? newContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
-                
+
                 // Process Deadline Products
                 const deadlineContent = deadlineProductsRes?.items ?? [];
                 setDeadlineProducts(Array.isArray(deadlineContent) ? deadlineContent.map((it: any) => ({ ...it, id: String(it.clothesId) })) : []);
@@ -222,7 +222,7 @@ export default function Home() {
                                 </p>
                                 <button
                                     onClick={aiController.openModal}
-                                    className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] shadow-sm cursor-pointer z-10"
+                                    className="bg-bluegray-500 text-white px-[24px] py-[8px] rounded-md text-sm font-medium hover:bg-bluegray-600/90 transition-colors text-[12px] cursor-pointer z-10 cta-button"
                                 >
                                     지금 매칭 결과 보기
                                 </button>
@@ -344,7 +344,7 @@ export default function Home() {
 
                     {/* Navigation Arrows for Web */}
                     <div className="hidden md:block">
-                        <button 
+                        <button
                             onClick={() => {
                                 if (newItemsRow1Ref.current) {
                                     newItemsRow1Ref.current.scrollBy({ left: -300, behavior: 'smooth' });
@@ -354,7 +354,7 @@ export default function Home() {
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
                         </button>
-                        <button 
+                        <button
                             onClick={() => {
                                 if (newItemsRow1Ref.current) {
                                     newItemsRow1Ref.current.scrollBy({ left: 300, behavior: 'smooth' });
