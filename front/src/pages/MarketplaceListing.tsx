@@ -1062,7 +1062,7 @@ function MarketplaceListingContent() {
 
               {/* AI 기능 안내 */}
               <div className="flex items-center justify-between bg-gray-50 rounded-xl p-3">
-                <p className="text-xs text-gray-600">나만의 스타일을 찾아보세요</p>
+                <p className="text-xs text-gray-600">나만의 스타일 찾아보기</p>
                 <div className="flex gap-2">
                   <button
                     onClick={handleAIRecClick}
