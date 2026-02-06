@@ -49,6 +49,11 @@ public class ChatMessageService {
             room.rejoin(otherUserId);
         }
 
+        // 상대방 탈퇴 여부 확인
+        if (!userRepository.existsById(otherUserId)) {
+            throw new IllegalStateException("상대방이 탈퇴하여 메시지를 보낼 수 없습니다.");
+        }
+
         User sender = userRepository.getReferenceById(loginUserId);
 
         ChatMessage chatmessage = ChatMessage.builder()
