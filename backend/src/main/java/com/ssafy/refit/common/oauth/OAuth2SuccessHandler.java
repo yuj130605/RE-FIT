@@ -29,6 +29,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     private final JwtTokenProvider jwtTokenProvider;
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
+    private final HttpCookieOAuth2AuthorizationRequestRepository httpCookieOAuth2AuthorizationRequestRepository;
 
     @Value("${nginx.server.url}")
     private String nginxServerUrl;
@@ -80,6 +81,9 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         // Refresh Token을 HttpOnly 쿠키에 설정
         refreshTokenService.setRefreshTokenCookie(response, refreshToken);
+
+        // 인증 과정에서 생성된 쿠키(Authorization Request, Redirect URI) 삭제
+        httpCookieOAuth2AuthorizationRequestRepository.removeAuthorizationRequestCookies(request, response);
 
         // 프로필 완성도 체크
         boolean needsOnboarding = dbUser.getNickname() == null
