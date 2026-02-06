@@ -700,11 +700,10 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
                     }
                     handleTogglePrivacy();
                   }}
-                  className={`w-10 h-10 flex items-center justify-center rounded-full ${
-                    isAuction || product?.isTrading 
-                      ? 'text-gray-300 cursor-not-allowed' 
-                      : 'hover:bg-gray-50 text-gray-600'
-                  }`}
+                  className={`w-10 h-10 flex items-center justify-center rounded-full ${isAuction || product?.isTrading
+                    ? 'text-gray-300 cursor-not-allowed'
+                    : 'hover:bg-gray-50 text-gray-600'
+                    }`}
                 >
                   {isPrivate ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -807,7 +806,8 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
           <div className="relative group/thumbs px-4 mt-3">
             <div
               ref={thumbnailScrollRef}
-              className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1"
+              className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1 pr-4"
+              style={{ WebkitOverflowScrolling: 'touch' }}
             >
               {isOwner && (
                 <button
@@ -1051,8 +1051,8 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
                   거래 진행 중
                 </div>
               ) : !isAuction && receivedRequests.length > 0 ? (
-                <button 
-                  onClick={() => setShowOffersListModal(true)} 
+                <button
+                  onClick={() => setShowOffersListModal(true)}
                   className="w-full py-3 bg-[#F57F7A] text-white rounded-full font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all animate-bounce-subtle"
                 >
                   <Bell className="w-5 h-5" />
