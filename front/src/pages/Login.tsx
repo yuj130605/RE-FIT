@@ -10,7 +10,7 @@ import kakaoLogo from "@/assets/kakao_logo.png";
 // const dispatch = useDispatch();;
 // dispatch(어떤액션());
 // 즉, Redux 상태를 바꾸라고 명령 내리는 도구
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 //로그인 성공했을 때 auth 상태를 갱신하는 역할
 import { loginSuccess } from "@/features/auth/authSlice"; // Redux action
@@ -20,7 +20,7 @@ import { loginApi } from "@/api/auth"; // 로그인 API
 
 //Redux store의 dispatch 타입
 // dispatch에 타입 브레이크 달아주는 역할
-import type { AppDispatch } from "@/store"; // Redux 타입
+import type { AppDispatch, RootState } from "@/store"; // Redux 타입
 
 // React 컴포넌트 기본 구조
 // export default function Xxx() {
@@ -32,6 +32,17 @@ import type { AppDispatch } from "@/store"; // Redux 타입
 export default function Login() {
   const navigate = useNavigate(); // 페이지 이동 훅
   const dispatch = useDispatch<AppDispatch>(); // Redux 디스패치 훅
+  const { isAuthenticated, isOnboarded } = useSelector((state: RootState) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (isOnboarded) {
+        navigate("/home", { replace: true });
+      } else {
+        navigate("/onboarding/body-info", { replace: true });
+      }
+    }
+  }, [isAuthenticated, isOnboarded, navigate]);
 
   // 컴포넌트 상태 훅
   const [email, setEmail] = useState("");
