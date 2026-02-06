@@ -32,6 +32,7 @@ public class SnapService {
 
         private final ClothesMusinsaMatchRepository clothesMusinsaMatchRepository;
         private final SnapItemsMapRepository snapItemsMapRepository;
+        private final com.ssafy.refit.domain.clothes.repository.SalesInfoRepository salesInfoRepository;
 
         // 상의 카테고리 (parent_id)
         private static final Set<Integer> TOP_CATEGORIES = Set.of(3, 6); // 상의, 아우터
@@ -138,9 +139,24 @@ public class SnapService {
                 Map<MusinsaSnap, List<SnapItemsMap>> snapGrouped = snapMaps.stream()
                                 .collect(Collectors.groupingBy(SnapItemsMap::getSnap));
 
+                // 4-1. 옷 ID 목록 추출
+                List<Integer> clothesIds = new ArrayList<>(musinsaToClothes.values()).stream()
+                                .map(m -> m.getClothes().getClothesId())
+                                .toList();
+
+                // 4-2. 판매 정보 일괄 조회 및 가격 맵 생성 (SalesInfo가 있으면 가격, 없으면 null)
+                Map<Integer, Integer> clothesPriceMap = salesInfoRepository.findByClothes_ClothesIdIn(clothesIds)
+                                .stream()
+                                .collect(Collectors.toMap(
+                                                info -> info.getClothes().getClothesId(),
+                                                info -> info.getPrice(), // 판매 희망 가격
+                                                (existing, replacement) -> existing // 중복 시 기존 값 유지
+                                ));
+
                 // 5. 상의 + 하의 필터링 후 DTO 변환
                 List<OutfitDto> outfits = snapGrouped.entrySet().stream()
-                                .map(entry -> buildOutfitDto(entry.getKey(), entry.getValue(), musinsaToClothes))
+                                .map(entry -> buildOutfitDto(entry.getKey(), entry.getValue(), musinsaToClothes,
+                                                clothesPriceMap))
                                 .filter(this::hasTopAndBottom)
                                 .sorted((a, b) -> Float.compare(b.getTotalSimilarityScore(),
                                                 a.getTotalSimilarityScore()))
@@ -152,12 +168,17 @@ public class SnapService {
         }
 
         private OutfitDto buildOutfitDto(MusinsaSnap snap, List<SnapItemsMap> itemMaps,
-                        Map<Integer, ClothesMusinsaMatch> musinsaToClothes) {
+                        Map<Integer, ClothesMusinsaMatch> musinsaToClothes,
+                        Map<Integer, Integer> clothesPriceMap) {
                 // 1. 매칭되는 아이템을 모두 DTO로 변환
                 List<MatchedItemDto> allMatchedItems = itemMaps.stream()
                                 .map(SnapItemsMap::getProduct)
                                 .filter(p -> musinsaToClothes.containsKey(p.getId()))
-                                .map(p -> MatchedItemDto.of(p, musinsaToClothes.get(p.getId())))
+                                .map(p -> {
+                                        ClothesMusinsaMatch match = musinsaToClothes.get(p.getId());
+                                        Integer price = clothesPriceMap.get(match.getClothes().getClothesId());
+                                        return MatchedItemDto.of(p, match, price);
+                                })
                                 .toList();
 
                 // 2. clothesId 별로 중복 제거 (유사도가 가장 높은 것만 유지)
