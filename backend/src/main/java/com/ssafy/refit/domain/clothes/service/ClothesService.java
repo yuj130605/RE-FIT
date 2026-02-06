@@ -241,9 +241,10 @@ public class ClothesService {
                         }
                 }
 
-                // 스타일 변경 (null이면 빈 리스트로 처리하여 모든 스타일 삭제)
-                List<Integer> styleIds = request.getStyleId() != null ? request.getStyleId() : List.of();
-                updateStyles(clothes, styleIds);
+                // 스타일 변경
+                if (request.getStyleId() != null) {
+                        updateStyles(clothes, request.getStyleId());
+                }
 
                 // AI 메타데이터 업데이트 이벤트 발행
                 String majorCategory = null;
