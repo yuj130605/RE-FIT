@@ -147,6 +147,7 @@ public class SnapService {
                 // 4-2. 판매 정보 일괄 조회 및 가격 맵 생성 (SalesInfo가 있으면 가격, 없으면 null)
                 Map<Integer, Integer> clothesPriceMap = salesInfoRepository.findByClothes_ClothesIdIn(clothesIds)
                                 .stream()
+                                .filter(info -> info.getPrice() != null)
                                 .collect(Collectors.toMap(
                                                 info -> info.getClothes().getClothesId(),
                                                 info -> info.getPrice(), // 판매 희망 가격

@@ -145,7 +145,7 @@ export const AiRecommendResultSheet: React.FC<
         useEffect(() => {
             let intervalId: ReturnType<typeof setInterval>;
 
-            if (usedStatus === 'loading') {
+            if (usedStatus === 'loading' || isLoadingSnaps) {
                 setLoadingMessage(LOADING_MESSAGES[0]); // Reset to first message
                 let index = 0;
                 intervalId = setInterval(() => {
@@ -157,7 +157,7 @@ export const AiRecommendResultSheet: React.FC<
             return () => {
                 if (intervalId) clearInterval(intervalId);
             };
-        }, [usedStatus]);
+        }, [usedStatus, isLoadingSnaps]);
 
         // Overlay 클릭으로 닫기
         const handleOverlayClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -205,86 +205,99 @@ export const AiRecommendResultSheet: React.FC<
 
                     {/* Body (스크롤 영역) */}
                     <main className="aiSheetBody">
-                        {/* 추천 스냅 섹션 */}
-                        <section className="aiSheetSection">
-
-                            {isLoadingSnaps ? (
-                                <div className="aiSheetLoading">
-                                    스냅을 불러오는 중...
-                                </div>
-                            ) : snapsError ? (
-                                <div className="aiSheetError">
-                                    <p>{snapsError}</p>
-                                    {onRetrySnaps && (
-                                        <button
-                                            className="aiSheetRetryBtn"
-                                            onClick={onRetrySnaps}
-                                        >
-                                            다시 시도
-                                        </button>
-                                    )}
-                                </div>
-                            ) : (
-                                <SnapCardRow
-                                    snaps={snaps}
-                                    selectedSnapId={selectedSnapId}
-                                    onSnapSelect={onSnapSelect}
-                                />
-                            )}
-                        </section>
-
-                        {/* 추천 상품 섹션 */}
-                        <section className="aiSheetSection">
-                            <h3 className="aiSheetSectionTitle">이 코디와 찰떡! 매칭률 높은 유저 아이템</h3>
-
-                            {/* ⚠️ usedStatus 기반 렌더링 */}
-                            {usedStatus === 'loading' ? (
-                                <div className="aiSheetLoading">
-                                    <span key={loadingMessage} className="aiSheetLoadingText">
-                                        {loadingMessage}
-                                    </span>
-                                    <div className="aiSheetLoadingSpinner" />
-                                </div>
-                            ) : usedStatus === 'error' ? (
-                                <div className="aiSheetError">
-                                    <p>{usedError || "오류가 발생했습니다"}</p>
-                                    {onRetryUsed && (
-                                        <button
-                                            className="aiSheetRetryBtn"
-                                            onClick={onRetryUsed}
-                                        >
-                                            다시 시도
-                                        </button>
-                                    )}
-                                </div>
-                            ) : usedStatus === 'empty' ? (
-                                <div className="aiSheetEmpty">
-                                    대체 가능한 유저 옷이 없습니다
-                                </div>
-                            ) : usedStatus === 'success' ? (
-                                <div className="aiSheetCategories">
-                                    {used.map((category) => (
-                                        <UsedCategorySection
-                                            key={category.categoryId}
-                                            category={category}
-                                            onClothesClick={onClothesClick}
-                                            onPinClick={onPinClick}
-                                            isSelected={isSelected}
-                                            seedClothesId={seedClothesId}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                /* IDLE */
-                                <div className="aiSheetEmpty">
-                                    {selectedSnapId ? (
-                                        <>로딩 중...</>
+                        {isLoadingSnaps ? (
+                            <div className="aiSheetLoading" style={{ height: '100%' }}>
+                                <span key={loadingMessage} className="aiSheetLoadingText">
+                                    {loadingMessage}
+                                </span>
+                                <div className="aiSheetLoadingSpinner" />
+                            </div>
+                        ) : (
+                            <>
+                                {/* 추천 스냅 섹션 */}
+                                <section className="aiSheetSection">
+                                    {snapsError ? (
+                                        <div className="aiSheetError">
+                                            <p>{snapsError}</p>
+                                            {onRetrySnaps && (
+                                                <button
+                                                    className="aiSheetRetryBtn"
+                                                    onClick={onRetrySnaps}
+                                                >
+                                                    다시 시도
+                                                </button>
+                                            )}
+                                        </div>
                                     ) : (
-                                        <>스냅을 선택하면 추천 상품이 표시됩니다</>
+                                        <SnapCardRow
+                                            snaps={snaps}
+                                            selectedSnapId={selectedSnapId}
+                                            onSnapSelect={onSnapSelect}
+                                        />
                                     )}
-                                </div>
-                            )}
-                        </section>
+                                </section>
+
+                                {/* 추천 상품 섹션 */}
+                                <section className="aiSheetSection">
+                                    {!isLoadingSnaps && usedStatus !== 'loading' && usedStatus !== 'idle' && (
+                                        <h3 className="aiSheetSectionTitle">이 코디와 찰떡! 매칭률 높은 유저 아이템</h3>
+                                    )}
+
+                                    {/* ⚠️ usedStatus 기반 렌더링 */}
+                                    {usedStatus === 'loading' ? (
+                                        <div className="aiSheetLoading">
+                                            <span key={loadingMessage} className="aiSheetLoadingText">
+                                                {loadingMessage}
+                                            </span>
+                                            <div className="aiSheetLoadingSpinner" />
+                                        </div>
+                                    ) : usedStatus === 'error' ? (
+                                        <div className="aiSheetError">
+                                            <p>{usedError || "오류가 발생했습니다"}</p>
+                                            {onRetryUsed && (
+                                                <button
+                                                    className="aiSheetRetryBtn"
+                                                    onClick={onRetryUsed}
+                                                >
+                                                    다시 시도
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : usedStatus === 'empty' ? (
+                                        <div className="aiSheetEmpty">
+                                            대체 가능한 유저 옷이 없습니다
+                                        </div>
+                                    ) : usedStatus === 'success' ? (
+                                        <div className="aiSheetCategories">
+                                            {used.map((category) => (
+                                                <UsedCategorySection
+                                                    key={category.categoryId}
+                                                    category={category}
+                                                    onClothesClick={onClothesClick}
+                                                    onPinClick={onPinClick}
+                                                    isSelected={isSelected}
+                                                    seedClothesId={seedClothesId}
+                                                />
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        /* IDLE */
+                                        <div className="aiSheetEmpty">
+                                            {selectedSnapId ? (
+                                                /* 
+                                                 * selectedSnapId가 있는데 IDLE 상태라면
+                                                 * 아직 로딩 트리거 전이거나 대기 상태.
+                                                 * 화면상 크게 바뀌지 않도록 유지.
+                                                 */
+                                                <></>
+                                            ) : (
+                                                <>스냅을 선택하면 추천 상품이 표시됩니다</>
+                                            )}
+                                        </div>
+                                    )}
+                                </section>
+                            </>
+                        )}
                     </main>
 
                     {/* 가상피팅 시작 버튼 - 항상 표시 */}
