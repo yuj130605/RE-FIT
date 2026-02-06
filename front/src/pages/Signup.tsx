@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Mail, Lock, Eye, EyeOff, User, Check } from "lucide-react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "@/features/auth/authSlice";
-import type { AppDispatch } from "@/store";
+import type { AppDispatch, RootState } from "@/store";
 import { signupApi, checkEmailApi, loginApi, sendVerificationCodeApi, verifyCodeApi } from "@/api/auth";
 import refitLogo from "@/assets/REFIT_logo.png";
 import googleLogo from "@/assets/google_logo.png";
@@ -12,6 +12,17 @@ import kakaoLogo from "@/assets/kakao_logo.png";
 export default function Signup() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const { isAuthenticated, isOnboarded } = useSelector((state: RootState) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (isOnboarded) {
+        navigate("/home", { replace: true });
+      } else {
+        navigate("/onboarding/body-info", { replace: true });
+      }
+    }
+  }, [isAuthenticated, isOnboarded, navigate]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
