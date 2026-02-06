@@ -1,6 +1,39 @@
 import React, { useRef, useState } from 'react';
 
 /**
+ * file.type이 비어있는 경우 확장자로 MIME 타입 추론
+ * (삼성 갤럭시 카메라 촬영 시 file.type이 빈 문자열인 경우 대응)
+ */
+const getFileType = (file: File): string => {
+    if (file.type && file.type !== '') return file.type.toLowerCase();
+
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const mimeMap: Record<string, string> = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp',
+        'heic': 'image/heic',
+        'heif': 'image/heif',
+    };
+    return mimeMap[ext] || 'image/jpeg';
+};
+
+/**
+ * WebP 지원 여부 확인 (iOS 13 이하, 구형 Safari 대응)
+ */
+const checkWebPSupport = (): boolean => {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        return canvas.toDataURL('image/webp').startsWith('data:image/webp');
+    } catch {
+        return false;
+    }
+};
+
+/**
  * Canvas API를 사용한 이미지 처리
  * 1. 먼저 2000px 이하로 리사이즈 (속도 개선)
  * 2. WebP quality 1.0로 변환 (무손실 수준)
@@ -50,17 +83,22 @@ const processImage = (
 
                     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-                    // WebP quality 1.0 (무손실 수준)
+                    // WebP 지원 여부 확인 후 포맷 결정
+                    const supportsWebP = checkWebPSupport();
+                    const outputFormat = supportsWebP ? 'image/webp' : 'image/jpeg';
+                    const outputQuality = supportsWebP ? 1.0 : 0.92;
+                    console.log(`출력 포맷: ${outputFormat}, 품질: ${outputQuality}`);
+
                     canvas.toBlob(
                         (blob) => {
                             if (blob) {
                                 const fileSizeMB = blob.size / 1024 / 1024;
-                                
+
                                 // 10MB 이하면 성공
                                 if (fileSizeMB <= maxSizeMB) {
                                     const compressionRatio = ((1 - fileSizeMB / originalSizeMB) * 100).toFixed(1);
                                     console.log(`압축 완료: ${fileSizeMB.toFixed(2)}MB (${compressionRatio}% 감소), 해상도: ${targetWidth}x${targetHeight}px`);
-                                    
+
                                     const reader = new FileReader();
                                     reader.onloadend = () => {
                                         resolve({ blob, dataUrl: reader.result as string });
@@ -78,8 +116,8 @@ const processImage = (
                                 reject(new Error('이미지 변환에 실패했습니다.'));
                             }
                         },
-                        'image/webp',
-                        1.0  // 무손실 수준
+                        outputFormat,
+                        outputQuality
                     );
                 } catch (error) {
                     reject(error);
@@ -120,14 +158,16 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
         const file = event.target.files?.[0];
         if (!file) return;
 
-        // 파일 형식 검증
+        // 파일 형식 검증 (file.type이 빈 문자열인 경우 확장자로 추론)
+        const fileType = getFileType(file);
         const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
-        if (!ALLOWED_TYPES.includes(file.type)) {
-            console.error('파일 형식 오류:', file.type);
+        if (!ALLOWED_TYPES.includes(fileType)) {
+            console.error('파일 형식 오류:', file.type, '-> 추론된 타입:', fileType);
             alert('지원하지 않는 파일 형식입니다. jpg, png, webp, heic, heif 파일만 업로드 가능합니다.');
             event.target.value = '';
             return;
         }
+        console.log(`파일 정보: ${file.name}, 원본 타입: ${file.type || '(빈 문자열)'}, 추론된 타입: ${fileType}`);
 
         // 원본 파일 크기 검증 (50MB)
         const MAX_ORIGINAL_SIZE_MB = 50;
@@ -145,9 +185,14 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
             // 이미지 처리 (압축 후 10MB 초과 시 자동 리사이즈)
             const { blob, dataUrl } = await processImage(file);
 
-            // File 객체 생성 (원본 파일명 유지)
-            const processedFile = new File([blob], file.name, {
-                type: 'image/webp',
+            // WebP 지원 여부에 따라 출력 타입 결정
+            const outputType = checkWebPSupport() ? 'image/webp' : 'image/jpeg';
+            const outputExt = outputType === 'image/webp' ? '.webp' : '.jpg';
+            const baseName = file.name.replace(/\.[^/.]+$/, '');
+
+            // File 객체 생성
+            const processedFile = new File([blob], baseName + outputExt, {
+                type: outputType,
                 lastModified: Date.now(),
             });
 
@@ -156,7 +201,34 @@ export const useImagePicker = ({ onImageSelected, onError }: UseImagePickerProps
 
         } catch (error) {
             console.error('이미지 처리 오류:', error);
-            alert('이미지를 불러오는데 실패했습니다.');
+
+            // Fallback: 원본 파일이 10MB 이하이고 백엔드 지원 포맷이면 그대로 사용 시도
+            // 백엔드 지원 포맷: jpeg, png, webp (HEIC/HEIF는 미지원)
+            const BACKEND_SUPPORTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+            const originalFileType = getFileType(file);
+            const fileSizeMB = file.size / 1024 / 1024;
+
+            if (fileSizeMB <= 10 && BACKEND_SUPPORTED_TYPES.includes(originalFileType)) {
+                console.log('Canvas 처리 실패, 원본 파일 사용 시도 (백엔드 호환 포맷)...');
+                try {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        onImageSelected(file, reader.result as string);
+                    };
+                    reader.onerror = () => {
+                        alert('이미지를 불러오는데 실패했습니다. 다른 사진을 선택해주세요.');
+                    };
+                    reader.readAsDataURL(file);
+                    event.target.value = '';
+                    return;
+                } catch (fallbackError) {
+                    console.error('Fallback도 실패:', fallbackError);
+                }
+            } else if (!BACKEND_SUPPORTED_TYPES.includes(originalFileType)) {
+                console.error('HEIC/HEIF 파일은 변환이 필수이나 Canvas 처리 실패');
+            }
+
+            alert('이미지를 불러오는데 실패했습니다. 다른 사진을 선택해주세요.');
             event.target.value = '';
         } finally {
             setIsLoading(false);
