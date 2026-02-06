@@ -1,8 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/store';
-import { getUsed } from '@/api/used';
 import { getDiscoverOutfits } from '@/api/snaps';
 import { getCategoriesApi } from '@/api/metadata';
 import type { DiscoverResponse, SnapInfo } from '@/api/snaps';
@@ -41,7 +38,6 @@ const serializeSelectionToUrl = (map: Map<string, number>, categoryNameToId: Rec
 export const useHomeDiscoverController = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const currentUserId = useSelector((state: RootState) => state.auth.userId);
 
     // UI State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -110,9 +106,9 @@ export const useHomeDiscoverController = () => {
 
             const group = groups.get(catId)!;
 
-            const cloth: RecommendedClothes & { isMine?: boolean } = {
+            const cloth: RecommendedClothes = {
                 clothesId: item.matchedClothes!.clothesId,
-                ownerId: item.matchedClothes!.ownerId,
+                ownerId: 0,
                 similarityScore: item.matchedClothes!.similarityScore,
                 price: item.matchedClothes!.price,
                 imageUrl: item.matchedClothes!.imageUrl, // 유저 옷 이미지
@@ -124,8 +120,7 @@ export const useHomeDiscoverController = () => {
                     productName: item.musinsaProductName,
                     brand: item.musinsaBrand,
                     price: item.musinsaPrice
-                },
-                isMine: currentUserId ? (item.matchedClothes!.ownerId === currentUserId) : false
+                }
             };
 
             group.clothes.push(cloth);
@@ -158,7 +153,7 @@ export const useHomeDiscoverController = () => {
                 return a.categoryId - b.categoryId;
             });
         setUsed(normalized);
-    }, [currentUserId]);
+    }, []);
 
     const applyResponse = useCallback((response: DiscoverResponse, paramId: string | null, currentCategoryMap: Record<number, string>) => {
         discoverDataRef.current = response;
@@ -209,51 +204,7 @@ export const useHomeDiscoverController = () => {
             // 2. Fetch
             setIsLoadingSnaps(true);
             try {
-                // 1) Snap 리스트 가져오기
                 const response = await getDiscoverOutfits();
-
-                // 2) 각 Snap에 대해 Used(매핑) 정보 병렬 호출
-                //    실패한 Snap이 있어도 전체 로직이 죽지 않도록 내부 try-catch 처리
-                const usedPromises = response.outfits.map(async (outfit) => {
-                    try {
-                        const usedRes = await getUsed(outfit.snapId);
-                        return { snapId: outfit.snapId, data: usedRes, success: true };
-                    } catch (err) {
-                        console.error(`Failed to load used for snap ${outfit.snapId}`, err);
-                        return { snapId: outfit.snapId, success: false };
-                    }
-                });
-
-                const usedResults = await Promise.all(usedPromises);
-
-                // 3) 가져온 Used 정보를 response.outfits 구조에 병합
-                usedResults.forEach((res) => {
-                    if (!res.success || !res.data) return;
-
-                    const targetOutfit = response.outfits.find(o => String(o.snapId) === String(res.snapId));
-                    if (!targetOutfit) return;
-
-                    // recommendedItems: [{ musinsaProductId, replaceItems: [...] }, ...]
-                    res.data.recommendedItems.forEach((recItem) => {
-                        const targetItem = targetOutfit.items.find(i => i.musinsaProductId === recItem.musinsaProductId);
-
-                        // replaceItems가 있고 첫 번째 아이템이 존재할 경우 매핑
-                        if (targetItem && recItem.replaceItems && recItem.replaceItems.length > 0) {
-                            // 점수가 가장 높은 0번 인덱스 사용 (백엔드 정렬 가정)
-                            const bestMatch = recItem.replaceItems[0];
-
-                            targetItem.matchedClothes = {
-                                clothesId: bestMatch.clothesId,
-                                ownerId: bestMatch.ownerId,
-                                imageUrl: bestMatch.imageUrl,
-                                productName: bestMatch.productName,
-                                price: bestMatch.price || 0,
-                                similarityScore: bestMatch.similarityScore
-                            };
-                        }
-                    });
-                });
-
                 globalDiscoverCache = response; // Cache Store
                 applyResponse(response, paramSnapId, categoryMap);
             } catch (e) {
