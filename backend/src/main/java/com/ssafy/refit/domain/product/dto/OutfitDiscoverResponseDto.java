@@ -89,7 +89,7 @@ public class OutfitDiscoverResponseDto {
         private Integer parentCategoryId;
         private MatchedClothesDto matchedClothes;
 
-        public static MatchedItemDto of(MusinsaProduct product, ClothesMusinsaMatch match) {
+        public static MatchedItemDto of(MusinsaProduct product, ClothesMusinsaMatch match, Integer price) {
             Integer parentId = null;
             Integer catId = null;
             if (product.getCategory() != null) {
@@ -110,7 +110,7 @@ public class OutfitDiscoverResponseDto {
                     .musinsaPrice(product.getPrice()) // Added
                     .categoryId(catId)
                     .parentCategoryId(parentId)
-                    .matchedClothes(MatchedClothesDto.of(match))
+                    .matchedClothes(MatchedClothesDto.of(match, price))
                     .build();
         }
     }
@@ -123,17 +123,17 @@ public class OutfitDiscoverResponseDto {
     public static class MatchedClothesDto {
         private Integer clothesId;
         private String imageUrl;
-        private String productName; // Added
-        private Integer price; // Added for UI consistency
+        private String productName;
+        private Integer price; // SalesInfo price (or null)
         private Float similarityScore;
 
-        public static MatchedClothesDto of(ClothesMusinsaMatch match) {
+        public static MatchedClothesDto of(ClothesMusinsaMatch match, Integer price) {
             Clothes clothes = match.getClothes();
             return MatchedClothesDto.builder()
                     .clothesId(clothes.getClothesId())
                     .imageUrl(clothes.getImageUrl())
-                    .productName(clothes.getProductName()) // Added
-                    .price(clothes.getPurchasePrice()) // Added
+                    .productName(clothes.getProductName())
+                    .price(price) // Set from passed parameter
                     .similarityScore(match.getSimilarityScore())
                     .build();
         }
