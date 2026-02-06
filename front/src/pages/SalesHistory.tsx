@@ -73,9 +73,10 @@ export default function SalesHistory() {
       loadSales();
       setShowCancelModal(false);
       setSelectedSale(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to cancel trade:", error);
-      setToastMessage("거래 취소에 실패했습니다.");
+      const errorMessage = error.response?.data?.message || "거래 취소에 실패했습니다.";
+      setToastMessage(errorMessage);
     }
   };
 
@@ -91,9 +92,10 @@ export default function SalesHistory() {
       loadSales();
       setShowConfirmModal(false);
       setSelectedSale(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to confirm trade:", error);
-      setToastMessage("판매 확정에 실패했습니다.");
+      const errorMessage = error.response?.data?.message || "판매 확정에 실패했습니다.";
+      setToastMessage(errorMessage);
     }
   };
 

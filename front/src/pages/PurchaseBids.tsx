@@ -81,9 +81,10 @@ export default function PurchaseBids() {
       loadPurchases();
       setShowCancelModal(false);
       setSelectedPurchase(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to cancel trade:", error);
-      setToastMessage("거래 취소에 실패했습니다.");
+      const errorMessage = error.response?.data?.message || "거래 취소에 실패했습니다.";
+      setToastMessage(errorMessage);
     }
   };
 
@@ -99,9 +100,10 @@ export default function PurchaseBids() {
       loadPurchases();
       setShowConfirmModal(false);
       setSelectedPurchase(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to confirm trade:", error);
-      setToastMessage("구매 확정에 실패했습니다.");
+      const errorMessage = error.response?.data?.message || "구매 확정에 실패했습니다.";
+      setToastMessage(errorMessage);
     }
   };
 
