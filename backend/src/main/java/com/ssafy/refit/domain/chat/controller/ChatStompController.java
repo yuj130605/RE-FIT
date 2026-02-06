@@ -41,30 +41,39 @@ public class ChatStompController {
         log.info("roomId = {}", request.getRoomId());
         log.info("message = {}", request.getMessage());
 
-        // 1. DB 저장
-        ChatMessageResponse response =
-                chatMessageService.sendMessage(senderId, roomId, request.getMessage());
+        try {
+            // 1. DB 저장
+            ChatMessageResponse response =
+                    chatMessageService.sendMessage(senderId, roomId, request.getMessage());
 
-        // 2. 구독자에게 push
-        messagingTemplate.convertAndSend(
-                TOPIC_PREFIX + roomId,
-                response
-        );
+            // 2. 구독자에게 push
+            messagingTemplate.convertAndSend(
+                    TOPIC_PREFIX + roomId,
+                    response
+            );
 
-        Integer targetUserId =
-                chatRoomService.getOtherUserId(roomId, senderId);
+            Integer targetUserId =
+                    chatRoomService.getOtherUserId(roomId, senderId);
 
-        ChatRoomSummaryUpdateDto summary =
-                chatRoomService.buildSummaryUpdate(
-                        roomId,
-                        targetUserId,
-                        request.getMessage()
-                );
+            ChatRoomSummaryUpdateDto summary =
+                    chatRoomService.buildSummaryUpdate(
+                            roomId,
+                            targetUserId,
+                            request.getMessage()
+                    );
 
-        messagingTemplate.convertAndSend(
-                "/topic/chat/rooms/" + targetUserId,
-                summary
-        );
+            messagingTemplate.convertAndSend(
+                    "/topic/chat/rooms/" + targetUserId,
+                    summary
+            );
+        } catch (Exception e) {
+            // 에러 발생 시 해당 방 구독자(보낸 사람)에게 에러 메시지 전송
+            // 예: "채팅방을 찾을 수 없습니다" (방 삭제됨), "상대방이 탈퇴..." (유저 삭제됨) 등
+            messagingTemplate.convertAndSend(
+                    TOPIC_PREFIX + roomId,
+                    java.util.Map.of("type", "ERROR", "message", e.getMessage())
+            );
+        }
     }
     /**
      * STOMP 메시지 읽음 처리

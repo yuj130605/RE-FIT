@@ -112,6 +112,12 @@ export default function ChatRoom() {
               return;
             }
 
+            // 2. 에러 메시지 처리 (ERROR)
+            if (body.type === "ERROR") {
+              alert(body.message);
+              return;
+            }
+
             // 2. 일반 메시지 처리
             const chatMsg = body as ChatMessageResponse;
             const incoming: LocalMessage = {
