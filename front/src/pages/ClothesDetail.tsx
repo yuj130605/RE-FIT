@@ -803,10 +803,10 @@ export default function ClothesDetail({ clothesId: propId, onClose }: { clothesI
           </div>
         </div>
         {(productImages.length > 1 || isOwner) && (
-          <div className="relative group/thumbs px-4 mt-3">
+          <div className="relative group/thumbs mt-3">
             <div
               ref={thumbnailScrollRef}
-              className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1 pr-4"
+              className="flex gap-2 overflow-x-auto scrollbar-hide snap-x py-1 -mx-4 px-4"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
               {isOwner && (
