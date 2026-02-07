@@ -65,6 +65,7 @@ export default function Home() {
     // Refs
     const styleScrollRef = useRef<HTMLDivElement>(null);
     const newItemsRow1Ref = useRef<HTMLDivElement>(null);
+    const deadlineItemsRef = useRef<HTMLDivElement>(null);
 
     // Drag Interaction handlers
     const isDraggingRef = useRef(false);
@@ -291,7 +292,7 @@ export default function Home() {
                 </div>
 
                 {/* 마감 임박 경매 */}
-                <div className="px-6 py-6 ">
+                <div className="px-6 py-6 relative group">
                     <div className="mb-5 flex items-center gap-2">
                         <div className="w-1 h-5 bg-gradient-to-b from-[#F57F7A] to-[#F57F7A]/50 rounded-full"></div>
                         <h3 className="text-[20px] font-semibold text-[#11181c]">마감 임박 경매</h3>
@@ -300,7 +301,35 @@ export default function Home() {
                             <span className="text-xs font-medium text-[#F57F7A]">LIVE</span>
                         </div>
                     </div>
-                    <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6">
+
+                    {/* Navigation Arrows for Web */}
+                    <div className="hidden md:block">
+                        <button
+                            onClick={() => {
+                                if (deadlineItemsRef.current) {
+                                    deadlineItemsRef.current.scrollBy({ left: -300, behavior: 'smooth' });
+                                }
+                            }}
+                            className="absolute left-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                        </button>
+                        <button
+                            onClick={() => {
+                                if (deadlineItemsRef.current) {
+                                    deadlineItemsRef.current.scrollBy({ left: 300, behavior: 'smooth' });
+                                }
+                            }}
+                            className="absolute right-2 top-1/2 z-10 p-2 bg-white/90 rounded-full shadow-lg border border-gray-100 hover:bg-gray-50 transition-all opacity-0 group-hover:opacity-100"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                        </button>
+                    </div>
+
+                    <div 
+                        ref={deadlineItemsRef}
+                        className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-6 px-6"
+                    >
                         {deadlineProducts.map((product: any) => (
                             <div
                                 key={product.clothesId}
