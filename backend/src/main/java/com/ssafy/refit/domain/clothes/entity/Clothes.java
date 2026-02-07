@@ -100,16 +100,15 @@ public class Clothes {
             String size,
             Integer purchasePrice,
             LocalDateTime purchasedAt) {
-        if (productName != null)
-            this.productName = productName;
+        // 필수 값인 카테고리만 null 체크
         if (category != null)
             this.category = category;
-        if (size != null)
-            this.size = size;
-        if (purchasePrice != null)
-            this.purchasePrice = purchasePrice;
-        if (purchasedAt != null)
-            this.purchasedAt = purchasedAt;
+
+        // 나머지 선택 값들은 null 허용 (값을 지우는 경우)
+        this.productName = productName;
+        this.size = size;
+        this.purchasePrice = purchasePrice;
+        this.purchasedAt = purchasedAt;
     }
 
     /**

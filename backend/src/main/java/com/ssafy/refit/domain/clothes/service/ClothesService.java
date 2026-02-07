@@ -241,10 +241,9 @@ public class ClothesService {
                         }
                 }
 
-                // 스타일 변경
-                if (request.getStyleId() != null) {
-                        updateStyles(clothes, request.getStyleId());
-                }
+                // 스타일 변경 (null이면 빈 리스트로 처리하여 모든 스타일 삭제)
+                List<Integer> styleIds = request.getStyleId() != null ? request.getStyleId() : List.of();
+                updateStyles(clothes, styleIds);
 
                 // AI 메타데이터 업데이트 이벤트 발행
                 String majorCategory = null;
@@ -287,13 +286,11 @@ public class ClothesService {
                                 request.getSize());
                 updateClothes(clothesId, clothesUpdate, userId);
 
-                // 2. 판매 정보 수정 (있는 경우만)
-                if (request.getSalesPrice() != null || request.getSalesDescription() != null) {
-                        SalesInfoUpdateRequest salesUpdate = new SalesInfoUpdateRequest(
-                                        request.getSalesPrice(),
-                                        request.getSalesDescription());
-                        updateSalesInfo(clothesId, userId, salesUpdate);
-                }
+                // 2. 판매 정보 수정
+                SalesInfoUpdateRequest salesUpdate = new SalesInfoUpdateRequest(
+                                request.getSalesPrice(),
+                                request.getSalesDescription());
+                updateSalesInfo(clothesId, userId, salesUpdate);
         }
 
         /**

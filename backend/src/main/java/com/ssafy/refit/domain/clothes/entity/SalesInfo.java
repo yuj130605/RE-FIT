@@ -52,9 +52,7 @@ public class SalesInfo {
             Integer price,
             String description,
             LocalDateTime auctionEndAt) {
-        if (price != null)
             this.price = price;
-        if (description != null)
             this.description = description;
         if (auctionEndAt != null)
             this.auctionEndAt = auctionEndAt;
