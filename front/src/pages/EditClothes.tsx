@@ -531,6 +531,8 @@ export default function EditClothes() {
                 }
               }}
               placeholder="0"
+              inputMode="numeric"
+              pattern="[0-9]*"
               className="w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10"
             />
             <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
@@ -637,6 +639,8 @@ export default function EditClothes() {
                 }
               }}
               placeholder="0"
+              inputMode="numeric"
+              pattern="[0-9]*"
               className={`w-full px-5 py-4 bg-gray-50 border-0 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#54738C]/20 focus:bg-white transition-all duration-200 font-medium text-lg text-right pr-10 ${salePrice ? 'text-[#54738C] font-bold' : ''}`}
             />
             <span className="absolute right-5 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">원</span>
