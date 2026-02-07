@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useSelector } from "react-redux";
-import { X, RotateCcw, Sparkles, ExternalLink, History, ChevronDown, ChevronUp, Pin, Trash2, RefreshCcw, Ban } from "lucide-react";
+import { X, RotateCcw, Sparkles, ExternalLink, History, ChevronDown, ChevronUp, Pin, Trash2, RefreshCcw, Ban, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import FloatingChatButton from "@/components/FloatingChatButton";
@@ -300,6 +300,7 @@ export default function VirtualFitting() {
     outer: false, top: false, bottom: false, onepiece: false, shoes: false, bag: false, acc: false
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isRandomizing, setIsRandomizing] = useState(false);
   const [jobStatus, setJobStatus] = useState<FittingJobStatus | null>(null);
   const [fittingResultUrl, setFittingResultUrl] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -686,6 +687,8 @@ export default function VirtualFitting() {
         return;
       }
 
+      setIsRandomizing(true);
+
       const newSelected = { ...selectedClothes };
       let hasUpdates = false;
 
@@ -812,6 +815,8 @@ export default function VirtualFitting() {
     } catch (e) {
       console.error("Random generation failed", e);
       setToastMessage("랜덤 추천에 실패했습니다.");
+    } finally {
+      setIsRandomizing(false);
     }
   };
 
@@ -1045,11 +1050,11 @@ export default function VirtualFitting() {
         <div className="flex gap-3 mb-3">
           <button
             onClick={handleRandom}
-            disabled={isProcessing || !canRandom}
-            className={`flex-1 py-3.5 rounded-full border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${!isProcessing && canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
+            disabled={isProcessing || isRandomizing || !canRandom}
+            className={`flex-1 py-3.5 rounded-full border border-[#54738C] text-[#54738C] font-bold flex items-center justify-center gap-2 transition-colors ${!isProcessing && !isRandomizing && canRandom ? 'hover:bg-[#54738C]/5' : 'opacity-50 cursor-not-allowed'}`}
           >
-            <Sparkles size={18} />
-            랜덤조합
+            {isRandomizing ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+            {isRandomizing ? "조합중..." : "랜덤조합"}
           </button>
           <button
             onClick={async () => {

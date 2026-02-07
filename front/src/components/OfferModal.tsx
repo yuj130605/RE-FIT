@@ -83,6 +83,8 @@ export default function OfferModal({
                 value={offerPrice}
                 onChange={handlePriceChange}
                 placeholder="희망 가격을 입력하세요"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#54738C] focus:border-transparent"
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500">

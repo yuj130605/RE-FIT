@@ -234,6 +234,8 @@ export default function Signup() {
                       value={verificationCode}
                       onChange={(e) => setVerificationCode(e.target.value)}
                       placeholder="인증 코드 입력"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       className="flex-1 min-w-0 px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#54738C]"
                     />
                     <button
