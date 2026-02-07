@@ -73,7 +73,7 @@ public class Clothes {
     /**
      * 판매 정보 목록 (SalesInfo 엔티티와 OneToMany 관계)
      */
-    @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "clothes", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<SalesInfo> salesInfos = new ArrayList<>();
 
