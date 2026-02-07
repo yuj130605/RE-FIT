@@ -197,19 +197,30 @@ export default function EditClothes() {
       await updateClothesApi(Number(clothesId), payload);
 
       // Sales info (price/description) is handled via a separate endpoint (PATCH)
-      if (salePrice || description) {
-        const salesPayload: any = {};
-        if (salePrice) {
-          const p = Number(salePrice.replace(/,/g, ''));
-          if (Number.isFinite(p)) salesPayload.price = p;
-        }
-        if (description) salesPayload.description = description.trim();
-        try {
-          await patchSalesInfoApi(Number(clothesId), salesPayload);
-        } catch (err: any) {
-          console.error("PATCH /sales-info failed:", err.response?.data ?? err.message ?? err);
-          throw err; // rethrow to be caught by outer catch
-        }
+      // Always try to update sales info to match current state (even if clearing values)
+      const salesPayload: any = {};
+      if (salePrice) {
+        const p = Number(salePrice.replace(/,/g, ''));
+        if (Number.isFinite(p)) salesPayload.price = p;
+      } else {
+        salesPayload.price = null;
+      }
+
+      if (description) {
+        salesPayload.description = description.trim();
+      } else {
+        salesPayload.description = null;
+      }
+
+      try {
+        await patchSalesInfoApi(Number(clothesId), salesPayload);
+      } catch (err: any) {
+        console.error("PATCH /sales-info failed:", err.response?.data ?? err.message ?? err);
+        // Don't rethrow, just log. Or should we block success?
+        // If sales info update fails, it might be better to warn user but still proceed if main update succeeded.
+        // But for consistency let's treat it as error for now or let it pass if main succeeded?
+        // The original code rethrew it. Let's keep rethrowing to be safe.
+        throw err; 
       }
 
       if (initialIsPrivate !== null && isPrivate !== initialIsPrivate) {
