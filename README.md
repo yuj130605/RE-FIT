@@ -25,7 +25,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend (Flutter)                       │
+│                         Frontend (React)                        │
 └─────────────────────────────────────────────────────────────────┘
                                 │
                                 ▼
@@ -34,12 +34,12 @@
 └─────────────────────────────────────────────────────────────────┘
                     │                           │
                     ▼                           ▼
-    ┌─────────────────────────┐     ┌─────────────────────────┐
-    │   Backend (Spring Boot)  │     │     AI Server (FastAPI)  │
-    │   - REST API             │────▶│   - 이미지 분석           │
-    │   - JWT 인증             │     │   - 임베딩 생성           │
-    │   - 경매/채팅 처리        │     │   - 추천 알고리즘          │
-    └─────────────────────────┘     └─────────────────────────┘
+    ┌─────────────────────────┐      ┌─────────────────────────┐
+    │   Backend (Spring Boot) │      │     AI Server (FastAPI) │
+    │   - REST API            │────▶│   - 이미지 분석           │
+    │   - JWT 인증             │      │   - 임베딩 생성          │
+    │   - 경매/채팅 처리        │      │   - 추천 알고리즘         │
+    └─────────────────────────┘      └─────────────────────────┘
               │                               │
               ▼                               ▼
     ┌─────────────────┐           ┌─────────────────────────┐
@@ -75,7 +75,7 @@ B206_1th/
 │       ├── fitting_service.py # Gemini 가상 피팅
 │       └── schemas.py       # Pydantic 스키마
 │
-├── 📂 front/                # Flutter 프론트엔드
+├── 📂 front/                # React 프론트엔드
 ├── 📂 infra/                # Docker & 인프라 설정
 └── 📂 nginx/                # NGINX 설정
 ```
@@ -87,7 +87,7 @@ B206_1th/
 ### Backend
 | 분류 | 기술 |
 |------|------|
-| Framework | Spring Boot 3.x |
+| Framework | Spring Boot 3.5.9 |
 | Security | Spring Security, JWT, OAuth 2.0 |
 | Database | MySQL, Flyway (마이그레이션) |
 | Cache | Redis |
@@ -102,13 +102,13 @@ B206_1th/
 | Embedding | Fashion-CLIP, BRIA-RMBG (배경 제거) |
 | Vector DB | ChromaDB |
 | Generative AI | Gemini 3 Pro (아바타, 가상 피팅) |
-| Image Processing | PIL, OpenCV |
+| Image Processing | PIL |
 
 ### Infrastructure
 | 분류 | 기술 |
 |------|------|
 | Container | Docker, Docker Compose |
-| CI/CD | GitLab CI, Jenkins |
+| CI/CD | GitLab CI/CD |
 | Reverse Proxy | NGINX |
 
 ---
@@ -121,11 +121,11 @@ B206_1th/
 |--------|----------|------|
 | POST | `/api/auth/signup` | 회원가입 |
 | POST | `/api/auth/login` | 로그인 |
-| GET | `/api/users/me` | 내 정보 조회 |
+| GET | `/api/users/{userId}` | 내 정보 조회 |
 | POST | `/api/clothes` | 옷 등록 |
 | GET | `/api/clothes` | 옷 목록 조회 |
-| POST | `/api/auction/bid` | 경매 입찰 |
-| GET | `/api/chat/rooms` | 채팅방 목록 |
+| POST | `/api/auctions ` | 경매 입찰 |
+| GET | `/api/chats` | 채팅방 목록 |
 
 ### AI API (Swagger: `/docs`)
 
