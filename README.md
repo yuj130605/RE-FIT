@@ -1,23 +1,77 @@
-# RE:FIT - AI 기반 패션 커뮤니티 & 중고 거래 플랫폼
+# 👔 RE:FIT
 
-> 나만의 가상 옷장에서 AI 추천으로 스타일을 완성하고, 중고 패션 아이템을 거래하세요!
+> ### AI 기반 옷장 공유 플랫폼
+
+RE:FIT은 AI 기반의 옷장 공유 및 의류 거래 서비스입니다. 사용자는 자신의 체형에 맞는 옷을 가상으로 입어보고, 안전하게 거래하며, 스마트하게 옷장을 관리할 수 있습니다.
 
 ---
 
-## 📌 프로젝트 개요
+## ✨ 핵심 기능 (Key Features)
 
-**RE:FIT**은 사용자가 자신의 옷을 등록하면 AI가 스타일을 분석하고, 무신사 스냅 기반으로 유사한 아이템을 추천해주는 패션 플랫폼입니다. 가상 피팅과 아바타 생성 기능으로 실제 구매 전 스타일을 미리 확인할 수 있으며, 중고 의류 경매/거래 기능도 제공합니다.
+### 1. 👗 AI 가상 아바타 및 가상 피팅 (Virtual Fitting)
 
-### 🎯 핵심 기능
+- **가상 아바타 생성:** 사용자의 사진을 업로드하면 AI 사용자가 선택한 단계에 따라서 가상의 아바타를 생성합니다.
+- **가상 피팅:** 사용자의 가상 아바타에 선택한 의류를 AI가 자연스럽게 착용한 모습을 생성합니다.
+- **비동기 처리:** WebClient 기반의 비동기 AI 서버 통신으로 보다 나은 사용자 경험을 제공합니다.
 
-| 기능 | 설명 |
-|------|------|
-| 🧥 **가상 옷장 관리** | 내 옷을 등록하고 AI가 자동으로 분석 |
-| 🔍 **AI 기반 추천** | Fashion-CLIP 임베딩으로 유사 스타일 아이템 추천 |
-| 👤 **아바타 생성** | AI로 내 사진 기반 아바타 생성 |
-| 👕 **가상 피팅** | 아바타에 옷을 입혀보는 가상 피팅 시뮬레이션 |
-| 💰 **중고 거래** | 옷 판매 등록 및 실시간 경매 기능 |
-| 💬 **실시간 채팅** | WebSocket 기반 1:1 채팅 |
+### 2. 🧥 AI 코디 추천 (AI Outfit Recommendation)
+
+- **선택 의류 기반 추천:** 사용자가 선택한 의류를 기반으로 AI가 다른 유저 또는 본인의 옷들 중 스타일 조합을 추천합니다.
+- **가능한 조합 의류 추천:** AI가 올라온 의류 중 무신사 스냅 데이터와 비교해 가능한 의류 조합들을 추천합니다.
+
+### 3. 🔨 실시간 경매 시스템 (Live Auction)
+
+- **실시간 입찰:** 인기 있는 중고 의류에 대해 실시간으로 입찰 경쟁을 벌입니다.
+- **동시성 제어:** **Redisson**을 활용한 분산 락(Distributed Rock) 구현으로 입찰 충돌을 완벽하게 제어합니다.
+- **실시간 알림:** 상위 입찰 발생 시 WebSocket(STOMP)을 통해 실시간으로 알림을 전송합니다.
+- **일괄 처리:** Batch Query를 활용한 경매 종료 처리로 적은 DB 조회로 성능을 최적화했습니다.
+
+---
+
+## 🛠️ 기술 스택 (Tech Stack)
+
+### Frontend
+
+<img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=React&logoColor=black"> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=TypeScript&logoColor=white"> <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=Tailwind-CSS&logoColor=white"> <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=Vite&logoColor=white"> <img src="https://img.shields.io/badge/Redux-764ABC?style=for-the-badge&logo=Redux&logoColor=white"> <img src="https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=Axios&logoColor=white">
+
+### Backend
+
+<img src="https://img.shields.io/badge/Java-007396?style=for-the-badge&logo=java&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=SpringBoot&logoColor=white"> <img src="https://img.shields.io/badge/JPA-59666C?style=for-the-badge&logo=Hibernate&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Data_JPA(Spec)-6DB33F?style=for-the-badge&logo=Spring&logoColor=white"> <img src="https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=MySQL&logoColor=white"> <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=Redis&logoColor=white">
+
+### Infra & Tools
+
+<img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=Docker&logoColor=white"> <img src="https://img.shields.io/badge/AWS-232F3E?style=for-the-badge&logo=Amazon-AWS&logoColor=white"> <img src="https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=Swagger&logoColor=black"> <img src="https://img.shields.io/badge/GitLab%20CI%2FCD-FC6D26?style=for-the-badge&logo=gitlab&logoColor=white">
+
+---
+
+## 📂 프로젝트 구조 (Architecture)
+
+```
+S14P11B206/
+├── ai/                     # AI Service (FastAPI)
+│   ├── app/
+│   │   ├── main.py         # AI 서버 진입점
+│   │   ├── avatar_service.py # 아바타 생성 로직
+│   │   ├── fitting_service.py # 가상 피팅 로직
+│   │   └── pipeline.py     # AI 파이프라인
+│   ├── Dockerfile
+│   └── requirements.txt
+├── backend/                # Spring Boot Backend
+│   ├── src/main/java/com/ssafy/refit/
+│   │   ├── domain/         # 도메인별 기능 (Auction, Clothes, Chat 등)
+│   │   ├── common/         # 공통 유틸 및 설정 (GlobalException, Config 등)
+│   │   └── notification/   # 알림 서비스
+│   └── build.gradle
+├── front/                  # React Frontend
+│   ├── src/
+│   │   ├── api/            # API 호출 모듈
+│   │   ├── components/     # 재사용 컴포넌트 (Modal, Button 등)
+│   │   ├── pages/          # 페이지 컴포넌트 (VirtualFitting, Home 등)
+│   │   ├── store/          # Redux 상태 관리
+│   │   └── types/          # TypeScript 타입 정의
+│   └── package.json
+└── README.md
+```
 
 ---
 
@@ -25,153 +79,21 @@
 
 ![시스템 아키텍처](refit_시스템_아키텍처.png)
 
-</details>
+## ERD
+
+![ERD](refit_ERD.png)
+
+## 👥 팀원 (Contributions)
+
+|   역할    |  이름  | 담당 업무                                           |
+| :-------: | :----: | :-------------------------------------------------- |
+| **BE/PM** | 박정훈 | DB 설계, 인증/인가(OAuth), 알림 기능, 프로젝트 관리 |
+| **FE/BE** | 이유진 | 옷장 기능, 경매                                     |
+| **FE/BE** | 석주연 | 채팅 기능, UI/UX, 디자인                            |
+| **Infra** | 안도형 | 배포, CI/CD, 인프라 구축                            |
+|  **AI**   | 김용수 | 가상 아바타, 가상 피팅, AI 추천 로직                |
+|  **AI**   | 정선열 | 가상 아바타, 가상 피팅, AI 추천 로직                |
+
+_(프로젝트 팀원에 맞춰 수정해주세요)_
 
 ---
-
-## 📁 프로젝트 구조
-
-```
-B206_1th/
-├── 📂 backend/              # Spring Boot 백엔드
-│   └── src/main/java/com/ssafy/refit/
-│       ├── domain/          # 비즈니스 도메인
-│       │   ├── user/        # 사용자 관리 (OAuth, 프로필)
-│       │   ├── clothes/     # 옷장 & 의류 관리
-│       │   ├── auction/     # 경매 시스템
-│       │   ├── chat/        # 실시간 채팅 (WebSocket)
-│       │   ├── trade/       # 거래 처리
-│       │   ├── fitting/     # 가상 피팅
-│       │   └── product/     # 무신사 상품 데이터
-│       ├── config/          # 보안, Swagger, WebSocket 설정
-│       └── common/          # 공통 유틸 및 예외 처리
-│
-├── 📂 ai/                   # FastAPI AI 서버
-│   └── app/
-│       ├── main.py          # API 엔드포인트
-│       ├── pipeline.py      # Fashion-CLIP 파이프라인
-│       ├── database.py      # ChromaDB 벡터 스토어
-│       ├── avatar_service.py  # Gemini 아바타 생성
-│       ├── fitting_service.py # Gemini 가상 피팅
-│       └── schemas.py       # Pydantic 스키마
-│
-├── 📂 front/                # React 프론트엔드
-├── 📂 infra/                # Docker & 인프라 설정
-└── 📂 nginx/                # NGINX 설정
-```
-
----
-
-## 🔧 기술 스택
-
-### Backend
-| 분류 | 기술 |
-|------|------|
-| Framework | Spring Boot 3.5.9 |
-| Security | Spring Security, JWT, OAuth 2.0 |
-| Database | MySQL, Flyway (마이그레이션) |
-| Cache | Redis |
-| Realtime | WebSocket (STOMP) |
-| Storage | AWS S3 |
-| API Docs | Swagger/OpenAPI |
-
-### AI Server
-| 분류 | 기술 |
-|------|------|
-| Framework | FastAPI |
-| Embedding | Fashion-CLIP, BRIA-RMBG (배경 제거) |
-| Vector DB | ChromaDB |
-| Generative AI | Gemini 3 Pro (아바타, 가상 피팅) |
-| Image Processing | PIL |
-
-### Infrastructure
-| 분류 | 기술 |
-|------|------|
-| Container | Docker, Docker Compose |
-| CI/CD | GitLab CI/CD |
-| Reverse Proxy | NGINX |
-
----
-
-## 📡 API 엔드포인트
-
-### Backend API (Swagger: `/swagger-ui/index.html`)
-
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| POST | `/api/auth/signup` | 회원가입 |
-| POST | `/api/auth/login` | 로그인 |
-| GET | `/api/users/{userId}` | 내 정보 조회 |
-| POST | `/api/clothes` | 옷 등록 |
-| GET | `/api/clothes` | 옷 목록 조회 |
-| POST | `/api/auctions ` | 경매 입찰 |
-| GET | `/api/chats` | 채팅방 목록 |
-
-### AI API (Swagger: `/docs`)
-
-| Method | Endpoint | 설명 |
-|--------|----------|------|
-| GET | `/health` | 서버 상태 확인 |
-| POST | `/api/v1/closet/analyze` | 옷 이미지 분석 + 유사 상품 검색 |
-| POST | `/api/v1/market/similar` | 스냅 기반 대체 매물 추천 |
-| POST | `/api/v1/avatar/generate` | 사용자 아바타 생성 |
-| POST | `/api/v1/fitting/simulate` | 가상 피팅 시뮬레이션 |
-
----
-
-## 🗄️ 데이터 모델
-
-### 주요 엔티티
-
-```mermaid
-erDiagram
-    User ||--o{ Clothes : owns
-    User ||--o{ Bid : places
-    User ||--o{ ChatRoom : participates
-    Clothes ||--o{ SalesInfo : has
-    Clothes ||--o{ ClothesStyle : has
-    Clothes }o--|| Category : belongs
-    SalesInfo ||--o{ Bid : receives
-```
-
-| 엔티티 | 설명 |
-|--------|------|
-| `User` | 사용자 정보 (OAuth, 체형, 아바타) |
-| `Clothes` | 옷 정보 (이미지, 임베딩, AI 분석 상태) |
-| `SalesInfo` | 판매 정보 (가격, 경매 종료 시간) |
-| `Bid` | 경매 입찰 기록 |
-| `ChatRoom` / `ChatMessage` | 실시간 채팅 |
-
----
-
-## 🤖 AI 추천 알고리즘
-
-```mermaid
-flowchart LR
-    A[옷 이미지 업로드] --> B[배경 제거<br/>BRIA-RMBG]
-    B --> C[임베딩 생성<br/>Fashion-CLIP]
-    C --> D[유사 상품 검색<br/>ChromaDB]
-    D --> E[무신사 스냅 매칭]
-    E --> F[대체 매물 추천]
-```
-
-1. **이미지 전처리**: BRIA-RMBG로 의류 배경 제거
-2. **임베딩 생성**: Fashion-CLIP으로 512차원 벡터 생성
-3. **유사 상품 검색**: ChromaDB에서 코사인 유사도 기반 검색
-4. **스냅 기반 추천**: 무신사 스냅(코디 데이터)에서 유사한 스타일 찾기
-
----
-
-## 👥 팀 B206
-
-| 역할 | 담당자 |
-|------|--------|
-| Backend / Frontend | 박정훈, 석주연, 이유진  |
-| AI | 김용수, 정선열 |
-| Infra | 안도형 |
-
----
-
-## 📄 라이선스
-
-이 프로젝트는 SSAFY 14기 공통 프로젝트의 일환으로 개발되었습니다.
