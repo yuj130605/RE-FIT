@@ -65,3 +65,4 @@ infra/backup/
 infra/certbot/
 infra/nginx/conf.d/
 infra/nginx/service-url.inc
+AWS_ec2_key_openssh
