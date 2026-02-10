@@ -16,8 +16,8 @@ RE:FIT은 AI 기반의 옷장 공유 및 의류 거래 서비스입니다. 사�
 
 ### 2. 🧥 AI 코디 추천 (AI Outfit Recommendation)
 
-- **선택 의류 기반 추천:** 사용자가 선택한 의류를 기반으로 AI가 다른 유저 또는 본인의 옷들 중 스타일 조합을 추천합니다.
-- **가능한 조합 의류 추천:** AI가 올라온 의류 중 무신사 스냅 데이터와 비교해 가능한 의류 조합들을 추천합니다.
+- **선택 의류 기반 추천:** 사용자가 선택한 의류의 시맨틱 정보 기반 유사도 검색을 통해 다른 유저 또는 본인의 옷들 중 스타일 조합을 추천합니다.
+- **가능한 조합 의류 추천:** AI가 올라온 의류 중 무신사 스냅 데이터를 기반으로 유사도에 기반 구현가능한 의류 조합들을 추천합니다.
 
 ### 3. 🔨 실시간 경매 시스템 (Live Auction)
 
@@ -37,6 +37,10 @@ RE:FIT은 AI 기반의 옷장 공유 및 의류 거래 서비스입니다. 사�
 ### Backend
 
 <img src="https://img.shields.io/badge/Java-007396?style=for-the-badge&logo=java&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=SpringBoot&logoColor=white"> <img src="https://img.shields.io/badge/JPA-59666C?style=for-the-badge&logo=Hibernate&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Data_JPA(Spec)-6DB33F?style=for-the-badge&logo=Spring&logoColor=white"> <img src="https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=MySQL&logoColor=white"> <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=Redis&logoColor=white">
+
+### AI Service
+
+<img src="https://img.shields.io/badge/Python-3C8CFF?style=for-the-badge&logo=python&logoColor=white"> <img src="https://img.shields.io/badge/FastAPI-000000?style=for-the-badge&logo=FastAPI&logoColor=white"> <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white"> <img src="https://img.shields.io/badge/Hugging%20Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black"> <img src="https://img.shields.io/badge/Google%20Gemini-8E75B2?style=for-the-badge&logo=google&logoColor=white"> <img src="https://img.shields.io/badge/ChromaDB-fc5203?style=for-the-badge&logoColor=white"> <img src="https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white"> <img src="https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white"> <img src="https://img.shields.io/badge/Pillow-333333?style=for-the-badge&logo=python&logoColor=white">
 
 ### Infra & Tools
 
