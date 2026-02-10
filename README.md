@@ -1,9 +1,10 @@
 # 👔 RE:FIT
+
 ![대표 이미지](./readmefile/refit_main.png)
 
 > ### AI 기반 옷장 공유 플랫폼
 
-RE:FIT은 AI 기반의 옷장 공유 및 중고 의류 거래 서비스입니다. 
+RE:FIT은 AI 기반의 옷장 공유 및 중고 의류 거래 서비스입니다.
 
 사용자는 자신의 체형에 맞는 옷을 가상으로 입어보고, 간편하게 옷장을 관리할 수 있습니다.
 
@@ -24,16 +25,31 @@ RE:FIT은 AI 기반의 옷장 공유 및 중고 의류 거래 서비스입니다
 
 ### 1. 👗 AI 가상 아바타 및 가상 피팅 (Virtual Fitting)
 
+|                                                                         |                                                                         |                                                                         |
+| :---------------------------------------------------------------------: | :---------------------------------------------------------------------: | :---------------------------------------------------------------------: |
+|     <img src="./readmefile/avatar1.png" width="200" height="auto"/>     |     <img src="./readmefile/avatar2.png" width="200" height="auto"/>     | <img src="./readmefile/virtualfitting1.png" width="200" height="auto"/> |
+| <img src="./readmefile/virtualfitting2.png" width="200" height="auto"/> | <img src="./readmefile/virtualfitting3.png" width="200" height="auto"/> |                                                                         |
+
 - **가상 아바타 생성:** 사용자의 사진을 업로드하면 AI 사용자가 선택한 단계에 따라서 가상의 아바타를 생성합니다.
 - **가상 피팅:** 사용자의 가상 아바타에 선택한 의류를 AI가 자연스럽게 착용한 모습을 생성합니다.
 - **비동기 처리:** WebClient 기반의 비동기 AI 서버 통신으로 보다 나은 사용자 경험을 제공합니다.
 
 ### 2. 🧥 AI 코디 추천 (AI Outfit Recommendation)
 
+|                                                                     |                                                                      |
+| :-----------------------------------------------------------------: | :------------------------------------------------------------------: |
+| <img src="./readmefile/AIRecommend.png" width="300" height="auto"/> | <img src="./readmefile/AIRecommend2.png" width="300" height="auto"/> |
+
 - **선택 의류 기반 추천:** 사용자가 선택한 의류의 시맨틱 정보 기반 유사도 검색을 통해 다른 유저 또는 본인의 옷들 중 스타일 조합을 추천합니다.
 - **가능한 조합 의류 추천:** AI가 올라온 의류 중 무신사 스냅 데이터를 기반으로 유사도에 기반 구현가능한 의류 조합들을 추천합니다.
 
 ### 3. 🔨 실시간 경매 시스템 (Live Auction)
+
+|                                                                  |                                                                  |                                                                  |
+| :--------------------------------------------------------------: | :--------------------------------------------------------------: | :--------------------------------------------------------------: |
+| <img src="./readmefile/auction1.png" width="200" height="auto"/> | <img src="./readmefile/auction2.png" width="200" height="auto"/> | <img src="./readmefile/auction3.png" width="200" height="auto"/> |
+| <img src="./readmefile/auction4.png" width="200" height="auto"/> | <img src="./readmefile/auction5.png" width="200" height="auto"/> | <img src="./readmefile/auction6.png" width="200" height="auto"/> |
+| <img src="./readmefile/auction7.png" width="200" height="auto"/> | <img src="./readmefile/auction8.png" width="200" height="auto"/> | <img src="./readmefile/auction9.png" width="200" height="auto"/> |
 
 - **실시간 입찰:** 인기 있는 중고 의류에 대해 실시간으로 입찰 경쟁을 벌입니다.
 - **동시성 제어:** **Redisson**을 활용한 분산 락(Distributed Rock) 구현으로 입찰 충돌을 완벽하게 제어합니다.
