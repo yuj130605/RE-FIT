@@ -197,4 +197,55 @@ tasks.named('test') {
 	dependsOn integrationTest
 }
 
+tasks.register('auctionConsistencyVerify', JavaExec) {
+	group = 'verification'
+	description = 'Run auction load-test snapshot/consistency verifier'
+	javaLauncher = javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.ssafy.refit.tools.auction.AuctionConsistencyVerifier'
 
+	def addOption = { String propertyName, String optionName ->
+		if (project.hasProperty(propertyName)) {
+			args optionName, project.property(propertyName).toString()
+		}
+	}
+
+	addOption('auctionVerifyMode', '--mode')
+	addOption('auctionVerifyClothesId', '--clothes-id')
+	addOption('auctionVerifyReport', '--report')
+	addOption('auctionVerifyBaseline', '--baseline')
+	addOption('auctionVerifyK6Summary', '--k6-summary')
+	addOption('auctionVerifyApiBaseUrl', '--api-base-url')
+	addOption('auctionVerifyApiToken', '--api-token')
+	addOption('auctionVerifyApiEmail', '--api-email')
+	addOption('auctionVerifyApiPassword', '--api-password')
+	addOption('auctionVerifyStableTimeoutMs', '--stable-timeout-ms')
+	addOption('auctionVerifyStableSamples', '--stable-samples')
+	addOption('auctionVerifyStableIntervalMs', '--stable-interval-ms')
+	if (project.hasProperty('auctionVerifyForceFail')) {
+		args '--force-fail'
+	}
+}
+
+tasks.register('auctionLoadTestDataInit', JavaExec) {
+	group = 'verification'
+	description = 'Initialize one local auction for load-test smoke/verification'
+	javaLauncher = javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+	classpath = sourceSets.main.runtimeClasspath
+	mainClass = 'com.ssafy.refit.tools.auction.AuctionLoadTestDataInitializer'
+
+	def addOption = { String propertyName, String optionName ->
+		if (project.hasProperty(propertyName)) {
+			args optionName, project.property(propertyName).toString()
+		}
+	}
+
+	addOption('auctionInitClothesId', '--clothes-id')
+	addOption('auctionInitBidderId', '--bidder-id')
+	addOption('auctionInitInitialBid', '--initial-bid')
+	addOption('auctionInitDurationHours', '--duration-hours')
+}
