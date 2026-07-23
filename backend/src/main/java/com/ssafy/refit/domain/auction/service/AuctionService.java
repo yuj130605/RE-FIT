@@ -20,7 +20,6 @@ import org.redisson.api.RedissonClient;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,7 +42,6 @@ public class AuctionService {
     // 입찰 정보를 Redis에 캐싱하여 빠른 조회 제공
     private final AuctionCacheService auctionCacheService;
     private final TransactionTemplate transactionTemplate;
-    private final PlatformTransactionManager transactionManager;
 
     // Redisson 클라이언트 (분산 락)
     // 동시 입찰 시 race condition 방지
