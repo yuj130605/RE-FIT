@@ -1,6 +1,5 @@
 package com.ssafy.refit.domain.auction.service;
 
-import com.ssafy.refit.common.exception.ForbiddenException;
 import com.ssafy.refit.common.exception.ResourceNotFoundException;
 import com.ssafy.refit.common.dto.PageResponse;
 import com.ssafy.refit.domain.auction.dto.AuctionCacheDto;
@@ -21,7 +20,10 @@ import org.redisson.api.RedissonClient;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.concurrent.TimeUnit;
@@ -40,13 +42,15 @@ public class AuctionService {
     // Redis 캐싱 서비스
     // 입찰 정보를 Redis에 캐싱하여 빠른 조회 제공
     private final AuctionCacheService auctionCacheService;
+    private final TransactionTemplate transactionTemplate;
+    private final PlatformTransactionManager transactionManager;
 
     // Redisson 클라이언트 (분산 락)
     // 동시 입찰 시 race condition 방지
     private final RedissonClient redissonClient;
 
     // 입찰하기 (분산 락 적용)
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void placeBid(Integer clothesId, Integer userId, BidRequestDto dto) {
         // 분산 락 객체 생성
         // 락 키: "auction:lock:{clothesId}"
@@ -67,7 +71,7 @@ public class AuctionService {
             log.debug("입찰 락 획득 성공: clothesId={}, userId={}", clothesId, userId);
 
             // 락 획득 성공
-            placeBidWithLock(clothesId, userId, dto);
+            transactionTemplate.executeWithoutResult(status -> placeBidWithLock(clothesId, userId, dto));
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
