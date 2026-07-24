@@ -248,4 +248,5 @@ tasks.register('auctionLoadTestDataInit', JavaExec) {
 	addOption('auctionInitBidderId', '--bidder-id')
 	addOption('auctionInitInitialBid', '--initial-bid')
 	addOption('auctionInitDurationHours', '--duration-hours')
+	addOption('auctionInitEndAt', '--end-at')
 }

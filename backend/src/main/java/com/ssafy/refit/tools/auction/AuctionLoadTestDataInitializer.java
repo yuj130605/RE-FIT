@@ -18,6 +18,7 @@ import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,7 +39,13 @@ public class AuctionLoadTestDataInitializer {
     public static void main(String[] args) throws Exception {
         Config config = Config.from(args);
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime endAt = now.plusHours(config.durationHours);
+        LocalDateTime endAt = config.endAt == null
+                ? now.plusHours(config.durationHours)
+                : OffsetDateTime.parse(config.endAt).toLocalDateTime();
+
+        if (!endAt.isAfter(now)) {
+            throw new IllegalArgumentException("auction end time must be after now: " + endAt);
+        }
 
         try (Connection connection = DriverManager.getConnection(
                 config.dbUrl,
@@ -210,6 +217,7 @@ public class AuctionLoadTestDataInitializer {
         int initialBidderId;
         int initialBid;
         int durationHours;
+        String endAt;
         String dbUrl;
         String dbUsername;
         String dbPassword;
@@ -227,6 +235,7 @@ public class AuctionLoadTestDataInitializer {
                     env("AUCTION_INIT_INITIAL_BID", String.valueOf(DEFAULT_INITIAL_BID))));
             config.durationHours = Integer.parseInt(value(options, "duration-hours",
                     env("AUCTION_INIT_DURATION_HOURS", String.valueOf(DEFAULT_DURATION_HOURS))));
+            config.endAt = value(options, "end-at", env("AUCTION_INIT_END_AT", null));
             config.dbUrl = env("DB_URL", env("AUCTION_VERIFY_DB_URL", null));
             config.dbUsername = env("DB_USERNAME", env("AUCTION_VERIFY_DB_USERNAME", null));
             config.dbPassword = env("DB_PASSWORD", env("AUCTION_VERIFY_DB_PASSWORD", ""));

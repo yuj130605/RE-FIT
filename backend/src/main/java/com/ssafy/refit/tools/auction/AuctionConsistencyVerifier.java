@@ -531,7 +531,31 @@ public class AuctionConsistencyVerifier {
 
         // 종료된 경매는 스케줄러가 bid history를 삭제할 수 있으므로,
         // 현재 구조에서 확실히 검증 가능한 범위와 불가능한 범위를 구분해서 SKIP 처리한다.
-        if (Boolean.FALSE.equals(db.isBidding)) {
+        if (isCloseRace(report)) {
+            report.checks.add(checkEquals("CLOSE_RACE_AUCTION_ENDED",
+                    false, db.isBidding,
+                    "The auction must be closed after the deadline scheduler runs."));
+            report.checks.add(checkEquals("CLOSE_RACE_BID_HISTORY_CLEARED",
+                    0, db.bidRows,
+                    "The current scheduler policy deletes all bid rows after auction close."));
+
+            long tradeDelta = db.tradeRows.size() - baseline.db.tradeRows.size();
+            report.checks.add(checkEquals("CLOSE_RACE_EXACTLY_ONE_TRADE_CREATED",
+                    1L, tradeDelta,
+                    "Exactly one trade must be created for the closed auction."));
+
+            TradeRow latestTrade = db.tradeRows.isEmpty() ? null : db.tradeRows.get(0);
+            Integer expectedBuyerId = report.k6.winningBidderId == null
+                    ? null : report.k6.winningBidderId.intValue();
+            Integer expectedPrice = report.k6.winningBidPrice == null
+                    ? null : report.k6.winningBidPrice.intValue();
+            report.checks.add(checkEquals("CLOSE_RACE_TRADE_BUYER_EQUALS_WINNER",
+                    expectedBuyerId, latestTrade == null ? null : latestTrade.buyerId,
+                    "The newly created trade buyer must equal k6's last successful bidder."));
+            report.checks.add(checkEquals("CLOSE_RACE_TRADE_PRICE_EQUALS_WINNING_BID",
+                    expectedPrice, latestTrade == null ? null : latestTrade.price,
+                    "The newly created trade price must equal k6's last successful bid price."));
+        } else if (Boolean.FALSE.equals(db.isBidding)) {
             if (db.tradeRows.isEmpty()) {
                 report.checks.add(CheckResult.skip("ENDED_AUCTION_WINNER_MATCH",
                         "latest auction trade buyer == final top bidder",
@@ -551,10 +575,7 @@ public class AuctionConsistencyVerifier {
                     "Winner validation applies only after the scheduler closes an auction."));
         }
     }
-
     private void addK6VsDbChecks(Report report, State baseline, State after) {
-        // k6가 기록한 HTTP 200 입찰 성공 수와 DB 입찰 이력 증가량을 비교한다.
-        // "HTTP 응답은 성공했는데 DB에 저장이 안 됐는지" 또는 그 반대 상황을 잡기 위한 검증이다.
         K6Stats k6 = report.k6;
         if (k6 == null || !k6.loaded) {
             report.checks.add(CheckResult.skip("K6_SUCCESS_COUNT_EQUALS_DB_BID_DELTA",
@@ -563,10 +584,25 @@ public class AuctionConsistencyVerifier {
                     "Run through the provided k6 script or pass --k6-summary."));
             return;
         }
-        long dbDelta = after.db.bidRows - baseline.db.bidRows;
-        report.checks.add(checkEquals("K6_SUCCESS_COUNT_EQUALS_DB_BID_DELTA",
-                k6.bidSuccess, dbDelta,
-                "Successful HTTP 200 bid responses should equal the increase in DB bid rows."));
+
+        // 일반 동시 입찰은 성공 응답 수와 DB 증가량을 비교한다.
+        // close-race는 종료 스케줄러가 bid history를 삭제하므로 비교하지 않는다.
+        if (!isCloseRace(report)) {
+            long dbDelta = after.db.bidRows - baseline.db.bidRows;
+            report.checks.add(checkEquals("K6_SUCCESS_COUNT_EQUALS_DB_BID_DELTA",
+                    k6.bidSuccess, dbDelta,
+                    "Successful HTTP 200 bid responses should equal the increase in DB bid rows."));
+        }
+
+        if (k6.bidSuccessAfterDeadline != null) {
+            report.checks.add(checkEquals("CLOSE_RACE_NO_SUCCESS_AFTER_DEADLINE",
+                    0L, k6.bidSuccessAfterDeadline,
+                    "No bid may succeed after the configured auction deadline."));
+        }
+    }
+
+    private boolean isCloseRace(Report report) {
+        return report.k6 != null && report.k6.bidSuccessAfterDeadline != null;
     }
 
     private void addRedisChecks(Report report, State after) {
@@ -577,10 +613,19 @@ public class AuctionConsistencyVerifier {
 
         // 경매가 활성 상태가 아니라면 Redis 경매 캐시가 없어도 정상일 수 있다.
         if (!Boolean.TRUE.equals(db.isBidding)) {
-            report.checks.add(CheckResult.skip("REDIS_CACHE_REQUIRED_FOR_ACTIVE_AUCTION",
-                    "active auction",
-                    "auction not active",
-                    "Redis auction cache is only required while the auction is active."));
+            if (isCloseRace(report)) {
+                report.checks.add(checkEquals("CLOSE_RACE_REDIS_CURRENT_CACHE_CLEARED",
+                        false, redis.currentExists,
+                        "auction:{clothesId}:current must be deleted after auction close."));
+                report.checks.add(checkEquals("CLOSE_RACE_REDIS_RANKING_CLEARED",
+                        false, redis.rankingExists,
+                        "auction:{clothesId}:bids must be deleted after auction close."));
+            } else {
+                report.checks.add(CheckResult.skip("REDIS_CACHE_REQUIRED_FOR_ACTIVE_AUCTION",
+                        "active auction",
+                        "auction not active",
+                        "Redis auction cache is only required while the auction is active."));
+            }
             return;
         }
 
@@ -1268,6 +1313,10 @@ public class AuctionConsistencyVerifier {
         public Long vusMax;
         public Long bidAttempts;
         public Long bidSuccess;
+        public Long bidSuccessBeforeDeadline;
+        public Long bidSuccessAfterDeadline;
+        public Long winningBidderId;
+        public Long winningBidPrice;
         public Long bidBusinessRejected;
         public Long bidServerErrors;
         public Long bidAuthErrors;
@@ -1289,12 +1338,29 @@ public class AuctionConsistencyVerifier {
                 stats.checksFailed = metricLong(metrics, "checks", "fails");
                 stats.httpReqDurationP95Ms = metricDouble(metrics, "http_req_duration", "p(95)");
                 stats.vusMax = metricLong(metrics, "vus_max", "max");
-                stats.bidAttempts = metricLong(metrics, "bid_attempts", "count");
-                stats.bidSuccess = metricLong(metrics, "bid_success", "count");
-                stats.bidBusinessRejected = metricLong(metrics, "bid_business_rejected", "count");
-                stats.bidServerErrors = metricLong(metrics, "bid_server_errors", "count");
+                stats.bidAttempts = firstNonNull(
+                        metricLong(metrics, "bid_attempts", "count"),
+                        metricLong(metrics, "close_race_bid_attempts", "count"));
+                stats.bidSuccessBeforeDeadline = metricLong(metrics, "close_race_success_before_deadline", "count");
+                stats.bidSuccessAfterDeadline = metricLong(metrics, "close_race_success_after_deadline", "count");
+                Long successfulBidKey = metricLong(metrics, "close_race_successful_bid_key", "max");
+                if (successfulBidKey != null) {
+                    stats.winningBidderId = successfulBidKey % 1_000_000L;
+                    stats.winningBidPrice = successfulBidKey / 1_000_000L;
+                }
+                stats.bidSuccess = firstNonNull(
+                        metricLong(metrics, "bid_success", "count"),
+                        sumIfPresent(stats.bidSuccessBeforeDeadline, stats.bidSuccessAfterDeadline));
+                stats.bidBusinessRejected = firstNonNull(
+                        metricLong(metrics, "bid_business_rejected", "count"),
+                        metricLong(metrics, "close_race_business_rejected", "count"));
+                stats.bidServerErrors = firstNonNull(
+                        metricLong(metrics, "bid_server_errors", "count"),
+                        metricLong(metrics, "close_race_server_errors", "count"));
                 stats.bidAuthErrors = metricLong(metrics, "bid_auth_errors", "count");
-                stats.bidUnexpectedStatus = metricLong(metrics, "bid_unexpected_status", "count");
+                stats.bidUnexpectedStatus = firstNonNull(
+                        metricLong(metrics, "bid_unexpected_status", "count"),
+                        metricLong(metrics, "close_race_unexpected_status", "count"));
             } catch (Exception e) {
                 stats.loaded = false;
                 stats.source = path + " (" + e.getMessage() + ")";
@@ -1302,6 +1368,16 @@ public class AuctionConsistencyVerifier {
             return stats;
         }
 
+        private static Long firstNonNull(Long primary, Long fallback) {
+            return primary != null ? primary : fallback;
+        }
+
+        private static Long sumIfPresent(Long first, Long second) {
+            if (first == null && second == null) {
+                return null;
+            }
+            return (first == null ? 0L : first) + (second == null ? 0L : second);
+        }
         private static Long metricLong(JsonNode metrics, String metric, String value) {
             JsonNode node = metrics.path(metric).path("values").path(value);
             return node.isNumber() ? node.asLong() : null;
