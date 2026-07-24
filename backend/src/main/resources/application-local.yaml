@@ -62,6 +62,10 @@ spring:
           starttls:
             enable: true
             required: true
+management:
+  health:
+    mail:
+      enabled: false
 
 logging:
   level:
