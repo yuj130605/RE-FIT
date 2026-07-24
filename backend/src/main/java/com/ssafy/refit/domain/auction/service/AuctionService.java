@@ -15,8 +15,6 @@ import com.ssafy.refit.domain.user.entity.User;
 import com.ssafy.refit.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -43,46 +40,15 @@ public class AuctionService {
     private final AuctionCacheService auctionCacheService;
     private final TransactionTemplate transactionTemplate;
 
-    // Redisson 클라이언트 (분산 락)
-    // 동시 입찰 시 race condition 방지
-    private final RedissonClient redissonClient;
+    private final AuctionLockManager auctionLockManager;
 
     // 입찰하기 (분산 락 적용)
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void placeBid(Integer clothesId, Integer userId, BidRequestDto dto) {
-        // 분산 락 객체 생성
-        // 락 키: "auction:lock:{clothesId}"
-        String lockKey = "auction:lock:" + clothesId;
-        RLock lock = redissonClient.getLock(lockKey);
-
-        try {
-            // 락 획득 시도
-            // tryLock(waitTime, leaseTime, timeUnit)
-            boolean acquired = lock.tryLock(5, 3, TimeUnit.SECONDS);
-
-            // 락 획득 실패
-            if (!acquired) {
-                log.warn("입찰 락 획득 실패: clothesId={}, userId={}", clothesId, userId);
-                throw new IllegalStateException("입찰 처리 중입니다. 잠시 후 다시 시도해주세요.");
-            }
-
-            log.debug("입찰 락 획득 성공: clothesId={}, userId={}", clothesId, userId);
-
-            // 락 획득 성공
-            transactionTemplate.executeWithoutResult(status -> placeBidWithLock(clothesId, userId, dto));
-
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("입찰 처리 중단: clothesId={}, userId={}", clothesId, userId, e);
-            throw new IllegalStateException("입찰 처리가 중단되었습니다.");
-        } finally {
-            // 락 해제
-            // isHeldByCurrentThread: 현재 스레드가 락을 보유하고 있는지 확인
-            if (lock.isHeldByCurrentThread()) {
-                lock.unlock();
-                log.debug("입찰 락 해제: clothesId={}", clothesId);
-            }
-        }
+        auctionLockManager.executeWithLock(
+                clothesId,
+                () -> transactionTemplate.executeWithoutResult(
+                        status -> placeBidWithLock(clothesId, userId, dto)));
     }
 
     /**
@@ -90,7 +56,7 @@ public class AuctionService {
      * 
      * <동시성 보장>
      * - 이 메서드는 락으로 보호되므로 동시에 한 스레드만 실행
-     * - 캐시와 DB의 일관성이 완벽하게 유지됨
+     * - 캐시는 빠른 검증에 사용하고 DB 잠금 조회로 최종 상태를 검증
      * 
      * @param clothesId 옷 ID
      * @param userId    입찰자 ID
@@ -124,7 +90,7 @@ public class AuctionService {
         }
 
         // DB에서 최종 검증 및 저장
-        SalesInfo salesInfo = salesInfoRepository.findByClothes_ClothesId(clothesId)
+        SalesInfo salesInfo = salesInfoRepository.findByClothesIdForUpdate(clothesId)
                 .orElseThrow(() -> new ResourceNotFoundException("판매 정보를 찾을 수 없습니다."));
 
         if (!Boolean.TRUE.equals(salesInfo.getIsBidding())) {

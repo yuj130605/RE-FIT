@@ -27,7 +27,8 @@ public class AuctionSchedulerService {
         RLock lock = redissonClient.getLock("auction:scheduler:close");
 
         try {
-            boolean acquired = lock.tryLock(5, 50, TimeUnit.SECONDS);
+            // leaseTime을 고정하지 않아 작업이 길어져도 Watchdog이 락을 연장하도록 한다.
+            boolean acquired = lock.tryLock(5, TimeUnit.SECONDS);
             if (!acquired) {
                 log.debug("다른 인스턴스에서 경매 종료 작업을 실행 중입니다.");
                 return;

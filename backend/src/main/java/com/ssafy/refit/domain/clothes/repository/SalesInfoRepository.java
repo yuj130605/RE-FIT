@@ -2,6 +2,7 @@ package com.ssafy.refit.domain.clothes.repository;
 
 import com.ssafy.refit.domain.clothes.entity.SalesInfo;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
 
 /**
  * 판매 정보(SalesInfo) 데이터 접근을 위한 리포지토리입니다.
@@ -22,6 +25,18 @@ public interface SalesInfoRepository extends JpaRepository<SalesInfo, Integer> {
      * @return 판매 정보 (Optional)
      */
     Optional<SalesInfo> findByClothes_ClothesId(Integer clothesId);
+
+    /**
+     * 입찰과 종료 트랜잭션에서 같은 판매 정보 행을 배타적으로 갱신한다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT si FROM SalesInfo si
+        JOIN FETCH si.clothes c
+        JOIN FETCH c.owner
+        WHERE c.clothesId = :clothesId
+        """)
+    Optional<SalesInfo> findByClothesIdForUpdate(@Param("clothesId") Integer clothesId);
 
     /**
      * 의류 ID 목록에 해당하는 판매 정보들을 일괄 조회합니다. (Performance Optimization) 
