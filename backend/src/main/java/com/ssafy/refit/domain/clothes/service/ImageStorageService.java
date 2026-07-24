@@ -24,7 +24,9 @@ import java.util.UUID;
 @Slf4j
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.s3.enabled", havingValue = "true", matchIfMissing = false)
-public class ImageStorageService{
+// S3_ENABLED=false인 로컬 실행에서는 이 기존 AWS 구현이 Bean으로 등록되지 않습니다.
+// 기존 S3 코드는 운영 환경 복구를 위해 삭제하지 않고 그대로 보존합니다.
+public class ImageStorageService implements ImageStorage {
 
     private final S3Client s3Client;
 
@@ -34,6 +36,7 @@ public class ImageStorageService{
     @Value("${aws.cloudfront.domain:}")
     private String cloudFrontDomain;
 
+    @Override
     public String upload(byte[] bytes, String pathPrefix, String ext) {
         try {
             // 파일명 랜덤 생성
@@ -63,6 +66,7 @@ public class ImageStorageService{
         }
     }
 
+    @Override
     public String[] uploadWithThumbnail(byte[] mainBytes, byte[] thumbnailBytes, String pathPrefix, String ext) {
         try {
             // 공통 파일명 생성 (UUID)
@@ -106,6 +110,7 @@ public class ImageStorageService{
         }
     }
 
+    @Override
     public void deleteByUrl(String url) {
         try {
             // URL에서 S3 키 추출
@@ -126,6 +131,7 @@ public class ImageStorageService{
         }
     }
 
+    @Override
     public String moveByUrl(String oldUrl, String newPathPrefix) {
         try {
             // 기존 S3 키 추출

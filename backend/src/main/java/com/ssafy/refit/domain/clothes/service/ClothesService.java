@@ -59,7 +59,7 @@ public class ClothesService {
         @Value("${spring.servlet.multipart.max-file-size}")
         private DataSize maxFileSize;
 
-        private final ImageStorageService imageStorageService;
+        private final ImageStorage imageStorageService;
         private final com.ssafy.refit.domain.auction.service.AuctionCacheService auctionCacheService;
         private final ClothesRepository clothesRepository;
         private final ClothesStyleRepository clothesStyleRepository;

@@ -23,7 +23,7 @@ public class ClothesImageService {
 
     private final ClothesRepository clothesRepository;
     private final AddedClothesImageRepository addedClothesImageRepository;
-    private final ImageStorageService imageStorageService;
+    private final ImageStorage imageStorageService;
 
     /**
      * 등록된 추가 이미지를 삭제합니다.
