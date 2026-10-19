@@ -33,7 +33,6 @@ public interface SalesInfoRepository extends JpaRepository<SalesInfo, Integer> {
     @Query("""
         SELECT si FROM SalesInfo si
         JOIN FETCH si.clothes c
-        JOIN FETCH c.owner
         WHERE c.clothesId = :clothesId
         """)
     Optional<SalesInfo> findByClothesIdForUpdate(@Param("clothesId") Integer clothesId);

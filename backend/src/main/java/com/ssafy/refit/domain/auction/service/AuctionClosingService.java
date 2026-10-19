@@ -34,15 +34,23 @@ public class AuctionClosingService {
             return;
         }
 
-        int closedCount = 0;
+        int processedCount = 0;
         for (AuctionCloseTarget target : targets) {
-            auctionLockManager.executeWithLock(
-                    target.clothesId(),
-                    () -> transactionService.closeOne(target.clothesId()));
-            closedCount++;
+            closeAuction(target.clothesId());
+            processedCount++;
         }
 
-        log.info("경매 종료 작업 완료 - 대상: {}건, 처리: {}건", targets.size(), closedCount);
+        log.info("경매 종료 작업 완료 - 대상: {}건, 처리: {}건", targets.size(), processedCount);
+    }
+
+    /**
+     * 스케줄러 종료 처리와 동일한 경매 단위 락을 사용해 경매 한 건을 종료한다.
+     * 단건 종료 트랜잭션은 DB 행 락을 획득한 뒤 종료 가능 상태인지 다시 확인한다.
+     */
+    public void closeAuction(Integer clothesId) {
+        auctionLockManager.executeWithLock(
+                clothesId,
+                () -> transactionService.closeOne(clothesId));
     }
 
     private record AuctionCloseTarget(Integer clothesId) {
