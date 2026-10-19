@@ -66,3 +66,7 @@ infra/certbot/
 infra/nginx/conf.d/
 infra/nginx/service-url.inc
 AWS_ec2_key_openssh
+# 로컬 경매 검증 도구와 실행 결과
+/auction_bidding_load_test/
+/backend/src/main/java/com/ssafy/refit/tools/auction/
+/backend/src/test/java/com/ssafy/refit/tools/auction/
